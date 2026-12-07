@@ -299,7 +299,9 @@ renvoie NULL, donc la RLS le traite comme un invité.
 
 ## 3. Écrans
 
-Navigation du bas (5 entrées max, icône + texte, ≥ 48 px) :
+Navigation du bas (5 entrées max, icône + texte en 18 px, ≥ 48 px). Sur téléphone, elle tient sur
+deux rangées (3 entrées en haut, 2 plus larges en bas) pour que tous les libellés restent en 18 px,
+même sur un écran de 320 px :
 
 | Invité | Membre | Admin |
 |---|---|---|

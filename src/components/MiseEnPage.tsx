@@ -11,6 +11,8 @@ import { useEnLigne } from './useEnLigne'
 type Entree = { vers: string; libelle: string; icone: ReactNode }
 
 // Les 5 entrées (maximum) de la barre, selon le rôle.
+// Sur téléphone, elles sont sur deux rangées : les 3 premières en haut, les 2 dernières
+// en bas (plus larges). Les libellés longs sont donc placés en 4e et 5e position.
 function entrees(role: string): Entree[] {
   if (role === 'invite') {
     return [
@@ -33,8 +35,8 @@ function entrees(role: string): Entree[] {
   return [
     { vers: '/', libelle: 'Accueil', icone: <IconeAccueil /> },
     { vers: '/calendrier', libelle: 'Calendrier', icone: <IconeCalendrier /> },
-    { vers: '/mes-inscriptions', libelle: 'Mes inscriptions', icone: <IconeListe /> },
     { vers: '/12-heures', libelle: '12 Heures', icone: <IconeHorloge /> },
+    { vers: '/mes-inscriptions', libelle: 'Mes inscriptions', icone: <IconeListe /> },
     { vers: '/plus', libelle: 'Plus', icone: <IconePlus /> },
   ]
 }
@@ -84,7 +86,7 @@ export function MiseEnPage() {
       )}
 
       {/* Contenu de l'écran */}
-      <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-5 pb-28 md:pb-8">
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-5 pb-40 md:pb-8">
         <Outlet />
       </main>
 
@@ -94,14 +96,16 @@ export function MiseEnPage() {
         className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t-2 border-mauve pas-imprimer"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        <ul className="flex">
-          {liens.map((l) => (
-            <li key={l.vers} className="flex-1">
+        {/* Grille de 6 colonnes : rangée du haut = 3 entrées (2 colonnes chacune),
+            rangée du bas = 2 entrées (3 colonnes chacune). Texte à 18 px partout. */}
+        <ul className="grid grid-cols-6">
+          {liens.map((l, i) => (
+            <li key={l.vers} className={`${i < 3 ? 'col-span-2' : 'col-span-3 border-t border-mauve-clair'} ${i !== 2 && i !== 4 ? 'border-r border-mauve-clair' : ''}`}>
               <NavLink
                 to={l.vers}
                 end={l.vers === '/'}
                 className={({ isActive }) =>
-                  `flex flex-col items-center justify-center min-h-16 py-1 text-[16px] leading-tight font-semibold text-center ${
+                  `flex flex-col items-center justify-center min-h-14 px-1 py-1 text-base leading-tight font-semibold text-center ${
                     isActive ? 'text-white bg-mauve' : 'text-mauve'
                   }`}
               >
