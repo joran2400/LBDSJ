@@ -9,3 +9,6 @@ supabase/.branches/
 supabase/functions/.env
 *.log
 .DS_Store
+# Document de travail du club : jamais dans le dépôt (aucune donnée pré-enregistrée)
+*.docx
+*.tsbuildinfo

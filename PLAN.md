@@ -1,6 +1,11 @@
 # Plan technique – Application LBDSJ (Boule du St Joseph)
 
-> Statut : **proposition, en attente de validation** avant de commencer à coder.
+> Statut : **validé le 07/12/2026**.
+>
+> Décisions prises lors de la validation :
+> - le fichier « PROG 2027.docx » n'est pas versionné (aucune donnée pré-enregistrée) ;
+> - le compteur affiché aux membres (secteurs, fédéraux) est le **nombre d'équipes** seulement ;
+> - à la suppression d'un membre, il devient « Membre supprimé » dans **toutes** ses inscriptions (passées et à venir).
 > Besoin d'origine : [docs/cahier-des-charges.md](docs/cahier-des-charges.md).
 
 ---
@@ -330,7 +335,7 @@ Mon compte (changer mot de passe, déconnexion). Sur ordinateur, la barre passe 
 
 ### Design
 
-- Mauve principal tiré de la grappe du logo : **#6B2A7E** (contraste ≈ 9:1 sur blanc, AA/AAA),
+- Mauve principal tiré de la grappe du logo : **#7B2D8E** (contraste ≈ 8:1 sur blanc, AA/AAA : pas besoin de l'assombrir),
   variante claire #F3EAF6 pour les fonds de cartes. Blanc. Rouge #B3261E / vert #1E6B34 discrets
   uniquement pour erreurs/confirmations.
 - Police système, **18 px minimum**, titres 24-28 px ; boutons ≥ 48 px de haut, pleine largeur sur mobile.

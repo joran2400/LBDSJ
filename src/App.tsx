@@ -1,0 +1,86 @@
+// Plan de l'application : quelle adresse affiche quel écran, et qui y a accès.
+import { Navigate, Route, Routes } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import { useAuth } from './auth/Auth'
+import { Chargement } from './components/ui'
+import { MiseEnPage } from './components/MiseEnPage'
+import { Connexion } from './pages/Connexion'
+import { ChangerMotDePasse } from './pages/ChangerMotDePasse'
+import { Accueil } from './pages/Accueil'
+import { Plus } from './pages/Plus'
+import { Compte } from './pages/Compte'
+import { BientotDisponible } from './pages/BientotDisponible'
+import { AdminAccueil } from './pages/admin/AdminAccueil'
+import { Comptes } from './pages/admin/Comptes'
+import { FicheCompte } from './pages/admin/FicheCompte'
+import { ImportComptes } from './pages/admin/ImportComptes'
+
+type Acces = 'tous' | 'membres' | 'admin'
+
+// Protège un écran : renvoie vers la connexion ou l'accueil si la personne n'a pas le droit.
+function Protege({ acces, children }: { acces: Acces; children: ReactNode }) {
+  const { role } = useAuth()
+  if (acces === 'membres' && role === 'invite') return <Navigate to="/connexion" replace />
+  if (acces === 'admin' && role !== 'admin') return <Navigate to="/" replace />
+  return <>{children}</>
+}
+
+export default function App() {
+  const { chargement, session, profil, invite } = useAuth()
+
+  if (chargement) return <Chargement />
+
+  // Personne n'est encore entré : écran de connexion uniquement.
+  if (!session && !invite) {
+    return (
+      <Routes>
+        <Route path="*" element={<Connexion />} />
+      </Routes>
+    )
+  }
+
+  // Première connexion : changement du mot de passe obligatoire avant tout le reste.
+  if (session && profil?.actif && profil.doit_changer_mdp) {
+    return (
+      <Routes>
+        <Route path="*" element={<ChangerMotDePasse />} />
+      </Routes>
+    )
+  }
+
+  // Connecté mais fiche introuvable ou désactivée : retour à la connexion avec un message.
+  if (session && profil && !profil.actif && !invite) {
+    return (
+      <Routes>
+        <Route path="*" element={<Connexion />} />
+      </Routes>
+    )
+  }
+
+  return (
+    <Routes>
+      <Route path="/connexion" element={<Connexion />} />
+      <Route element={<MiseEnPage />}>
+        <Route path="/" element={<Accueil />} />
+        <Route path="/calendrier" element={<BientotDisponible titre="Calendrier" />} />
+        <Route path="/12-heures" element={<BientotDisponible titre="12 Heures Boulistes" />} />
+        <Route path="/contact" element={<BientotDisponible titre="Contact" />} />
+
+        <Route path="/plus" element={<Protege acces="membres"><Plus /></Protege>} />
+        <Route path="/compte" element={<Protege acces="membres"><Compte /></Protege>} />
+        <Route path="/changer-mot-de-passe" element={<Protege acces="membres"><ChangerMotDePasse /></Protege>} />
+        <Route path="/mes-inscriptions" element={<Protege acces="membres"><BientotDisponible titre="Mes inscriptions" /></Protege>} />
+        <Route path="/benevoles" element={<Protege acces="membres"><BientotDisponible titre="Coin des bénévoles" /></Protege>} />
+        <Route path="/boulodrome" element={<Protege acces="membres"><BientotDisponible titre="Occupation du boulodrome" /></Protege>} />
+
+        <Route path="/admin" element={<Protege acces="admin"><AdminAccueil /></Protege>} />
+        <Route path="/admin/comptes" element={<Protege acces="admin"><Comptes /></Protege>} />
+        <Route path="/admin/comptes/nouveau" element={<Protege acces="admin"><FicheCompte /></Protege>} />
+        <Route path="/admin/comptes/import" element={<Protege acces="admin"><ImportComptes /></Protege>} />
+        <Route path="/admin/comptes/:id" element={<Protege acces="admin"><FicheCompte /></Protege>} />
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  )
+}

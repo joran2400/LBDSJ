@@ -1,0 +1,38 @@
+/* Styles de l'application : Tailwind + couleurs du club (mauve et blanc). */
+@import "tailwindcss";
+
+@theme {
+  /* Mauve de la grappe du logo : contraste 8:1 sur blanc (norme AA largement respectée). */
+  --color-mauve: #7B2D8E;
+  --color-mauve-fonce: #5E2170;
+  --color-mauve-clair: #F4ECF7;
+  /* Rouge et vert discrets, uniquement pour les erreurs et confirmations. */
+  --color-erreur: #B3261E;
+  --color-succes: #1E6B34;
+}
+
+/* Taille de base 18 px : tout le texte de l'application est au moins à 18 px. */
+html {
+  font-size: 18px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: #fff;
+  color: #1f1023;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.5;
+}
+
+/* Contour bien visible quand on navigue au clavier. */
+:focus-visible {
+  outline: 3px solid var(--color-mauve);
+  outline-offset: 2px;
+}
+
+/* Impression : on cache la navigation et les boutons. */
+@media print {
+  .pas-imprimer { display: none !important; }
+  body { font-size: 12pt; }
+}

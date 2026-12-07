@@ -1,0 +1,65 @@
+/// <reference types="vitest/config" />
+// Configuration de Vite (l'outil qui construit l'application)
+// et de la PWA (l'application installable sur le téléphone).
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+import { VitePWA } from 'vite-plugin-pwa'
+
+export default defineConfig({
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      registerType: 'autoUpdate', // l'application se met à jour toute seule
+      includeAssets: ['logo.jpg', 'apple-touch-icon.png'],
+      manifest: {
+        name: 'La Boule du St Joseph',
+        short_name: 'LBDSJ',
+        description: 'Calendriers, inscriptions et informations du club de boules de Mauves',
+        lang: 'fr',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#FFFFFF',
+        theme_color: '#7B2D8E',
+        icons: [
+          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        navigateFallback: '/index.html',
+        globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}'],
+        runtimeCaching: [
+          {
+            // Lectures publiques (événements, types, page 12 Heures) :
+            // on essaie le réseau, sinon on montre la dernière version gardée en mémoire.
+            urlPattern: ({ url }) =>
+              url.pathname.startsWith('/rest/v1/events') ||
+              url.pathname.startsWith('/rest/v1/event_types') ||
+              url.pathname.startsWith('/rest/v1/twelve_hours_page'),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'donnees-publiques',
+              networkTimeoutSeconds: 5,
+              expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 60 },
+            },
+          },
+          {
+            // Affiche du 12 Heures
+            urlPattern: ({ url }) => url.pathname.startsWith('/storage/v1/object/public/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'images', expiration: { maxEntries: 20 } },
+          },
+        ],
+      },
+    }),
+  ],
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+  },
+})
