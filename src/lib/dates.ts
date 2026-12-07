@@ -36,3 +36,16 @@ export function aujourdhui(maintenant: Date = new Date()): string {
   }).format(maintenant)
   return p // le format canadien donne directement AAAA-MM-JJ
 }
+
+// Morceaux d'une date pour les pastilles du calendrier :
+// "2027-03-14" => { jourSemaine: "sam.", jour: "14", mois: "mars" }
+export function morceauxDate(jour: string): { jourSemaine: string; jour: string; mois: string } {
+  const d = depuisJour(jour)
+  const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', { ...o, timeZone: FUSEAU }).format(d)
+  return { jourSemaine: f({ weekday: 'short' }), jour: f({ day: 'numeric' }), mois: f({ month: 'short' }) }
+}
+
+// "14 mars" (sans l'année), pour les périodes : "du 14 au 16 mars"
+export function jourMois(jour: string): string {
+  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', timeZone: FUSEAU }).format(depuisJour(jour))
+}

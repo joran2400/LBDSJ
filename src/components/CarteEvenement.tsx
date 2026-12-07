@@ -1,35 +1,73 @@
-// Carte résumant un événement dans une liste (cliquable vers le détail).
+// Ligne résumant un événement dans une liste (cliquable vers le détail).
+// À gauche, une pastille mauve avec la date ; à droite, le titre, l'heure, le lieu et l'état.
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { dateCourte, dateLongue, heure } from '../lib/dates'
+import { heure, jourMois, morceauxDate } from '../lib/dates'
 import { etatInscriptions, estPasse, libelleRubrique, type Evenement, type TypeEvenement } from '../lib/evenements'
-import { Etiquette } from './ui'
+import { IconeChevron } from './Icones'
+
+export function PastilleDate({ jour, passe = false, grande = false }: { jour: string; passe?: boolean; grande?: boolean }) {
+  const d = morceauxDate(jour)
+  return (
+    <div
+      className={`shrink-0 flex flex-col items-center justify-center rounded-xl leading-none ${
+        grande ? 'w-16 h-[4.5rem]' : 'w-14 h-16'
+      } ${passe ? 'bg-gray-100 text-gray-500' : 'bg-gradient-to-b from-mauve to-mauve-fonce text-white shadow-sm shadow-mauve/30'}`}
+      aria-hidden="true"
+    >
+      <span className="text-[11px] font-semibold uppercase opacity-85">{d.jourSemaine.replace('.', '')}</span>
+      <span className={`${grande ? 'text-3xl' : 'text-2xl'} font-extrabold my-0.5`}>{d.jour}</span>
+      <span className="text-[11px] font-semibold uppercase opacity-85">{d.mois.replace('.', '')}</span>
+    </div>
+  )
+}
 
 export function CarteEvenement({
   evenement: e, type, avecRubrique = false,
 }: { evenement: Evenement; type?: TypeEvenement; avecRubrique?: boolean }) {
   const etat = etatInscriptions(e, type)
   const passe = estPasse(e)
+  const surPlusieursJours = e.date_fin && e.date_fin !== e.date_debut
+  // Ligne d'informations : heure (ou période), type s'il diffère du titre, lieu.
+  const infos = [
+    surPlusieursJours ? `Jusqu'au ${jourMois(e.date_fin!)}` : heure(e.heure),
+    type?.libelle !== e.titre && type?.libelle,
+    e.lieu,
+  ].filter(Boolean).join(' · ')
+
   return (
     <Link
       to={`/evenement/${e.id}`}
-      className={`block border-2 rounded-2xl p-4 hover:border-mauve ${passe ? 'border-gray-200 bg-gray-50' : 'border-mauve-clair bg-white'}`}
+      className={`group flex items-center gap-3 rounded-2xl p-2.5 pr-3 bg-white shadow-sm ring-1 transition hover:shadow-md active:scale-[.99] ${
+        passe ? 'ring-gray-200 opacity-75' : 'ring-mauve/10 hover:ring-mauve/30'
+      }`}
     >
-      <p className="font-bold text-mauve first-letter:uppercase">
-        {dateLongue(e.date_debut)}
-        {e.date_fin && e.date_fin !== e.date_debut && ` au ${dateCourte(e.date_fin)}`}
-        {e.heure && ` – ${heure(e.heure)}`}
-      </p>
-      <p className="text-xl font-bold mt-1">{e.titre}</p>
-      <p className="text-gray-700">
-        {/* Rubrique, type (s'il est différent du titre) et lieu, séparés par « · » */}
-        {[avecRubrique && libelleRubrique(e.rubrique), type?.libelle !== e.titre && type?.libelle, e.lieu]
-          .filter(Boolean).join(' · ')}
-      </p>
-      <div className="flex flex-wrap gap-2 mt-2">
-        {passe && <Etiquette couleur="gris">Terminé</Etiquette>}
-        {!passe && etat && <Etiquette couleur={e.inscriptions_possibles ? 'mauve' : 'gris'}>{etat}</Etiquette>}
-        {!passe && e.besoin_benevoles && <Etiquette>Besoin de bénévoles</Etiquette>}
+      <PastilleDate jour={e.date_debut} passe={passe} />
+      <div className="flex-1 min-w-0">
+        {avecRubrique && (
+          <p className="text-[11px] font-bold uppercase tracking-wide text-mauve">{libelleRubrique(e.rubrique, true)}</p>
+        )}
+        <p className="font-bold leading-snug text-gray-900">{e.titre}</p>
+        {infos && <p className="text-sm text-gray-600 truncate">{infos}</p>}
+        {/* Petits indicateurs */}
+        <div className="flex flex-wrap gap-1.5 mt-1 empty:hidden">
+          {passe && <Puce>Terminé</Puce>}
+          {!passe && etat && <Puce actif={!!e.inscriptions_possibles}>{etat}</Puce>}
+          {!passe && e.besoin_benevoles && <Puce>Besoin de bénévoles</Puce>}
+        </div>
       </div>
+      <IconeChevron taille={18} className="text-mauve/40 group-hover:text-mauve shrink-0" />
     </Link>
+  )
+}
+
+function Puce({ children, actif = false }: { children: ReactNode; actif?: boolean }) {
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
+      actif ? 'bg-mauve text-white' : 'bg-mauve-clair text-mauve-fonce'
+    }`}>
+      {actif && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
+      {children}
+    </span>
   )
 }

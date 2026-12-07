@@ -33,7 +33,7 @@ export function Messages() {
   return (
     <div className="flex flex-col gap-4 max-w-2xl">
       <Titre>Messages reçus</Titre>
-      <p className="text-lg">{nonLus} message(s) non lu(s) sur {messages.length}.</p>
+      <p className="text-base">{nonLus} message(s) non lu(s) sur {messages.length}.</p>
       {messages.length === 0 && <Message type="info">Aucun message pour le moment.</Message>}
       {messages.map((m) => (
         <Carte key={m.id} className={`flex flex-col gap-2 ${m.lu ? '' : 'border-mauve'}`}>
@@ -41,7 +41,7 @@ export function Messages() {
             {!m.lu && <Etiquette>Nouveau</Etiquette>}
             {!m.email_envoye && <Etiquette couleur="gris">E-mail non envoyé</Etiquette>}
           </div>
-          <p className="font-bold text-lg">{m.prenom} {m.nom}</p>
+          <p className="font-bold text-base">{m.prenom} {m.nom}</p>
           <p className="text-gray-700">Le {dateCourte(m.created_at.slice(0, 10))} · Répondre à : <span className="break-all font-semibold">{m.contact}</span></p>
           <p className="whitespace-pre-line">{m.message}</p>
           <div className="flex flex-wrap gap-2">

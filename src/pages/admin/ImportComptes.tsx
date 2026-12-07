@@ -63,7 +63,7 @@ export function ImportComptes() {
       <label className="flex flex-col gap-1 font-semibold">
         Choisir le fichier CSV
         <input type="file" accept=".csv,text/csv" onChange={(e) => lireFichier(e.target.files?.[0])}
-          className="min-h-12 text-lg file:min-h-12 file:mr-3 file:px-4 file:rounded-xl file:border-2 file:border-mauve file:bg-white file:text-mauve file:font-semibold" />
+          className="min-h-11 text-base file:min-h-11 file:mr-3 file:px-4 file:rounded-xl file:border-0 file:ring-1 file:ring-mauve file:bg-white file:text-mauve file:font-semibold" />
       </label>
 
       {erreur && <Message type="erreur">{erreur}</Message>}

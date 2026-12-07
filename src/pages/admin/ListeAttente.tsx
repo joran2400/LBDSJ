@@ -36,7 +36,7 @@ export function ListeAttente() {
   return (
     <div className="flex flex-col gap-4">
       <Titre>Liste d'attente – 12 Heures</Titre>
-      <p className="text-lg"><strong>{liste.length}</strong> personne(s), dans l'ordre d'arrivée.</p>
+      <p className="text-base"><strong>{liste.length}</strong> personne(s), dans l'ordre d'arrivée.</p>
       <div className="flex flex-wrap gap-2 pas-imprimer">
         <Bouton variante="secondaire" disabled={!liste.length} onClick={() => telechargerExcel([feuille], 'Liste attente 12 Heures')}>Télécharger (Excel)</Bouton>
         <Bouton variante="secondaire" disabled={!liste.length} onClick={() => telechargerCsv(feuille, 'Liste attente 12 Heures')}>Télécharger (CSV)</Bouton>
@@ -48,7 +48,7 @@ export function ListeAttente() {
         {liste.map((p, i) => (
           <li key={p.id}>
             <Carte className="flex flex-col gap-1">
-              <p className="font-bold text-lg">{i + 1}. {p.prenom} {p.nom}</p>
+              <p className="font-bold text-base">{i + 1}. {p.prenom} {p.nom}</p>
               <p className="text-gray-700">{[p.categorie, p.club].filter(Boolean).join(' · ')}</p>
               <p className="break-all">{[p.email, p.telephone].filter(Boolean).join(' · ')}</p>
               <p className="text-gray-700">Inscrit le {dateCourte(p.created_at.slice(0, 10))}</p>

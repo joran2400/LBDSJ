@@ -66,7 +66,7 @@ export function Boulodrome() {
 
       <Carte>
         <form onSubmit={enregistrer} className="flex flex-col gap-3" noValidate>
-          <h2 className="text-xl font-bold text-mauve">{enModif ? 'Modifier mon annonce' : 'Je vais jouer…'}</h2>
+          <h2 className="text-lg font-extrabold text-mauve">{enModif ? 'Modifier mon annonce' : 'Je vais jouer…'}</h2>
           <Champ libelle="Le" type="date" min={aujourdhui()} value={jour} onChange={(e) => setJour(e.target.value)} />
           <div className="grid grid-cols-2 gap-3">
             <Champ libelle="De" type="time" value={debut} onChange={(e) => setDebut(e.target.value)} />
@@ -81,7 +81,7 @@ export function Boulodrome() {
         </form>
       </Carte>
 
-      <h2 className="text-xl font-bold text-mauve">Qui vient jouer ?</h2>
+      <h2 className="text-lg font-extrabold text-mauve">Qui vient jouer ?</h2>
       {!annonces && <Chargement />}
       {annonces?.length === 0 && <Message type="info">Aucune annonce pour les prochains jours.</Message>}
       {[...parJour.entries()].map(([j, liste]) => (

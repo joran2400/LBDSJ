@@ -1,8 +1,9 @@
 // « Mes inscriptions » : les concours où je suis inscrit (par moi ou par un coéquipier).
 // Je peux modifier ou annuler celles que j'ai faites, tant que les inscriptions sont ouvertes.
 import { useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
+import { PastilleDate } from '../components/CarteEvenement'
 import { Bouton, BoutonLien, Carte, Chargement, Etiquette, Message, Titre } from '../components/ui'
 import { dateLongue, heure } from '../lib/dates'
 import { estPasse, useEvenements, useTypesEvenements, type Evenement } from '../lib/evenements'
@@ -68,23 +69,32 @@ export function CarteInscription({ inscription: i, evenement: e, apresAnnulation
   }
 
   return (
-    <Carte className="flex flex-col gap-2">
-      <p className="font-bold text-mauve first-letter:uppercase">{dateLongue(e.date_debut)}{e.heure && ` – ${heure(e.heure)}`}</p>
-      <p className="text-xl font-bold">{e.titre}</p>
+    <Carte className="flex flex-col gap-3">
+      <Link to={`/evenement/${e.id}`} className="flex items-center gap-3">
+        <PastilleDate jour={e.date_debut} passe={estPasse(e)} />
+        <div className="min-w-0">
+          <p className="font-bold leading-snug">{e.titre}</p>
+          <p className="text-sm text-gray-600 first-letter:uppercase">{dateLongue(e.date_debut)}{e.heure && ` · ${heure(e.heure)}`}</p>
+        </div>
+      </Link>
       {!compacte && type?.format === 'equipe' && (
-        <div>
-          <p className="font-semibold">Équipe :</p>
-          <ul className="list-disc ml-6">
+        <div className="rounded-xl bg-mauve-pale p-3">
+          <p className="text-xs font-bold uppercase tracking-wider text-mauve mb-1">Équipe</p>
+          <ul className="flex flex-col gap-0.5">
             {joueurs.map((j) => (
-              <li key={j.id}>{nomComplet(j)}{j.profile_id === profil?.id && ' (vous)'}{!j.profile_id && j.nom !== 'Membre supprimé' && ' – autre club'}</li>
+              <li key={j.id} className="text-sm">
+                <span className="font-semibold">{nomComplet(j)}</span>
+                {j.profile_id === profil?.id && <span className="text-mauve font-semibold"> (vous)</span>}
+                {!j.profile_id && j.nom !== 'Membre supprimé' && <span className="text-gray-600"> · autre club</span>}
+              </li>
             ))}
           </ul>
         </div>
       )}
       {type?.format === 'societaire' && (
-        <p>{i.joue ? 'Je joue' : 'Je ne joue pas'} · {i.nb_repas === 0 ? 'pas de repas' : `${i.nb_repas} repas`}</p>
+        <p className="text-sm rounded-xl bg-mauve-pale px-3 py-2">{i.joue ? 'Je joue' : 'Je ne joue pas'} · {i.nb_repas === 0 ? 'pas de repas' : `${i.nb_repas} repas`}</p>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 empty:hidden">
         {!parMoi && <Etiquette couleur="gris">Inscrit par un coéquipier</Etiquette>}
         {!estPasse(e) && !e.inscriptions_possibles && <Etiquette couleur="gris">Inscriptions fermées</Etiquette>}
       </div>

@@ -163,7 +163,7 @@ export function FicheCompte() {
         <div className="flex flex-col gap-4 mt-4">
           {fiche.auth_user_id && (
             <Carte className="flex flex-col gap-3">
-              <h2 className="text-xl font-bold text-mauve">Nouveau mot de passe provisoire</h2>
+              <h2 className="text-lg font-extrabold text-mauve">Nouveau mot de passe provisoire</h2>
               <Champ libelle="Mot de passe" value={nouveauMdp} onChange={(e) => setNouveauMdp(e.target.value)} />
               <div className="flex flex-wrap gap-2">
                 <Bouton variante="secondaire" onClick={() => setNouveauMdp(genererMotDePasse())}>Générer</Bouton>
@@ -177,7 +177,7 @@ export function FicheCompte() {
           )}
 
           <Carte className="flex flex-col gap-3">
-            <h2 className="text-xl font-bold text-mauve">{fiche.actif ? 'Désactiver le compte' : 'Compte désactivé'}</h2>
+            <h2 className="text-lg font-extrabold text-mauve">{fiche.actif ? 'Désactiver le compte' : 'Compte désactivé'}</h2>
             <p>{fiche.actif
               ? 'La personne ne pourra plus se connecter, mais sa fiche et ses inscriptions sont conservées.'
               : 'La personne ne peut plus se connecter.'}</p>
@@ -189,7 +189,7 @@ export function FicheCompte() {
           </Carte>
 
           <Carte className="flex flex-col gap-3 border-red-100">
-            <h2 className="text-xl font-bold text-erreur">Supprimer définitivement</h2>
+            <h2 className="text-lg font-extrabold text-erreur">Supprimer définitivement</h2>
             {!confirmerSuppression ? (
               <Bouton variante="danger" className="self-start" onClick={() => setConfirmerSuppression(true)}>
                 Supprimer ce membre

@@ -151,7 +151,7 @@ export function FormulaireEvenement() {
         <ZoneTexte libelle="Description" rows={5} value={s.description} onChange={(e) => maj({ description: e.target.value })} />
 
         {type && type.format !== 'aucune' && (
-          <fieldset className="flex flex-col gap-3 border-2 border-mauve-clair rounded-2xl p-4">
+          <fieldset className="flex flex-col gap-3 bg-white shadow-sm ring-1 ring-mauve/10 rounded-2xl p-4">
             <legend className="font-bold text-mauve px-1">Inscriptions</legend>
             <CaseACocher libelle="Inscriptions ouvertes" coche={s.inscriptions_ouvertes}
               onChange={(v) => maj({ inscriptions_ouvertes: v })}

@@ -31,10 +31,10 @@ export function BlocInscription({ evenement: e, type }: { evenement: Evenement; 
 
   return (
     <Carte className="flex flex-col gap-3">
-      <h2 className="text-xl font-bold text-mauve">Inscriptions</h2>
+      <h2 className="text-lg font-extrabold text-mauve">Inscriptions</h2>
 
       {nbEquipes !== null && (
-        <p className="text-lg">
+        <p className="text-base">
           <strong>{nbEquipes}</strong>{' '}
           {type.format === 'equipe'
             ? (type.joueurs_max === 1 ? `joueur${nbEquipes > 1 ? 's' : ''} inscrit${nbEquipes > 1 ? 's' : ''}` : `équipe${nbEquipes > 1 ? 's' : ''} inscrite${nbEquipes > 1 ? 's' : ''}`)

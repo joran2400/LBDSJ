@@ -1,150 +1,235 @@
-// Calendrier : 5 onglets (rubriques), vue Liste ou vue Mois. Lecture pour tous.
-// L'onglet et la vue choisis sont dans l'adresse (ex. /calendrier?r=federaux&vue=mois)
+// Calendrier : tous les événements (« Tout ») ou une rubrique, en vue Liste ou Mois.
+// Le filtre et la vue choisis sont dans l'adresse (ex. /calendrier?r=federaux&vue=mois)
 // pour que le bouton « retour » du téléphone ramène au bon endroit.
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { CarteEvenement } from '../components/CarteEvenement'
-import { Bouton, BoutonLien, Chargement, ChoixBoutons, Message, Titre } from '../components/ui'
-import { aujourdhui } from '../lib/dates'
+import { BoutonLien, Chargement, Message, Titre } from '../components/ui'
+import { aujourdhui, dateLongue } from '../lib/dates'
 import {
   RUBRIQUES, aLieuLe, casesDuMois, estPasse, nomDuMois, trierParDate, useEvenements, useTypesEvenements,
   type Evenement, type Rubrique, type TypeEvenement,
 } from '../lib/evenements'
 
+type Filtre = Rubrique | 'tout'
+
 export function Calendrier() {
   const { role } = useAuth()
   const [params, setParams] = useSearchParams()
-  const rubrique = (RUBRIQUES.find((r) => r.code === params.get('r'))?.code ?? 'secteurs') as Rubrique
+  const filtre: Filtre = (RUBRIQUES.find((r) => r.code === params.get('r'))?.code ?? 'tout')
   const vue = params.get('vue') === 'mois' ? 'mois' : 'liste'
   const { evenements, erreur } = useEvenements()
   const types = useTypesEvenements()
-  const [voirPasses, setVoirPasses] = useState(false)
 
-  const changer = (r: Rubrique, v: string) => setParams({ r, vue: v }, { replace: true })
+  const changer = (r: Filtre, v: string) =>
+    setParams(r === 'tout' ? { vue: v } : { r, vue: v }, { replace: true })
 
-  // Événements de l'onglet choisi.
-  const duOnglet = useMemo(
-    () => trierParDate((evenements ?? []).filter((e) => e.rubrique === rubrique)),
-    [evenements, rubrique],
+  // Événements du filtre choisi, par date.
+  const filtres = useMemo(
+    () => trierParDate((evenements ?? []).filter((e) => filtre === 'tout' || e.rubrique === filtre)),
+    [evenements, filtre],
   )
   const typeDe = (e: Evenement) => types?.find((t) => t.code === e.type_code)
+  const nombre = (r: Filtre) =>
+    (evenements ?? []).filter((e) => !estPasse(e) && (r === 'tout' || e.rubrique === r)).length
 
   return (
     <div className="flex flex-col gap-4">
-      <Titre>Calendrier</Titre>
+      <div className="flex items-center justify-between gap-3">
+        <Titre>Calendrier</Titre>
+        {/* Sélecteur Liste / Mois */}
+        <div className="inline-flex p-1 rounded-xl bg-mauve-clair" role="group" aria-label="Affichage">
+          {(['liste', 'mois'] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={vue === v}
+              onClick={() => changer(filtre, v)}
+              className={`h-9 px-3.5 rounded-lg text-sm font-bold transition-colors ${
+                vue === v ? 'bg-mauve text-white shadow-sm' : 'text-mauve-fonce'
+              }`}
+            >
+              {v === 'liste' ? 'Liste' : 'Mois'}
+            </button>
+          ))}
+        </div>
+      </div>
 
-      {/* Onglets des rubriques : gros boutons qui passent à la ligne si besoin */}
-      <nav aria-label="Rubriques du calendrier" className="flex flex-wrap gap-2">
-        {RUBRIQUES.map((r) => (
-          <button
-            key={r.code}
-            type="button"
-            aria-pressed={r.code === rubrique}
-            onClick={() => changer(r.code, vue)}
-            className={`min-h-12 px-4 rounded-xl border-2 border-mauve font-semibold ${
-              r.code === rubrique ? 'bg-mauve text-white' : 'bg-white text-mauve'
-            }`}
-          >
-            {r.libelle}
-          </button>
-        ))}
+      {/* Filtres : une ligne qui défile horizontalement */}
+      <nav aria-label="Filtrer le calendrier" className="defilement-x -mx-4 px-4">
+        <div className="flex gap-2 w-max pb-1">
+          {([{ code: 'tout', court: 'Tout' }, ...RUBRIQUES] as { code: Filtre; court: string }[]).map((r) => {
+            const actif = r.code === filtre
+            const n = nombre(r.code)
+            return (
+              <button
+                key={r.code}
+                type="button"
+                aria-pressed={actif}
+                onClick={() => changer(r.code, vue)}
+                className={`h-10 px-4 rounded-full text-sm font-bold whitespace-nowrap transition-colors flex items-center gap-1.5 ${
+                  actif ? 'bg-mauve text-white shadow-md shadow-mauve/30' : 'bg-white text-mauve-fonce ring-1 ring-mauve/20 hover:bg-mauve-clair'
+                }`}
+              >
+                {r.court}
+                {evenements && n > 0 && (
+                  <span className={`min-w-5 h-5 px-1 rounded-full text-[11px] grid place-items-center ${actif ? 'bg-white/25' : 'bg-mauve-clair'}`}>
+                    {n}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
       </nav>
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <ChoixBoutons
-          libelle="Affichage"
-          valeur={vue}
-          options={[{ valeur: 'liste', libelle: 'Liste' }, { valeur: 'mois', libelle: 'Mois' }]}
-          onChange={(v) => changer(rubrique, v)}
-        />
-        {role === 'admin' && (
-          <BoutonLien to={`/admin/evenements/nouveau?rubrique=${rubrique}`}>+ Nouvel événement</BoutonLien>
-        )}
-      </div>
+      {role === 'admin' && (
+        <BoutonLien to={`/admin/evenements/nouveau${filtre === 'tout' ? '' : `?rubrique=${filtre}`}`}>+ Nouvel événement</BoutonLien>
+      )}
 
       {erreur && <Message type="erreur">{erreur}</Message>}
       {!evenements && !erreur && <Chargement />}
 
-      {evenements && vue === 'liste' && (
-        <VueListe liste={duOnglet} typeDe={typeDe} voirPasses={voirPasses} setVoirPasses={setVoirPasses} />
-      )}
-      {evenements && vue === 'mois' && <VueMois liste={duOnglet} typeDe={typeDe} />}
+      {evenements && vue === 'liste' && <VueListe liste={filtres} typeDe={typeDe} avecRubrique={filtre === 'tout'} />}
+      {evenements && vue === 'mois' && <VueMois liste={filtres} typeDe={typeDe} avecRubrique={filtre === 'tout'} />}
     </div>
   )
 }
 
-type PropsVue = { liste: Evenement[]; typeDe: (e: Evenement) => TypeEvenement | undefined }
+type PropsVue = { liste: Evenement[]; typeDe: (e: Evenement) => TypeEvenement | undefined; avecRubrique: boolean }
 
-// ---------- Vue liste chronologique ----------
-function VueListe({ liste, typeDe, voirPasses, setVoirPasses }: PropsVue & { voirPasses: boolean; setVoirPasses: (v: boolean) => void }) {
+// Regroupe des événements par mois : [["décembre 2026", [...]], ...]
+function parMois(liste: Evenement[]): [string, Evenement[]][] {
+  const groupes = new Map<string, Evenement[]>()
+  for (const e of liste) {
+    const [a, m] = e.date_debut.split('-').map(Number)
+    const cle = nomDuMois(a, m)
+    groupes.set(cle, [...(groupes.get(cle) ?? []), e])
+  }
+  return [...groupes.entries()]
+}
+
+function TitreMois({ children }: { children: string }) {
+  return (
+    <h2 className="sticky top-16 z-10 -mx-4 px-4 py-2 bg-mauve-pale/95 backdrop-blur text-sm font-extrabold uppercase tracking-wider text-mauve first-letter:uppercase">
+      {children}
+    </h2>
+  )
+}
+
+// ---------- Vue liste chronologique, groupée par mois ----------
+function VueListe({ liste, typeDe, avecRubrique }: PropsVue) {
+  const [voirPasses, setVoirPasses] = useState(false)
   const aVenir = liste.filter((e) => !estPasse(e))
   const passes = liste.filter((e) => estPasse(e)).reverse() // les plus récents d'abord
 
   return (
-    <div className="flex flex-col gap-3">
-      {aVenir.length === 0 && (
-        <Message type="info">Aucun événement à venir dans cette rubrique pour le moment.</Message>
-      )}
-      {aVenir.map((e) => <CarteEvenement key={e.id} evenement={e} type={typeDe(e)} />)}
+    <div className="flex flex-col gap-2">
+      {aVenir.length === 0 && <Message type="info">Aucun événement à venir pour le moment.</Message>}
+      {parMois(aVenir).map(([mois, evs]) => (
+        <section key={mois} className="flex flex-col gap-2">
+          <TitreMois>{mois}</TitreMois>
+          {evs.map((e) => <CarteEvenement key={e.id} evenement={e} type={typeDe(e)} avecRubrique={avecRubrique} />)}
+        </section>
+      ))}
 
       {passes.length > 0 && (
-        <Bouton variante="secondaire" className="self-start" onClick={() => setVoirPasses(!voirPasses)}>
+        <button
+          type="button"
+          onClick={() => setVoirPasses(!voirPasses)}
+          className="self-center mt-3 h-10 px-4 rounded-full text-sm font-bold text-mauve bg-white ring-1 ring-mauve/20 hover:bg-mauve-clair"
+        >
           {voirPasses ? 'Cacher les événements passés' : `Voir les événements passés (${passes.length})`}
-        </Bouton>
+        </button>
       )}
-      {voirPasses && passes.map((e) => <CarteEvenement key={e.id} evenement={e} type={typeDe(e)} />)}
+      {voirPasses && (
+        <section className="flex flex-col gap-2">
+          <TitreMois>Événements passés</TitreMois>
+          {passes.map((e) => <CarteEvenement key={e.id} evenement={e} type={typeDe(e)} avecRubrique={avecRubrique} />)}
+        </section>
+      )}
     </div>
   )
 }
 
 // ---------- Vue mois ----------
-// La grille sert de repère visuel (jours marqués en mauve) ; la liste du mois
-// est affichée en dessous avec de grandes cartes faciles à toucher.
-function VueMois({ liste, typeDe }: PropsVue) {
-  const [a, m] = aujourdhui().split('-').map(Number)
-  const [mois, setMois] = useState({ annee: a, mois: m })
-  const cases = casesDuMois(mois.annee, mois.mois)
+// Les jours avec un événement sont marqués en mauve. On touche un jour pour ne voir
+// que ses événements ; sinon, la liste du mois entier est affichée dessous.
+function VueMois({ liste, typeDe, avecRubrique }: PropsVue) {
   const jourJ = aujourdhui()
+  const [a, m] = jourJ.split('-').map(Number)
+  const [mois, setMois] = useState({ annee: a, mois: m })
+  const [jourChoisi, setJourChoisi] = useState<string | null>(null)
+  const cases = casesDuMois(mois.annee, mois.mois)
 
   const prefixe = `${mois.annee}-${String(mois.mois).padStart(2, '0')}`
   const duMois = liste.filter((e) => e.date_debut.startsWith(prefixe) || (e.date_fin ?? '').startsWith(prefixe)
     || (e.date_debut < prefixe && (e.date_fin ?? '') > prefixe))
+  const affiches = jourChoisi ? duMois.filter((e) => aLieuLe(e, jourChoisi)) : duMois
 
   const decaler = (n: number) => {
     const d = new Date(Date.UTC(mois.annee, mois.mois - 1 + n, 1))
     setMois({ annee: d.getUTCFullYear(), mois: d.getUTCMonth() + 1 })
+    setJourChoisi(null)
   }
+
+  const flecheCss = 'w-10 h-10 grid place-items-center rounded-full text-2xl font-bold text-white hover:bg-white/15'
 
   return (
     <div className="flex flex-col gap-3">
+      <div className="rounded-2xl overflow-hidden bg-white shadow-sm ring-1 ring-mauve/10">
+        {/* Bandeau du mois */}
+        <div className="flex items-center justify-between px-2 py-2 bg-gradient-to-r from-mauve-fonce to-mauve text-white">
+          <button type="button" onClick={() => decaler(-1)} aria-label="Mois précédent" className={flecheCss}>‹</button>
+          <h2 className="font-extrabold first-letter:uppercase">{nomDuMois(mois.annee, mois.mois)}</h2>
+          <button type="button" onClick={() => decaler(1)} aria-label="Mois suivant" className={flecheCss}>›</button>
+        </div>
+
+        <div className="grid grid-cols-7 gap-1 p-2 text-center">
+          {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((j, i) => (
+            <div key={i} aria-hidden="true" className="text-[11px] font-bold text-gray-500 py-1">{j}</div>
+          ))}
+          {cases.map((jour, i) => {
+            if (!jour) return <div key={i} />
+            const nb = liste.filter((e) => aLieuLe(e, jour)).length
+            const choisi = jour === jourChoisi
+            const estAujourdhui = jour === jourJ
+            return (
+              <button
+                key={i}
+                type="button"
+                disabled={nb === 0}
+                aria-pressed={choisi}
+                aria-label={`${dateLongue(jour)}${nb ? ` : ${nb} événement${nb > 1 ? 's' : ''}` : ''}`}
+                onClick={() => setJourChoisi(choisi ? null : jour)}
+                className={`relative aspect-square max-h-12 w-full rounded-xl text-sm font-bold grid place-items-center transition-colors ${
+                  choisi ? 'bg-mauve-nuit text-white'
+                    : nb ? 'bg-mauve text-white hover:bg-mauve-fonce'
+                      : 'text-gray-700'
+                } ${estAujourdhui && !nb ? 'ring-2 ring-mauve text-mauve' : ''}`}
+              >
+                {Number(jour.slice(8))}
+                {nb > 1 && <span className="absolute bottom-1 w-1 h-1 rounded-full bg-white" />}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
       <div className="flex items-center justify-between gap-2">
-        <Bouton variante="secondaire" onClick={() => decaler(-1)} aria-label="Mois précédent" className="!text-3xl w-14">‹</Bouton>
-        <h2 className="text-xl font-bold text-mauve first-letter:uppercase text-center">{nomDuMois(mois.annee, mois.mois)}</h2>
-        <Bouton variante="secondaire" onClick={() => decaler(1)} aria-label="Mois suivant" className="!text-3xl w-14">›</Bouton>
+        <h3 className="text-sm font-extrabold uppercase tracking-wider text-mauve first-letter:uppercase">
+          {jourChoisi ? dateLongue(jourChoisi) : `Tout le mois (${duMois.length})`}
+        </h3>
+        {jourChoisi && (
+          <button type="button" onClick={() => setJourChoisi(null)} className="h-9 px-3 rounded-full text-sm font-bold text-mauve hover:bg-mauve-clair">
+            Tout le mois
+          </button>
+        )}
       </div>
-
-      <div aria-hidden="true" className="grid grid-cols-7 gap-1 text-center">
-        {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((j, i) => <div key={i} className="font-bold text-gray-700">{j}</div>)}
-        {cases.map((jour, i) => {
-          if (!jour) return <div key={i} />
-          const occupe = liste.some((e) => aLieuLe(e, jour))
-          return (
-            <div
-              key={i}
-              className={`rounded-lg py-1.5 font-semibold ${
-                occupe ? 'bg-mauve text-white' : 'text-gray-800'
-              } ${jour === jourJ ? 'ring-2 ring-mauve ring-offset-1' : ''}`}
-            >
-              {Number(jour.slice(8))}
-            </div>
-          )
-        })}
-      </div>
-
-      {duMois.length === 0
-        ? <Message type="info">Aucun événement ce mois-ci dans cette rubrique.</Message>
-        : duMois.map((e) => <CarteEvenement key={e.id} evenement={e} type={typeDe(e)} />)}
+      {affiches.length === 0
+        ? <Message type="info">Aucun événement ce mois-ci.</Message>
+        : affiches.map((e) => <CarteEvenement key={e.id} evenement={e} type={typeDe(e)} avecRubrique={avecRubrique} />)}
     </div>
   )
 }

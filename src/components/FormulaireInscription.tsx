@@ -92,7 +92,7 @@ export function FormulaireInscription({ evenement, type, existante, admin = fals
             {joueurs.map((j, i) => (
               <li key={i}>
                 <Carte className="flex flex-col gap-3">
-                  <p className="font-bold text-lg">
+                  <p className="font-bold text-base">
                     {i + 1}. {nomComplet(j)} {estMoi(j) && <span className="text-mauve">(vous)</span>}
                   </p>
                   <p className="text-gray-700">
@@ -135,7 +135,7 @@ export function FormulaireInscription({ evenement, type, existante, admin = fals
               ? <ChoixMembre membres={membres} dejaChoisis={joueurs} onChoisir={(j) => setJoueurs([j])} />
               : (
                 <Carte className="flex items-center justify-between gap-2 flex-wrap">
-                  <p className="font-bold text-lg">{nomComplet(joueurs[0])}</p>
+                  <p className="font-bold text-base">{nomComplet(joueurs[0])}</p>
                   {!existante && <Bouton variante="secondaire" onClick={() => setJoueurs([])}>Changer</Bouton>}
                 </Carte>
               )
@@ -145,10 +145,10 @@ export function FormulaireInscription({ evenement, type, existante, admin = fals
           <div className="flex flex-col gap-1">
             <p className="font-semibold">Nombre de repas</p>
             <div className="flex items-center gap-3">
-              <Bouton variante="secondaire" className="w-14 !text-2xl" aria-label="Un repas de moins"
+              <Bouton variante="secondaire" className="w-12 !text-xl" aria-label="Un repas de moins"
                 disabled={nbRepas <= 0} onClick={() => setNbRepas(nbRepas - 1)}>−</Bouton>
-              <span className="text-3xl font-bold w-12 text-center" aria-live="polite">{nbRepas}</span>
-              <Bouton variante="secondaire" className="w-14 !text-2xl" aria-label="Un repas de plus"
+              <span className="text-2xl font-extrabold w-10 text-center" aria-live="polite">{nbRepas}</span>
+              <Bouton variante="secondaire" className="w-12 !text-xl" aria-label="Un repas de plus"
                 disabled={nbRepas >= 50} onClick={() => setNbRepas(nbRepas + 1)}>+</Bouton>
             </div>
           </div>
@@ -185,7 +185,7 @@ function ChoixMembre({ membres, dejaChoisis, onChoisir, onFermer, licenciesSeule
 
   return (
     <Carte className="flex flex-col gap-3">
-      <h3 className="text-lg font-bold text-mauve">Choisir un membre du club</h3>
+      <h3 className="text-base font-bold text-mauve">Choisir un membre du club</h3>
       <Champ libelle="Rechercher un nom" type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
       {!membres && <p>Chargement…</p>}
       {membres && proposes.length === 0 && <p>Aucun membre trouvé.</p>}
@@ -194,7 +194,7 @@ function ChoixMembre({ membres, dejaChoisis, onChoisir, onFermer, licenciesSeule
           <li key={m.id}>
             <button type="button"
               onClick={() => onChoisir({ profile_id: m.id, nom: m.nom, prenom: m.prenom, n_licence: m.n_licence ?? '', categorie: m.categorie ?? '' })}
-              className="w-full text-left min-h-12 px-4 py-2 rounded-xl border-2 border-mauve-clair hover:border-mauve">
+              className="w-full text-left min-h-11 px-4 py-2 rounded-xl bg-white ring-1 ring-mauve/15 hover:ring-mauve/40">
               <span className="font-semibold">{m.nom} {m.prenom}</span>
               {m.categorie && <span className="text-gray-700"> · {LIBELLE_CATEGORIE[m.categorie]}</span>}
             </button>
@@ -219,7 +219,7 @@ function SaisieAutreClub({ demandeCategorie, onAjouter, onFermer }: {
   }
   return (
     <Carte className="flex flex-col gap-3">
-      <h3 className="text-lg font-bold text-mauve">Joueur d'un autre club</h3>
+      <h3 className="text-base font-bold text-mauve">Joueur d'un autre club</h3>
       <Champ libelle="N° de licence" required value={j.n_licence} onChange={(e) => setJ({ ...j, n_licence: e.target.value })} />
       <Champ libelle="Nom" required value={j.nom} onChange={(e) => setJ({ ...j, nom: e.target.value })} />
       <Champ libelle="Prénom" required value={j.prenom} onChange={(e) => setJ({ ...j, prenom: e.target.value })} />

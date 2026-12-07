@@ -299,9 +299,9 @@ renvoie NULL, donc la RLS le traite comme un invité.
 
 ## 3. Écrans
 
-Navigation du bas (5 entrées max, icône + texte en 18 px, ≥ 48 px). Sur téléphone, elle tient sur
-deux rangées (3 entrées en haut, 2 plus larges en bas) pour que tous les libellés restent en 18 px,
-même sur un écran de 320 px :
+Navigation (refonte visuelle demandée après la phase 5) : en-tête mauve avec un bouton ☰ qui ouvre
+un menu latéral listant toutes les rubriques ; sur téléphone, une barre fine sur une seule ligne
+avec 4 raccourcis + « Menu ». Tableau d'origine (les rubriques restent les mêmes) :
 
 | Invité | Membre | Admin |
 |---|---|---|
@@ -340,7 +340,7 @@ Mon compte (changer mot de passe, déconnexion). Sur ordinateur, la barre passe 
 - Mauve principal tiré de la grappe du logo : **#7B2D8E** (contraste ≈ 8:1 sur blanc, AA/AAA : pas besoin de l'assombrir),
   variante claire #F3EAF6 pour les fonds de cartes. Blanc. Rouge #B3261E / vert #1E6B34 discrets
   uniquement pour erreurs/confirmations.
-- Police système, **18 px minimum**, titres 24-28 px ; boutons ≥ 48 px de haut, pleine largeur sur mobile.
+- Police système, **16 px** (le 18 px d'origine a été jugé trop gros à l'usage), titres 24 px ; zones à toucher ≥ 44 px.
 - Messages simples : « Ce concours est réservé aux licenciés. », « Il faut 4 ou 5 joueurs. »,
   « Cette personne est déjà inscrite à ce concours. »
 - Logo `logo.jpg` utilisé tel quel (redimensionné proportionnellement, jamais déformé).

@@ -81,7 +81,7 @@ export function Admin12Heures() {
 
       <form onSubmit={enregistrer} className="flex flex-col gap-4" noValidate>
         <Carte className="flex flex-col gap-3">
-          <h2 className="text-xl font-bold text-mauve">Affiche</h2>
+          <h2 className="text-lg font-extrabold text-mauve">Affiche</h2>
           {p.affiche_path && !fichier && (
             <>
               <img src={urlAffiche(p.affiche_path)!} alt="Affiche actuelle" className="max-h-80 object-contain self-start rounded-xl" />
@@ -92,12 +92,12 @@ export function Admin12Heures() {
           <label className="flex flex-col gap-1 font-semibold">
             {p.affiche_path ? 'Remplacer l\'affiche (image JPG, PNG ou WebP)' : 'Choisir l\'affiche (image JPG, PNG ou WebP)'}
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFichier(e.target.files?.[0] ?? null)}
-              className="min-h-12 text-lg file:min-h-12 file:mr-3 file:px-4 file:rounded-xl file:border-2 file:border-mauve file:bg-white file:text-mauve file:font-semibold" />
+              className="min-h-11 text-base file:min-h-11 file:mr-3 file:px-4 file:rounded-xl file:border-0 file:ring-1 file:ring-mauve file:bg-white file:text-mauve file:font-semibold" />
           </label>
         </Carte>
 
         <Carte className="flex flex-col gap-3">
-          <h2 className="text-xl font-bold text-mauve">Informations</h2>
+          <h2 className="text-lg font-extrabold text-mauve">Informations</h2>
           <div className="grid sm:grid-cols-2 gap-3">
             <Champ libelle="Date" type="date" value={p.date_evenement ?? ''} onChange={(e) => maj({ date_evenement: e.target.value })} />
             <Champ libelle="Date de fin (facultative)" type="date" value={p.date_fin ?? ''} onChange={(e) => maj({ date_fin: e.target.value })} />
@@ -107,7 +107,7 @@ export function Admin12Heures() {
           <ZoneTexte libelle="Tirage" rows={2} value={p.tirage ?? ''} onChange={(e) => maj({ tirage: e.target.value })} />
         </Carte>
 
-        <h2 className="text-xl font-bold text-mauve">Autres informations</h2>
+        <h2 className="text-lg font-extrabold text-mauve">Autres informations</h2>
         {p.blocs.length === 0 && <p>Ajoutez autant de blocs que nécessaire (règlement, lots, inscriptions…).</p>}
         {p.blocs.map((b, i) => (
           <Carte key={i} className="flex flex-col gap-3">

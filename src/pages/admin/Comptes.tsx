@@ -48,9 +48,9 @@ export function Comptes() {
           <li key={m.id}>
             <Link
               to={`/admin/comptes/${m.id}`}
-              className="block border-2 border-mauve-clair rounded-2xl p-3 hover:border-mauve min-h-12"
+              className="block bg-white shadow-sm ring-1 ring-mauve/10 rounded-2xl p-3 hover:ring-mauve/30 min-h-11"
             >
-              <p className="font-bold text-lg">{m.nom} {m.prenom}</p>
+              <p className="font-bold text-base">{m.nom} {m.prenom}</p>
               <div className="flex flex-wrap gap-2 mt-1">
                 <Etiquette>{LIBELLE_ROLE[m.role]}</Etiquette>
                 {m.categorie && <Etiquette>{LIBELLE_CATEGORIE[m.categorie]}</Etiquette>}

@@ -45,9 +45,9 @@ export function AdminInscriptions() {
       <ul className="grid md:grid-cols-2 gap-3">
         {liste.map((e) => (
           <li key={e.id}>
-            <Link to={`/admin/inscriptions/${e.id}`} className="block border-2 border-mauve-clair rounded-2xl p-4 hover:border-mauve">
+            <Link to={`/admin/inscriptions/${e.id}`} className="block bg-white shadow-sm ring-1 ring-mauve/10 rounded-2xl p-4 hover:ring-mauve/30">
               <p className="font-bold text-mauve first-letter:uppercase">{dateLongue(e.date_debut)}</p>
-              <p className="text-xl font-bold">{e.titre}</p>
+              <p className="text-lg font-extrabold">{e.titre}</p>
               <p className="text-gray-700">{types.find((t) => t.code === e.type_code)?.libelle}</p>
               <p className="font-semibold mt-1">{compteurs[e.id] ?? 0} inscription(s)</p>
             </Link>
@@ -119,7 +119,7 @@ export function AdminInscriptionsEvenement() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Link to="/admin/inscriptions" className="self-start min-h-12 flex items-center text-mauve font-semibold underline pas-imprimer">← Toutes les inscriptions</Link>
+      <Link to="/admin/inscriptions" className="self-start min-h-11 flex items-center text-mauve font-semibold underline pas-imprimer">← Toutes les inscriptions</Link>
       <div>
         <Titre>Inscrits : {e.titre}</Titre>
         <p className="first-letter:uppercase text-gray-700 -mt-3">{dateLongue(e.date_debut)}{type.libelle !== e.titre && ` · ${type.libelle}`}</p>
@@ -127,7 +127,7 @@ export function AdminInscriptionsEvenement() {
       {message && <Message type="succes">{message}</Message>}
       {erreur && <Message type="erreur">{erreur}</Message>}
 
-      <Carte className="flex flex-wrap gap-x-6 gap-y-1 text-lg">
+      <Carte className="flex flex-wrap gap-x-6 gap-y-1 text-base">
         {societaires ? (
           <>
             <p><strong>{nbJoueurs}</strong> joueur(s)</p>
@@ -188,7 +188,7 @@ export function AdminInscriptionsEvenement() {
             const j = joueursTries(i)[0]
             return (
               <Carte key={i.id} className="flex flex-col gap-2">
-                <p className="font-bold text-lg">{j ? nomComplet(j) : '—'}</p>
+                <p className="font-bold text-base">{j ? nomComplet(j) : '—'}</p>
                 <p>{i.joue ? 'Joue' : 'Ne joue pas'} · {i.nb_repas} repas</p>
                 {actions(i)}
               </Carte>
@@ -207,7 +207,7 @@ export function AdminInscriptionsEvenement() {
 function TableauFeuille({ feuille }: { feuille: Feuille }) {
   return (
     <section className="mb-6 break-inside-avoid">
-      <h2 className="text-xl font-bold mb-2">{feuille.nom}</h2>
+      <h2 className="text-lg font-extrabold mb-2">{feuille.nom}</h2>
       <table className="w-full border-collapse">
         <thead>
           <tr>{feuille.titres.map((t) => <th key={t} className="border border-gray-500 p-1 text-left">{t}</th>)}</tr>

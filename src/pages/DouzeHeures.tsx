@@ -1,6 +1,6 @@
 // Page « 12 Heures Boulistes » : visible par tout le monde, invités compris.
 // Pas d'inscription, mais un formulaire de liste d'attente ouvert à tous.
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '../auth/Auth'
 import { ChampPiege, envoyerFormulairePublic } from '../components/FormulairePublic'
 import { Bouton, BoutonLien, Carte, Champ, Chargement, Liste, Message, Titre } from '../components/ui'
@@ -31,28 +31,27 @@ export function DouzeHeures() {
           {page.affiche_path && (
             <a href={urlAffiche(page.affiche_path)!} target="_blank" rel="noreferrer" className="block">
               <img src={urlAffiche(page.affiche_path)!} alt="Affiche des 12 Heures Boulistes"
-                className="w-full rounded-2xl border-2 border-mauve-clair" />
+                className="w-full rounded-2xl shadow-sm ring-1 ring-mauve/10" />
               <span className="sr-only">(ouvrir l'affiche en grand)</span>
             </a>
           )}
-          <Carte>
-            <dl className="flex flex-col">
-              {page.date_evenement && (
-                <Info titre="Date">
-                  <span className="first-letter:uppercase inline-block">
-                    {dateLongue(page.date_evenement)}
-                    {page.date_fin && page.date_fin !== page.date_evenement && ` au ${dateCourte(page.date_fin)}`}
-                  </span>
-                </Info>
-              )}
-              {page.horaires && <Info titre="Horaires">{page.horaires}</Info>}
-              {page.repas && <Info titre="Repas">{page.repas}</Info>}
-              {page.tirage && <Info titre="Tirage">{page.tirage}</Info>}
-            </dl>
-          </Carte>
+          {/* Les infos clés, sur un bloc mauve */}
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl shadow-lg shadow-mauve/25 bg-gradient-to-br from-mauve-nuit via-mauve-fonce to-mauve">
+            {page.date_evenement && (
+              <Info titre="Date" large>
+                <span className="first-letter:uppercase inline-block">
+                  {dateLongue(page.date_evenement)}
+                  {page.date_fin && page.date_fin !== page.date_evenement && ` au ${dateCourte(page.date_fin)}`}
+                </span>
+              </Info>
+            )}
+            {page.horaires && <Info titre="Horaires">{page.horaires}</Info>}
+            {page.tirage && <Info titre="Tirage">{page.tirage}</Info>}
+            {page.repas && <Info titre="Repas" large>{page.repas}</Info>}
+          </dl>
           {page.blocs.map((b, i) => (
             <Carte key={i}>
-              <h2 className="text-xl font-bold text-mauve mb-2">{b.titre}</h2>
+              <h2 className="text-lg font-extrabold text-mauve mb-2">{b.titre}</h2>
               <p className="whitespace-pre-line">{b.texte}</p>
             </Carte>
           ))}
@@ -64,11 +63,11 @@ export function DouzeHeures() {
   )
 }
 
-function Info({ titre, children }: { titre: string; children: React.ReactNode }) {
+function Info({ titre, children, large = false }: { titre: string; children: ReactNode; large?: boolean }) {
   return (
-    <div className="py-2 border-b border-mauve-clair last:border-0">
-      <dt className="text-gray-700">{titre}</dt>
-      <dd className="font-semibold whitespace-pre-line">{children}</dd>
+    <div className={`p-3.5 text-white ${large ? 'col-span-2' : ''}`}>
+      <dt className="text-[11px] font-bold uppercase tracking-wider text-white/70">{titre}</dt>
+      <dd className="font-bold">{children}</dd>
     </div>
   )
 }
@@ -101,7 +100,7 @@ function ListeAttente() {
 
   return (
     <Carte className="flex flex-col gap-3 mt-2">
-      <h2 className="text-xl font-bold text-mauve">Liste d'attente</h2>
+      <h2 className="text-lg font-extrabold text-mauve">Liste d'attente</h2>
       <p>Le concours est complet ? Laissez vos coordonnées : nous vous préviendrons si une place se libère.</p>
       {succes ? (
         <>

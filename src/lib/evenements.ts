@@ -36,16 +36,18 @@ export type Evenement = {
 }
 
 // Les 5 onglets du calendrier, dans l'ordre d'affichage.
-export const RUBRIQUES: { code: Rubrique; libelle: string }[] = [
-  { code: 'secteurs', libelle: 'Secteurs' },
-  { code: 'federaux', libelle: 'Fédéraux' },
-  { code: 'championnats_france', libelle: 'Championnats de France' },
-  { code: 'concours_officiels', libelle: 'Concours officiels' },
-  { code: 'concours_societaires', libelle: 'Concours sociétaires' },
+// « court » : libellé abrégé pour les filtres et les étiquettes du calendrier.
+export const RUBRIQUES: { code: Rubrique; libelle: string; court: string }[] = [
+  { code: 'secteurs', libelle: 'Secteurs', court: 'Secteurs' },
+  { code: 'federaux', libelle: 'Fédéraux', court: 'Fédéraux' },
+  { code: 'championnats_france', libelle: 'Championnats de France', court: 'Champ. de France' },
+  { code: 'concours_officiels', libelle: 'Concours officiels', court: 'Officiels' },
+  { code: 'concours_societaires', libelle: 'Concours sociétaires', court: 'Sociétaires' },
 ]
 
-export function libelleRubrique(code: Rubrique): string {
-  return RUBRIQUES.find((r) => r.code === code)?.libelle ?? code
+export function libelleRubrique(code: Rubrique, court = false): string {
+  const r = RUBRIQUES.find((x) => x.code === code)
+  return (court ? r?.court : r?.libelle) ?? code
 }
 
 // Colonnes à demander à la base pour un événement (avec le calcul « inscriptions possibles »).

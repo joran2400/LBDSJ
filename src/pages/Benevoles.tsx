@@ -72,7 +72,7 @@ function BlocEvenement({ evenement: e, benevoles, recharger }: { evenement: Even
       <div>
         <p className="font-bold text-mauve first-letter:uppercase">{dateLongue(e.date_debut)}
           {e.date_fin && e.date_fin !== e.date_debut && ` au ${dateCourte(e.date_fin)}`}</p>
-        <h2 className="text-xl font-bold">{e.titre}</h2>
+        <h2 className="text-lg font-extrabold">{e.titre}</h2>
         {e.lieu && <p className="text-gray-700">{e.lieu}</p>}
       </div>
 

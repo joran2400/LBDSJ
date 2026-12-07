@@ -1,6 +1,6 @@
 # Guide de l'administrateur – Application de La Boule du St Joseph
 
-Tout se fait depuis le bouton **Admin** (en bas à droite sur téléphone, en haut sur ordinateur).
+Tout se fait depuis le bouton **Admin** (dans la barre du bas sur téléphone, en haut sur ordinateur, et aussi dans le menu ☰).
 L'ordinateur est plus confortable pour les listes et les exports.
 
 ## Comptes des membres

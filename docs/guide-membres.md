@@ -17,10 +17,10 @@ Le logo du club apparaît sur l'écran d'accueil : il suffit de toucher l'icône
 | Bouton | À quoi il sert |
 |---|---|
 | **Accueil** | le prochain événement et mes inscriptions à venir |
-| **Calendrier** | les 5 calendriers ; « Liste » ou « Mois » ; toucher un événement pour le détail |
+| **Calendrier** | tous les événements (« Tout ») ou une rubrique ; « Liste » ou « Mois » ; toucher un événement pour le détail |
 | **12 Heures** | tout sur les 12 Heures Boulistes, et la liste d'attente |
-| **Mes inscriptions** | mes concours (inscrit par moi ou par un coéquipier) |
-| **Plus** | bénévoles, boulodrome, contact, mon compte (mot de passe, déconnexion) |
+| **Inscriptions** | mes concours (inscrit par moi ou par un coéquipier) |
+| **Menu** (ou ☰ en haut à droite) | toutes les rubriques : bénévoles, boulodrome, contact, mon compte, déconnexion |
 
 ## M'inscrire à un concours
 1. **Calendrier** → toucher le concours → **S'inscrire**.
@@ -37,11 +37,11 @@ Je peux **modifier** ou **annuler** une inscription que j'ai faite tant que les 
 sont ouvertes. Après la date limite, je contacte l'administrateur.
 
 ## Coin des bénévoles
-**Plus → Coin des bénévoles** : pour chaque événement qui a besoin d'aide, je vois qui vient
+**Menu → Coin des bénévoles** : pour chaque événement qui a besoin d'aide, je vois qui vient
 et je peux toucher **Je viens aider** (jour, heures, commentaire).
 
 ## Occupation du boulodrome
-**Plus → Occupation du boulodrome** : j'annonce « Je vais jouer le … de …h à …h ».
+**Menu → Occupation du boulodrome** : j'annonce « Je vais jouer le … de …h à …h ».
 Tout le monde voit qui vient jouer. Je peux modifier ou supprimer mes annonces.
 
 ## Sans réseau ?

@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { BlocInscription } from '../components/BlocInscription'
-import { Bouton, BoutonLien, Carte, Chargement, Etiquette, Message, Titre } from '../components/ui'
+import { PastilleDate } from '../components/CarteEvenement'
+import { IconeCalendrier, IconeLieu } from '../components/Icones'
+import { Bouton, BoutonLien, Carte, Chargement, Message, Titre } from '../components/ui'
 import { dateLongue, heure } from '../lib/dates'
 import {
   estPasse, etatInscriptions, libelleRubrique, oublierEvenements, publicDuType, useEvenements, useTypesEvenements,
@@ -36,37 +38,56 @@ export function DetailEvenement() {
     naviguer(`/calendrier?r=${e.rubrique}`, { replace: true })
   }
 
+  // Une information : petit titre gris au-dessus, valeur en gras.
   const ligne = (titre: string, valeur: string) => (
-    <div className="py-2 border-b border-mauve-clair last:border-0">
-      <dt className="text-gray-700">{titre}</dt>
-      <dd className="font-semibold first-letter:uppercase">{valeur}</dd>
+    <div className="py-2.5 border-b border-mauve/10 last:border-0 flex justify-between gap-4">
+      <dt className="text-sm text-gray-600">{titre}</dt>
+      <dd className="text-sm font-semibold text-right first-letter:uppercase">{valeur}</dd>
     </div>
   )
+  const plusieursJours = e.date_fin && e.date_fin !== e.date_debut
 
   return (
     <div className="flex flex-col gap-4 max-w-2xl">
-      <Link to={`/calendrier?r=${e.rubrique}`} className="self-start min-h-12 flex items-center text-mauve font-semibold underline">
-        ← {libelleRubrique(e.rubrique)}
+      <Link to={e.rubrique ? `/calendrier?r=${e.rubrique}` : '/calendrier'} className="self-start h-9 -ml-1 px-2 rounded-full flex items-center gap-1 text-sm text-mauve font-bold hover:bg-mauve-clair">
+        ‹ Calendrier · {libelleRubrique(e.rubrique, true)}
       </Link>
-      <Titre>{e.titre}</Titre>
 
-      <div className="flex flex-wrap gap-2">
-        <Etiquette>{type?.libelle ?? libelleRubrique(e.rubrique)}</Etiquette>
-        {passe && <Etiquette couleur="gris">Terminé</Etiquette>}
-        {!passe && etat && <Etiquette couleur={e.inscriptions_possibles ? 'mauve' : 'gris'}>{etat}</Etiquette>}
-      </div>
+      {/* En-tête mauve de l'événement */}
+      <section className="rounded-3xl bg-gradient-to-br from-mauve-nuit via-mauve-fonce to-mauve text-white p-4 shadow-lg shadow-mauve/25">
+        <div className="flex gap-3.5 items-center">
+          <div className="shrink-0 rounded-xl bg-white/95 p-0.5"><PastilleDate jour={e.date_debut} passe={passe} grande /></div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-white/75">{type?.libelle ?? libelleRubrique(e.rubrique)}</p>
+            <Titre clair>{e.titre}</Titre>
+          </div>
+        </div>
+        <div className="mt-3 flex flex-col gap-1 text-sm text-white/90">
+          <p className="flex items-center gap-2 first-letter:uppercase">
+            <IconeCalendrier taille={16} />
+            <span className="first-letter:uppercase">
+              {plusieursJours ? `Du ${dateLongue(e.date_debut)} au ${dateLongue(e.date_fin!)}` : dateLongue(e.date_debut)}
+              {e.heure && ` · ${heure(e.heure)}`}
+            </span>
+          </p>
+          {e.lieu && <p className="flex items-center gap-2"><IconeLieu taille={16} />{e.lieu}</p>}
+        </div>
+        <div className="flex flex-wrap gap-1.5 mt-3 empty:hidden">
+          {passe && <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-bold">Terminé</span>}
+          {!passe && etat && (
+            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${e.inscriptions_possibles ? 'bg-white text-mauve-fonce' : 'bg-white/15'}`}>{etat}</span>
+          )}
+          {!passe && e.besoin_benevoles && <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-bold">Besoin de bénévoles</span>}
+        </div>
+      </section>
 
-      <Carte>
+      <Carte className="!py-1.5">
         <dl>
-          {ligne(e.date_fin && e.date_fin !== e.date_debut ? 'Du' : 'Date', dateLongue(e.date_debut))}
-          {e.date_fin && e.date_fin !== e.date_debut && ligne('Au', dateLongue(e.date_fin))}
-          {e.heure && ligne('Heure', heure(e.heure))}
-          {e.lieu && ligne('Lieu', e.lieu)}
           {ligne('Rubrique', libelleRubrique(e.rubrique))}
           {type && ligne('Inscription', publicDuType(type) ?? '')}
           {type?.format === 'equipe' && type.joueurs_min && ligne('Joueurs par équipe',
             type.joueurs_min === type.joueurs_max ? `${type.joueurs_min}` : `${type.joueurs_min} ou ${type.joueurs_max}`)}
-          {e.date_limite && ligne('Date limite d\'inscription', dateLongue(e.date_limite))}
+          {e.date_limite && ligne('Date limite', dateLongue(e.date_limite))}
         </dl>
       </Carte>
 
@@ -74,14 +95,14 @@ export function DetailEvenement() {
 
       {e.description && (
         <Carte>
-          <h2 className="text-xl font-bold text-mauve mb-2">Informations</h2>
+          <h2 className="text-lg font-extrabold text-mauve mb-2">Informations</h2>
           <p className="whitespace-pre-line">{e.description}</p>
         </Carte>
       )}
 
       {e.besoin_benevoles && !passe && (
         <Carte>
-          <h2 className="text-xl font-bold text-mauve mb-2">Besoin de bénévoles</h2>
+          <h2 className="text-lg font-extrabold text-mauve mb-2">Besoin de bénévoles</h2>
           {role === 'invite'
             ? <p>Les membres du club peuvent proposer leur aide depuis le Coin des bénévoles.</p>
             : <BoutonLien to="/benevoles" variante="secondaire">Je viens aider</BoutonLien>}
@@ -91,7 +112,7 @@ export function DetailEvenement() {
       {/* Actions de l'administrateur */}
       {role === 'admin' && (
         <Carte className="flex flex-col gap-3">
-          <h2 className="text-xl font-bold text-mauve">Administration</h2>
+          <h2 className="text-lg font-extrabold text-mauve">Administration</h2>
           <div className="flex flex-wrap gap-2">
             <BoutonLien to={`/admin/evenements/${e.id}`}>Modifier</BoutonLien>
             <BoutonLien to={`/admin/evenements/nouveau?copie=${e.id}`} variante="secondaire">Dupliquer</BoutonLien>

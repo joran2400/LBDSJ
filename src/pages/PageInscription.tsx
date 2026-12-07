@@ -57,7 +57,7 @@ export function PageInscription({ admin = false }: { admin?: boolean }) {
     <div className="flex flex-col gap-4 max-w-2xl">
       <Titre>{existante ? 'Modifier l\'inscription' : admin ? 'Inscrire quelqu\'un' : 'Inscription'}</Titre>
       <div>
-        <p className="text-xl font-bold">{evenement.titre}</p>
+        <p className="text-lg font-extrabold">{evenement.titre}</p>
         <p className="first-letter:uppercase text-gray-700">{dateLongue(evenement.date_debut)}{type.libelle !== evenement.titre && ` · ${type.libelle}`}</p>
       </div>
       <FormulaireInscription

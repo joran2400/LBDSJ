@@ -1,129 +1,223 @@
-// Cadre commun à tous les écrans : en-tête avec le logo + barre de navigation.
-// Sur téléphone, la navigation est en bas de l'écran ; sur ordinateur, en haut.
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { useEffect } from 'react'
-import type { ReactNode } from 'react'
+// Cadre commun à tous les écrans :
+//  - en-tête mauve avec le logo et le bouton ☰ qui ouvre le menu complet ;
+//  - sur téléphone, une barre fine en bas avec 4 raccourcis + « Menu » ;
+//  - sur ordinateur, les raccourcis sont dans l'en-tête.
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/Auth'
-import {
-  IconeAccueil, IconeCalendrier, IconeCle, IconeHorloge, IconeListe, IconeMessage, IconePersonne, IconePlus,
-} from './Icones'
+import { IconeChevron, IconeFermer, IconeMenu, IconeSortie } from './Icones'
+import { entreesBarre, sectionsMenu } from './menu'
 import { useEnLigne } from './useEnLigne'
-
-type Entree = { vers: string; libelle: string; icone: ReactNode }
-
-// Les 5 entrées (maximum) de la barre, selon le rôle.
-// Sur téléphone, elles sont sur deux rangées : les 3 premières en haut, les 2 dernières
-// en bas (plus larges). Les libellés longs sont donc placés en 4e et 5e position.
-function entrees(role: string): Entree[] {
-  if (role === 'invite') {
-    return [
-      { vers: '/', libelle: 'Accueil', icone: <IconeAccueil /> },
-      { vers: '/calendrier', libelle: 'Calendrier', icone: <IconeCalendrier /> },
-      { vers: '/12-heures', libelle: '12 Heures', icone: <IconeHorloge /> },
-      { vers: '/contact', libelle: 'Contact', icone: <IconeMessage /> },
-      { vers: '/connexion', libelle: 'Connexion', icone: <IconePersonne /> },
-    ]
-  }
-  if (role === 'admin') {
-    return [
-      { vers: '/', libelle: 'Accueil', icone: <IconeAccueil /> },
-      { vers: '/calendrier', libelle: 'Calendrier', icone: <IconeCalendrier /> },
-      { vers: '/12-heures', libelle: '12 Heures', icone: <IconeHorloge /> },
-      { vers: '/plus', libelle: 'Plus', icone: <IconePlus /> },
-      { vers: '/admin', libelle: 'Admin', icone: <IconeCle /> },
-    ]
-  }
-  return [
-    { vers: '/', libelle: 'Accueil', icone: <IconeAccueil /> },
-    { vers: '/calendrier', libelle: 'Calendrier', icone: <IconeCalendrier /> },
-    { vers: '/12-heures', libelle: '12 Heures', icone: <IconeHorloge /> },
-    { vers: '/mes-inscriptions', libelle: 'Mes inscriptions', icone: <IconeListe /> },
-    { vers: '/plus', libelle: 'Plus', icone: <IconePlus /> },
-  ]
-}
 
 export function MiseEnPage() {
   const { role, profil } = useAuth()
   const enLigne = useEnLigne()
-  const liens = entrees(role)
+  const liens = entreesBarre(role)
   const { pathname } = useLocation()
-  // À chaque changement d'écran, on revient en haut de la page.
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  const [menuOuvert, setMenuOuvert] = useState(false)
+  const fermerMenu = useCallback(() => setMenuOuvert(false), [])
+
+  // À chaque changement d'écran : retour en haut et fermeture du menu.
+  useEffect(() => { window.scrollTo(0, 0); setMenuOuvert(false) }, [pathname])
+
+  const sousTitre = profil ? `${profil.prenom} ${profil.nom}` : role === 'invite' ? 'Mode invité' : ''
 
   return (
     <div className="min-h-dvh flex flex-col">
       {/* Lien d'évitement : permet d'aller directement au contenu au clavier / lecteur d'écran */}
-      <a href="#contenu" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:p-3 focus:bg-white focus:text-mauve focus:font-bold focus:rounded-xl focus:border-2 focus:border-mauve">
+      <a href="#contenu" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:p-3 focus:bg-white focus:text-mauve focus:font-bold focus:rounded-xl">
         Aller au contenu
       </a>
+
       {/* En-tête */}
-      <header className="bg-white border-b-4 border-mauve pas-imprimer">
-        <div className="max-w-5xl mx-auto flex items-center gap-3 px-4 py-2">
-          <img src="/logo.jpg" alt="Logo de La Boule du St Joseph" className="w-14 h-14 object-contain" />
-          <div className="flex-1 min-w-0">
-            <p className="text-xl font-bold text-mauve leading-tight">La Boule du St Joseph</p>
-            {profil && <p className="text-gray-700 truncate">{profil.prenom} {profil.nom}</p>}
-            {role === 'invite' && <p className="text-gray-700">Mode invité</p>}
-          </div>
-        </div>
-        {/* Navigation en haut sur grand écran */}
-        <nav aria-label="Navigation principale" className="hidden md:block bg-mauve">
-          <ul className="max-w-5xl mx-auto flex">
+      <header
+        className="sticky top-0 z-30 bg-gradient-to-r from-mauve-nuit via-mauve-fonce to-mauve text-white shadow-md shadow-mauve-nuit/20 pas-imprimer"
+        style={{ paddingTop: 'env(safe-area-inset-top)' }}
+      >
+        <div className="max-w-5xl mx-auto flex items-center gap-3 px-4 h-16">
+          <Link to="/" className="flex items-center gap-3 min-w-0 flex-1" aria-label="Accueil">
+            <img src="/logo.jpg" alt="" className="w-11 h-11 rounded-full bg-white object-contain ring-2 ring-white/70 shrink-0" />
+            <div className="min-w-0">
+              <p className="font-extrabold leading-tight truncate">La Boule du St Joseph</p>
+              {sousTitre && <p className="text-sm text-white/80 truncate">{sousTitre}</p>}
+            </div>
+          </Link>
+
+          {/* Raccourcis sur grand écran */}
+          <nav aria-label="Navigation principale" className="hidden md:flex items-center gap-1">
             {liens.map((l) => (
-              <li key={l.vers} className="flex-1">
-                <NavLink
-                  to={l.vers}
-                  end={l.vers === '/'}
-                  className={({ isActive }) =>
-                    `flex items-center justify-center gap-2 min-h-12 px-3 text-white font-semibold ${
-                      isActive ? 'bg-mauve-fonce underline underline-offset-4' : 'hover:bg-mauve-fonce'
-                    }`}
-                >
-                  {l.icone}{l.libelle}
-                </NavLink>
-              </li>
+              <NavLink
+                key={l.vers}
+                to={l.vers}
+                end={l.vers === '/'}
+                className={({ isActive }) =>
+                  `flex items-center gap-2 h-10 px-3 rounded-full text-sm font-semibold transition-colors ${
+                    isActive ? 'bg-white text-mauve-fonce' : 'text-white/90 hover:bg-white/15'
+                  }`}
+              >
+                {l.icone(18)}{l.court ?? l.libelle}
+              </NavLink>
             ))}
-          </ul>
-        </nav>
+          </nav>
+
+          <button
+            type="button"
+            onClick={() => setMenuOuvert(true)}
+            aria-label="Ouvrir le menu"
+            aria-expanded={menuOuvert}
+            className="w-11 h-11 -mr-1 grid place-items-center rounded-full hover:bg-white/15 active:bg-white/25"
+          >
+            <IconeMenu taille={26} />
+          </button>
+        </div>
       </header>
 
       {!enLigne && (
-        <p className="bg-mauve-clair text-mauve-fonce font-semibold text-center px-4 py-2" role="status">
+        <p className="bg-mauve-clair text-mauve-fonce text-sm font-semibold text-center px-4 py-2" role="status">
           Vous êtes hors connexion : les informations affichées sont peut-être anciennes.
         </p>
       )}
 
       {/* Contenu de l'écran */}
-      <main id="contenu" className="flex-1 w-full max-w-5xl mx-auto px-4 py-5 pb-40 md:pb-8">
+      <main id="contenu" className="flex-1 w-full max-w-5xl mx-auto px-4 pt-5 pb-28 md:pb-10">
         <Outlet />
       </main>
 
-      {/* Navigation en bas sur téléphone */}
+      {/* Barre du bas sur téléphone : 4 raccourcis + Menu, sur une seule ligne */}
       <nav
-        aria-label="Navigation principale"
-        className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t-2 border-mauve pas-imprimer"
+        aria-label="Raccourcis"
+        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-mauve/10 shadow-[0_-4px_16px_rgba(62,20,73,0.08)] pas-imprimer"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        {/* Grille de 6 colonnes : rangée du haut = 3 entrées (2 colonnes chacune),
-            rangée du bas = 2 entrées (3 colonnes chacune). Texte à 18 px partout. */}
-        <ul className="grid grid-cols-6">
-          {liens.map((l, i) => (
-            <li key={l.vers} className={`${i < 3 ? 'col-span-2' : 'col-span-3 border-t border-mauve-clair'} ${i !== 2 && i !== 4 ? 'border-r border-mauve-clair' : ''}`}>
-              <NavLink
-                to={l.vers}
-                end={l.vers === '/'}
-                className={({ isActive }) =>
-                  `flex flex-col items-center justify-center min-h-14 px-1 py-1 text-base leading-tight font-semibold text-center ${
-                    isActive ? 'text-white bg-mauve' : 'text-mauve'
-                  }`}
-              >
-                {l.icone}
-                <span>{l.libelle}</span>
+        <ul className="grid grid-cols-5 px-1">
+          {liens.map((l) => (
+            <li key={l.vers}>
+              <NavLink to={l.vers} end={l.vers === '/'} className="group flex flex-col items-center gap-0.5 pt-2 pb-1.5 min-h-14">
+                {({ isActive }) => (
+                  <>
+                    <span className={`grid place-items-center w-14 h-8 rounded-full transition-colors ${
+                      isActive ? 'bg-mauve text-white' : 'text-mauve-fonce/70 group-hover:bg-mauve-clair'
+                    }`}>
+                      {l.icone(22)}
+                    </span>
+                    <span className={`text-[11px] leading-tight ${isActive ? 'font-bold text-mauve' : 'font-medium text-gray-600'}`}>
+                      {l.court ?? l.libelle}
+                    </span>
+                  </>
+                )}
               </NavLink>
             </li>
           ))}
+          <li>
+            <button
+              type="button"
+              onClick={() => setMenuOuvert(true)}
+              className="group w-full flex flex-col items-center gap-0.5 pt-2 pb-1.5 min-h-14"
+            >
+              <span className={`grid place-items-center w-14 h-8 rounded-full ${menuOuvert ? 'bg-mauve text-white' : 'text-mauve-fonce/70 group-hover:bg-mauve-clair'}`}>
+                <IconeMenu taille={22} />
+              </span>
+              <span className="text-[11px] leading-tight font-medium text-gray-600">Menu</span>
+            </button>
+          </li>
         </ul>
       </nav>
+
+      {menuOuvert && <MenuLateral fermer={fermerMenu} />}
+    </div>
+  )
+}
+
+// ---------- Menu latéral (☰) ----------
+function MenuLateral({ fermer }: { fermer: () => void }) {
+  const { role, profil, seDeconnecter } = useAuth()
+  const naviguer = useNavigate()
+  const panneau = useRef<HTMLDivElement>(null)
+
+  // Échap ferme le menu ; on bloque le défilement de la page derrière.
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => { if (e.key === 'Escape') fermer() }
+    document.addEventListener('keydown', touche)
+    const avant = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    panneau.current?.focus()
+    return () => { document.removeEventListener('keydown', touche); document.body.style.overflow = avant }
+  }, [fermer])
+
+  const initiales = profil ? `${profil.prenom[0] ?? ''}${profil.nom[0] ?? ''}`.toUpperCase() : '?'
+
+  return (
+    <div className="fixed inset-0 z-50 pas-imprimer" role="dialog" aria-modal="true" aria-label="Menu">
+      <div className="absolute inset-0 bg-mauve-nuit/50 anim-fondu" onClick={fermer} />
+      <div
+        ref={panneau}
+        tabIndex={-1}
+        className="absolute right-0 inset-y-0 w-[86%] max-w-sm bg-white shadow-2xl flex flex-col anim-tiroir focus:outline-none"
+      >
+        {/* Haut du menu : qui est connecté */}
+        <div
+          className="bg-gradient-to-br from-mauve-nuit via-mauve-fonce to-mauve text-white px-5 pb-5"
+          style={{ paddingTop: 'calc(env(safe-area-inset-top) + 1rem)' }}
+        >
+          <div className="flex justify-end">
+            <button type="button" onClick={fermer} aria-label="Fermer le menu" className="w-11 h-11 -mr-2 grid place-items-center rounded-full hover:bg-white/15">
+              <IconeFermer />
+            </button>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="w-12 h-12 rounded-full bg-white text-mauve-fonce grid place-items-center font-extrabold text-lg">
+              {profil ? initiales : <img src="/logo.jpg" alt="" className="w-12 h-12 rounded-full object-contain" />}
+            </span>
+            <div className="min-w-0">
+              <p className="font-bold truncate">{profil ? `${profil.prenom} ${profil.nom}` : 'Visiteur'}</p>
+              <p className="text-sm text-white/80">
+                {role === 'admin' ? 'Administrateur' : role === 'licencie' ? 'Licencié' : role === 'societaire' ? 'Sociétaire' : 'Mode invité'}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Rubriques */}
+        <nav aria-label="Menu complet" className="flex-1 overflow-y-auto px-3 py-3">
+          {sectionsMenu(role).map((s) => (
+            <div key={s.titre} className="mb-3">
+              <p className="px-3 pt-2 pb-1 text-xs font-bold uppercase tracking-wider text-mauve/70">{s.titre}</p>
+              <ul>
+                {s.entrees.map((l) => (
+                  <li key={l.vers}>
+                    <NavLink
+                      to={l.vers}
+                      end={l.vers === '/'}
+                      onClick={fermer}
+                      className={({ isActive }) =>
+                        `flex items-center gap-3 min-h-12 px-3 rounded-xl font-semibold transition-colors ${
+                          isActive ? 'bg-mauve-clair text-mauve-fonce' : 'text-gray-800 hover:bg-mauve-pale'
+                        }`}
+                    >
+                      <span className="w-9 h-9 rounded-lg bg-mauve/10 text-mauve grid place-items-center shrink-0">{l.icone(20)}</span>
+                      <span className="flex-1">{l.libelle}</span>
+                      <IconeChevron taille={18} className="text-mauve/40" />
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        {role !== 'invite' && (
+          <div className="border-t border-mauve/10 p-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + .75rem)' }}>
+            <button
+              type="button"
+              onClick={async () => { fermer(); await seDeconnecter(); naviguer('/connexion') }}
+              className="w-full flex items-center gap-3 min-h-12 px-3 rounded-xl font-semibold text-erreur hover:bg-red-50"
+            >
+              <span className="w-9 h-9 rounded-lg bg-red-50 grid place-items-center"><IconeSortie taille={20} /></span>
+              Se déconnecter
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

@@ -5,24 +5,28 @@
   /* Mauve de la grappe du logo : contraste 8:1 sur blanc (norme AA largement respectée). */
   --color-mauve: #7B2D8E;
   --color-mauve-fonce: #5E2170;
-  --color-mauve-clair: #F4ECF7;
+  --color-mauve-nuit: #3E1449;   /* très foncé : dégradés de l'en-tête */
+  --color-mauve-vif: #9C46B3;    /* plus lumineux : reflets, survols */
+  --color-mauve-clair: #F1E6F5;  /* fonds d'étiquettes, d'icônes */
+  --color-mauve-pale: #F8F3FA;   /* fond général de l'application */
   /* Rouge et vert discrets, uniquement pour les erreurs et confirmations. */
   --color-erreur: #B3261E;
   --color-succes: #1E6B34;
 }
 
-/* Taille de base 18 px : tout le texte de l'application est au moins à 18 px. */
+/* Taille de base 16 px (standard des applications mobiles). */
 html {
-  font-size: 18px;
+  font-size: 16px;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  background: #fff;
+  background: var(--color-mauve-pale);
   color: #1f1023;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  line-height: 1.5;
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Contour bien visible quand on navigue au clavier. */
@@ -31,8 +35,25 @@ body {
   outline-offset: 2px;
 }
 
+/* Barre de filtres qui défile horizontalement, sans barre de défilement visible. */
+.defilement-x {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.defilement-x::-webkit-scrollbar { display: none; }
+
+/* Apparition du menu latéral. */
+@keyframes glisser-gauche { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes fondu { from { opacity: 0; } to { opacity: 1; } }
+.anim-tiroir { animation: glisser-gauche .22s ease-out; }
+.anim-fondu { animation: fondu .2s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-tiroir, .anim-fondu { animation: none; }
+}
+
 /* Impression : on cache la navigation et les boutons. */
 @media print {
   .pas-imprimer { display: none !important; }
-  body { font-size: 12pt; }
+  body { font-size: 12pt; background: #fff; }
 }
