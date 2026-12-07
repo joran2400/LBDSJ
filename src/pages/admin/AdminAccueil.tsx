@@ -6,7 +6,8 @@ export function AdminAccueil() {
     <div className="flex flex-col gap-3 max-w-xl">
       <Titre>Espace administrateur</Titre>
       <BoutonLien to="/admin/comptes" pleineLargeur>Comptes des membres</BoutonLien>
-      {/* Les rubriques suivantes arrivent avec les phases 2 à 4. */}
+      <BoutonLien to="/admin/evenements" pleineLargeur>Événements</BoutonLien>
+      {/* Les rubriques suivantes arrivent avec les phases 3 et 4. */}
     </div>
   )
 }

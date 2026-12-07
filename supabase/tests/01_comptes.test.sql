@@ -8,6 +8,8 @@ create extension if not exists pgtap with schema extensions;
 select plan(17);
 
 -- ---------- Préparation : 4 personnes ----------
+-- On part d'une base sans membres (annulé à la fin du test).
+delete from public.profiles;
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a1', 'admin@test.fr'),
   ('00000000-0000-0000-0000-0000000000b1', 'societaire@test.fr'),

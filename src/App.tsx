@@ -14,6 +14,10 @@ import { AdminAccueil } from './pages/admin/AdminAccueil'
 import { Comptes } from './pages/admin/Comptes'
 import { FicheCompte } from './pages/admin/FicheCompte'
 import { ImportComptes } from './pages/admin/ImportComptes'
+import { Evenements } from './pages/admin/Evenements'
+import { FormulaireEvenement } from './pages/admin/FormulaireEvenement'
+import { Calendrier } from './pages/Calendrier'
+import { DetailEvenement } from './pages/DetailEvenement'
 
 type Acces = 'tous' | 'membres' | 'admin'
 
@@ -62,7 +66,8 @@ export default function App() {
       <Route path="/connexion" element={<Connexion />} />
       <Route element={<MiseEnPage />}>
         <Route path="/" element={<Accueil />} />
-        <Route path="/calendrier" element={<BientotDisponible titre="Calendrier" />} />
+        <Route path="/calendrier" element={<Calendrier />} />
+        <Route path="/evenement/:id" element={<DetailEvenement />} />
         <Route path="/12-heures" element={<BientotDisponible titre="12 Heures Boulistes" />} />
         <Route path="/contact" element={<BientotDisponible titre="Contact" />} />
 
@@ -78,6 +83,9 @@ export default function App() {
         <Route path="/admin/comptes/nouveau" element={<Protege acces="admin"><FicheCompte /></Protege>} />
         <Route path="/admin/comptes/import" element={<Protege acces="admin"><ImportComptes /></Protege>} />
         <Route path="/admin/comptes/:id" element={<Protege acces="admin"><FicheCompte /></Protege>} />
+        <Route path="/admin/evenements" element={<Protege acces="admin"><Evenements /></Protege>} />
+        <Route path="/admin/evenements/nouveau" element={<Protege acces="admin"><FormulaireEvenement key="nouveau" /></Protege>} />
+        <Route path="/admin/evenements/:id" element={<Protege acces="admin"><FormulaireEvenement key="modifier" /></Protege>} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

@@ -1,0 +1,150 @@
+// Événements : types de données, rubriques et petits calculs (dates, mois).
+import { useEffect, useState } from 'react'
+import { supabase } from './supabase'
+import { aujourdhui } from './dates'
+
+export type Rubrique = 'secteurs' | 'federaux' | 'championnats_france' | 'concours_officiels' | 'concours_societaires'
+export type FormatInscription = 'equipe' | 'societaire' | 'aucune'
+
+// Une ligne de la table de configuration "event_types".
+export type TypeEvenement = {
+  code: string
+  rubrique: Rubrique
+  libelle: string
+  reserve_licencies: boolean
+  format: FormatInscription
+  joueurs_min: number | null
+  joueurs_max: number | null
+  demande_categorie: boolean
+  ordre: number
+}
+
+export type Evenement = {
+  id: string
+  type_code: string
+  rubrique: Rubrique
+  titre: string
+  date_debut: string        // "AAAA-MM-JJ"
+  date_fin: string | null
+  heure: string | null      // "HH:MM:SS"
+  lieu: string | null
+  description: string | null
+  inscriptions_ouvertes: boolean
+  date_limite: string | null
+  besoin_benevoles: boolean
+  inscriptions_possibles?: boolean // calculé par la base
+}
+
+// Les 5 onglets du calendrier, dans l'ordre d'affichage.
+export const RUBRIQUES: { code: Rubrique; libelle: string }[] = [
+  { code: 'secteurs', libelle: 'Secteurs' },
+  { code: 'federaux', libelle: 'Fédéraux' },
+  { code: 'championnats_france', libelle: 'Championnats de France' },
+  { code: 'concours_officiels', libelle: 'Concours officiels' },
+  { code: 'concours_societaires', libelle: 'Concours sociétaires' },
+]
+
+export function libelleRubrique(code: Rubrique): string {
+  return RUBRIQUES.find((r) => r.code === code)?.libelle ?? code
+}
+
+// Colonnes à demander à la base pour un événement (avec le calcul « inscriptions possibles »).
+export const COLONNES_EVENEMENT = '*, inscriptions_possibles'
+
+// Charge la table de configuration des types (une seule fois par session).
+let typesEnMemoire: TypeEvenement[] | null = null
+export function useTypesEvenements(): TypeEvenement[] | null {
+  const [types, setTypes] = useState<TypeEvenement[] | null>(typesEnMemoire)
+  useEffect(() => {
+    if (typesEnMemoire) return
+    supabase.from('event_types').select('*').order('ordre').then(({ data }) => {
+      if (data) {
+        typesEnMemoire = data as TypeEvenement[]
+        setTypes(typesEnMemoire)
+      }
+    })
+  }, [])
+  return types
+}
+
+// Un événement est-il terminé ? (sa date de fin, ou de début, est passée)
+export function estPasse(e: Pick<Evenement, 'date_debut' | 'date_fin'>, jour = aujourdhui()): boolean {
+  return (e.date_fin ?? e.date_debut) < jour
+}
+
+// L'événement a-t-il lieu ce jour-là ? (gère les événements sur plusieurs jours)
+export function aLieuLe(e: Pick<Evenement, 'date_debut' | 'date_fin'>, jour: string): boolean {
+  return e.date_debut <= jour && jour <= (e.date_fin ?? e.date_debut)
+}
+
+// Trie par date puis heure.
+export function trierParDate<T extends Pick<Evenement, 'date_debut' | 'heure'>>(liste: T[]): T[] {
+  return [...liste].sort((a, b) =>
+    a.date_debut === b.date_debut ? (a.heure ?? '').localeCompare(b.heure ?? '') : a.date_debut.localeCompare(b.date_debut))
+}
+
+// Cases d'un mois pour la vue « Mois » : semaines du lundi au dimanche.
+// Renvoie des "AAAA-MM-JJ", ou null pour les cases vides avant le 1er / après le dernier jour.
+export function casesDuMois(annee: number, mois: number): (string | null)[] {
+  const premier = new Date(Date.UTC(annee, mois - 1, 1))
+  const nbJours = new Date(Date.UTC(annee, mois, 0)).getUTCDate()
+  const decalage = (premier.getUTCDay() + 6) % 7 // lundi = 0
+  const cases: (string | null)[] = Array(decalage).fill(null)
+  for (let j = 1; j <= nbJours; j++) {
+    cases.push(`${annee}-${String(mois).padStart(2, '0')}-${String(j).padStart(2, '0')}`)
+  }
+  while (cases.length % 7 !== 0) cases.push(null)
+  return cases
+}
+
+// "mars 2027"
+export function nomDuMois(annee: number, mois: number): string {
+  return new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(annee, mois - 1, 15)))
+}
+
+// Texte d'état des inscriptions affiché sur un événement.
+export function etatInscriptions(e: Evenement, type: TypeEvenement | undefined): string | null {
+  if (!type || type.format === 'aucune') return null
+  if (e.inscriptions_possibles) return 'Inscriptions ouvertes'
+  if (e.inscriptions_ouvertes && e.date_limite && !estPasse(e)) return 'Inscriptions closes (date limite passée)'
+  return 'Inscriptions fermées'
+}
+
+// Qui peut s'inscrire à ce type ? (texte d'information)
+export function publicDuType(type: TypeEvenement | undefined): string | null {
+  if (!type || type.format === 'aucune') return 'Pas d\'inscription dans l\'application.'
+  if (type.reserve_licencies) return 'Réservé aux licenciés.'
+  return 'Ouvert aux licenciés et aux sociétaires.'
+}
+
+// ---------------------------------------------------------------------
+// Chargement de TOUS les événements en une seule demande.
+// Une seule adresse => une seule réponse gardée en cache par l'application :
+// après une visite, tous les onglets du calendrier restent consultables hors connexion.
+// ---------------------------------------------------------------------
+let evenementsEnMemoire: Evenement[] | null = null
+
+export function oublierEvenements() {
+  evenementsEnMemoire = null
+}
+
+export function useEvenements(): { evenements: Evenement[] | null; erreur: string | null } {
+  const [evenements, setEvenements] = useState<Evenement[] | null>(evenementsEnMemoire)
+  const [erreur, setErreur] = useState<string | null>(null)
+  useEffect(() => {
+    let actif = true
+    supabase.from('events').select(COLONNES_EVENEMENT).order('date_debut').order('heure')
+      .then(({ data, error }) => {
+        if (!actif) return
+        if (error) {
+          if (!evenementsEnMemoire) setErreur('Impossible de charger les événements. Vérifiez votre connexion internet.')
+          return
+        }
+        evenementsEnMemoire = data as Evenement[]
+        setEvenements(evenementsEnMemoire)
+      })
+    return () => { actif = false }
+  }, [])
+  return { evenements, erreur }
+}
