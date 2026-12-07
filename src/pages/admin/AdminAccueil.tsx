@@ -7,7 +7,8 @@ export function AdminAccueil() {
       <Titre>Espace administrateur</Titre>
       <BoutonLien to="/admin/comptes" pleineLargeur>Comptes des membres</BoutonLien>
       <BoutonLien to="/admin/evenements" pleineLargeur>Événements</BoutonLien>
-      {/* Les rubriques suivantes arrivent avec les phases 3 et 4. */}
+      <BoutonLien to="/admin/inscriptions" pleineLargeur>Inscriptions et exports</BoutonLien>
+      {/* Les rubriques suivantes arrivent avec les phase 4. */}
     </div>
   )
 }

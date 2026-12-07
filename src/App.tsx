@@ -18,6 +18,9 @@ import { Evenements } from './pages/admin/Evenements'
 import { FormulaireEvenement } from './pages/admin/FormulaireEvenement'
 import { Calendrier } from './pages/Calendrier'
 import { DetailEvenement } from './pages/DetailEvenement'
+import { PageInscription } from './pages/PageInscription'
+import { MesInscriptions } from './pages/MesInscriptions'
+import { AdminInscriptions, AdminInscriptionsEvenement } from './pages/admin/Inscriptions'
 
 type Acces = 'tous' | 'membres' | 'admin'
 
@@ -74,7 +77,9 @@ export default function App() {
         <Route path="/plus" element={<Protege acces="membres"><Plus /></Protege>} />
         <Route path="/compte" element={<Protege acces="membres"><Compte /></Protege>} />
         <Route path="/changer-mot-de-passe" element={<Protege acces="membres"><ChangerMotDePasse /></Protege>} />
-        <Route path="/mes-inscriptions" element={<Protege acces="membres"><BientotDisponible titre="Mes inscriptions" /></Protege>} />
+        <Route path="/mes-inscriptions" element={<Protege acces="membres"><MesInscriptions /></Protege>} />
+        <Route path="/mes-inscriptions/:inscriptionId" element={<Protege acces="membres"><PageInscription /></Protege>} />
+        <Route path="/evenement/:id/inscription" element={<Protege acces="membres"><PageInscription /></Protege>} />
         <Route path="/benevoles" element={<Protege acces="membres"><BientotDisponible titre="Coin des bénévoles" /></Protege>} />
         <Route path="/boulodrome" element={<Protege acces="membres"><BientotDisponible titre="Occupation du boulodrome" /></Protege>} />
 
@@ -83,6 +88,10 @@ export default function App() {
         <Route path="/admin/comptes/nouveau" element={<Protege acces="admin"><FicheCompte /></Protege>} />
         <Route path="/admin/comptes/import" element={<Protege acces="admin"><ImportComptes /></Protege>} />
         <Route path="/admin/comptes/:id" element={<Protege acces="admin"><FicheCompte /></Protege>} />
+        <Route path="/admin/inscriptions" element={<Protege acces="admin"><AdminInscriptions /></Protege>} />
+        <Route path="/admin/inscriptions/:id" element={<Protege acces="admin"><AdminInscriptionsEvenement /></Protege>} />
+        <Route path="/admin/inscriptions/:id/ajouter" element={<Protege acces="admin"><PageInscription admin key="ajouter" /></Protege>} />
+        <Route path="/admin/inscriptions/:id/:inscriptionId" element={<Protege acces="admin"><PageInscription admin key="modifier" /></Protege>} />
         <Route path="/admin/evenements" element={<Protege acces="admin"><Evenements /></Protege>} />
         <Route path="/admin/evenements/nouveau" element={<Protege acces="admin"><FormulaireEvenement key="nouveau" /></Protege>} />
         <Route path="/admin/evenements/:id" element={<Protege acces="admin"><FormulaireEvenement key="modifier" /></Protege>} />

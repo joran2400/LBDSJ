@@ -1,0 +1,111 @@
+// « Mes inscriptions » : les concours où je suis inscrit (par moi ou par un coéquipier).
+// Je peux modifier ou annuler celles que j'ai faites, tant que les inscriptions sont ouvertes.
+import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { useAuth } from '../auth/Auth'
+import { Bouton, BoutonLien, Carte, Chargement, Etiquette, Message, Titre } from '../components/ui'
+import { dateLongue, heure } from '../lib/dates'
+import { estPasse, useEvenements, useTypesEvenements, type Evenement } from '../lib/evenements'
+import { annulerInscription, joueursTries, nomComplet, type Inscription } from '../lib/inscriptions'
+import { useMesInscriptions } from '../lib/useMesInscriptions'
+
+export function MesInscriptions() {
+  const message = (useLocation().state as { message?: string } | null)?.message
+  const { inscriptions, erreur, recharger } = useMesInscriptions()
+  const { evenements } = useEvenements()
+  const [voirPassees, setVoirPassees] = useState(false)
+
+  if (erreur) return <Message type="erreur">{erreur}</Message>
+  if (!inscriptions || !evenements) return <Chargement />
+
+  // On associe chaque inscription à son événement, triées par date.
+  const liste = inscriptions
+    .map((i) => ({ i, e: evenements.find((e) => e.id === i.event_id) }))
+    .filter((x): x is { i: Inscription; e: Evenement } => !!x.e)
+    .sort((a, b) => a.e.date_debut.localeCompare(b.e.date_debut))
+  const aVenir = liste.filter((x) => !estPasse(x.e))
+  const passees = liste.filter((x) => estPasse(x.e)).reverse()
+
+  return (
+    <div className="flex flex-col gap-4 max-w-2xl">
+      <Titre>Mes inscriptions</Titre>
+      {message && <Message type="succes">{message}</Message>}
+      {aVenir.length === 0 && (
+        <Message type="info">Vous n'êtes inscrit à aucun concours à venir. Les inscriptions se font depuis le calendrier.</Message>
+      )}
+      {aVenir.map(({ i, e }) => <CarteInscription key={i.id} inscription={i} evenement={e} apresAnnulation={recharger} />)}
+
+      {passees.length > 0 && (
+        <Bouton variante="secondaire" className="self-start" onClick={() => setVoirPassees(!voirPassees)}>
+          {voirPassees ? 'Cacher les inscriptions passées' : `Voir les inscriptions passées (${passees.length})`}
+        </Bouton>
+      )}
+      {voirPassees && passees.map(({ i, e }) => <CarteInscription key={i.id} inscription={i} evenement={e} />)}
+    </div>
+  )
+}
+
+// Carte d'une inscription (réutilisée sur l'accueil).
+export function CarteInscription({ inscription: i, evenement: e, apresAnnulation, compacte = false }: {
+  inscription: Inscription; evenement: Evenement; apresAnnulation?: () => void; compacte?: boolean
+}) {
+  const { profil } = useAuth()
+  const types = useTypesEvenements()
+  const type = types?.find((t) => t.code === e.type_code)
+  const [confirmer, setConfirmer] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const parMoi = i.cree_par === profil?.id
+  const modifiable = parMoi && !!e.inscriptions_possibles && !!apresAnnulation
+  const joueurs = joueursTries(i)
+
+  const annuler = async () => {
+    try {
+      await annulerInscription(i.id)
+      apresAnnulation?.()
+    } catch (err) {
+      setErreur((err as Error).message)
+    }
+  }
+
+  return (
+    <Carte className="flex flex-col gap-2">
+      <p className="font-bold text-mauve first-letter:uppercase">{dateLongue(e.date_debut)}{e.heure && ` – ${heure(e.heure)}`}</p>
+      <p className="text-xl font-bold">{e.titre}</p>
+      {!compacte && type?.format === 'equipe' && (
+        <div>
+          <p className="font-semibold">Équipe :</p>
+          <ul className="list-disc ml-6">
+            {joueurs.map((j) => (
+              <li key={j.id}>{nomComplet(j)}{j.profile_id === profil?.id && ' (vous)'}{!j.profile_id && j.nom !== 'Membre supprimé' && ' – autre club'}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {type?.format === 'societaire' && (
+        <p>{i.joue ? 'Je joue' : 'Je ne joue pas'} · {i.nb_repas === 0 ? 'pas de repas' : `${i.nb_repas} repas`}</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {!parMoi && <Etiquette couleur="gris">Inscrit par un coéquipier</Etiquette>}
+        {!estPasse(e) && !e.inscriptions_possibles && <Etiquette couleur="gris">Inscriptions fermées</Etiquette>}
+      </div>
+
+      {modifiable && !compacte && (
+        <div className="flex flex-wrap gap-2 mt-1">
+          <BoutonLien to={`/mes-inscriptions/${i.id}`} variante="secondaire">Modifier</BoutonLien>
+          {!confirmer && <Bouton variante="danger" onClick={() => setConfirmer(true)}>Annuler l'inscription</Bouton>}
+        </div>
+      )}
+      {confirmer && (
+        <>
+          <Message type="erreur">Annuler cette inscription{type?.format === 'equipe' ? ' (pour toute l\'équipe)' : ''} ?</Message>
+          <div className="flex flex-wrap gap-2">
+            <Bouton variante="danger" onClick={annuler}>Oui, annuler</Bouton>
+            <Bouton variante="secondaire" onClick={() => setConfirmer(false)}>Non, garder</Bouton>
+          </div>
+        </>
+      )}
+      {erreur && <Message type="erreur">{erreur}</Message>}
+      {compacte && <BoutonLien to="/mes-inscriptions" variante="secondaire">Voir le détail</BoutonLien>}
+    </Carte>
+  )
+}

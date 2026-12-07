@@ -1,8 +1,9 @@
 // Détail d'un événement : toutes les informations.
-// (Le bouton « S'inscrire » et le nombre d'inscrits arrivent à la phase 3.)
+// avec le bloc « Inscriptions » (bouton S'inscrire, nombre d'équipes).
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
+import { BlocInscription } from '../components/BlocInscription'
 import { Bouton, BoutonLien, Carte, Chargement, Etiquette, Message, Titre } from '../components/ui'
 import { dateLongue, heure } from '../lib/dates'
 import {
@@ -68,6 +69,8 @@ export function DetailEvenement() {
           {e.date_limite && ligne('Date limite d\'inscription', dateLongue(e.date_limite))}
         </dl>
       </Carte>
+
+      {type && <BlocInscription evenement={e} type={type} />}
 
       {e.description && (
         <Carte>
