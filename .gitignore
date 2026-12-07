@@ -12,3 +12,8 @@ supabase/functions/.env
 # Document de travail du club : jamais dans le dépôt (aucune donnée pré-enregistrée)
 *.docx
 *.tsbuildinfo
+
+# Notes personnelles (mots de passe) : jamais dans le dépôt
+lbdsj.txt
+*.txt
+!public/**/*.txt
