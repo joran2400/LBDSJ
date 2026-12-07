@@ -1,0 +1,124 @@
+// =====================================================================
+// Edge Function "formulaire-public" : formulaires ouverts à tous (invités compris).
+//   - formulaire "contact"       : message pour l'administrateur
+//                                  (enregistré en base, puis envoyé par e-mail)
+//   - formulaire "liste_attente" : liste d'attente du 12 Heures (enregistrée en base)
+//
+// Protection contre le spam :
+//   1) champ piège "site_web" : invisible pour les humains, les robots le remplissent ;
+//   2) limitation : 3 envois par 10 minutes et 10 par jour pour une même adresse IP
+//      (l'adresse IP est « hachée » : elle n'est jamais enregistrée en clair).
+//
+// Réglages (secrets Supabase, voir README) :
+//   RESEND_API_KEY     clé de l'offre gratuite Resend (sans elle : pas d'e-mail, le message reste en base)
+//   CONTACT_EMAIL      destinataire (par défaut monneronnicolas@orange.fr)
+//   EMAIL_EXPEDITEUR   expéditeur (par défaut « LBDSJ <onboarding@resend.dev> »)
+// =====================================================================
+import { createClient } from 'npm:@supabase/supabase-js@2'
+import { CORS, erreur, reponse } from '../_commun/outils.ts'
+
+const LIMITE_10_MIN = 3
+const LIMITE_JOUR = 10
+
+// Nettoie un texte et limite sa longueur.
+function champ(v: unknown, max: number): string {
+  return typeof v === 'string' ? v.trim().slice(0, max) : ''
+}
+
+async function hacher(texte: string): Promise<string> {
+  const octets = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texte))
+  return Array.from(new Uint8Array(octets)).map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+const estEmail = (t: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+  if (req.method !== 'POST') return erreur('Méthode non autorisée.', 405)
+
+  let corps: Record<string, unknown>
+  try {
+    corps = await req.json()
+  } catch {
+    return erreur('Formulaire illisible.')
+  }
+
+  // 1) Champ piège rempli => robot. On fait semblant que tout va bien.
+  if (champ(corps.site_web, 200) !== '') return reponse({ ok: true })
+
+  const formulaire = corps.formulaire
+  if (formulaire !== 'contact' && formulaire !== 'liste_attente') return erreur('Formulaire inconnu.')
+  const d = (corps.donnees ?? {}) as Record<string, unknown>
+
+  const base = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+    auth: { persistSession: false },
+  })
+
+  // 2) Limitation du nombre d'envois par adresse IP.
+  const ip = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'inconnue'
+  const ipHash = await hacher(ip + (Deno.env.get('ANTI_SPAM_SEL') ?? 'lbdsj-boule-st-joseph'))
+  const ilYa = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
+  const compter = async (depuis: string) => {
+    const { count } = await base.from('rate_limits').select('id', { count: 'exact', head: true })
+      .eq('ip_hash', ipHash).eq('formulaire', formulaire).gte('created_at', depuis)
+    return count ?? 0
+  }
+  if ((await compter(ilYa(10))) >= LIMITE_10_MIN || (await compter(ilYa(24 * 60))) >= LIMITE_JOUR) {
+    return erreur('Vous avez déjà envoyé plusieurs formulaires. Merci de réessayer plus tard.', 429)
+  }
+
+  // 3) Vérification des champs et enregistrement.
+  const nom = champ(d.nom, 100)
+  const prenom = champ(d.prenom, 100)
+  if (!nom || !prenom) return erreur('Indiquez votre nom et votre prénom.')
+
+  if (formulaire === 'liste_attente') {
+    const email = champ(d.email, 200)
+    const telephone = champ(d.telephone, 30)
+    if (!email && !telephone) return erreur('Indiquez au moins un e-mail ou un téléphone pour qu\'on puisse vous prévenir.')
+    if (email && !estEmail(email)) return erreur('L\'adresse e-mail n\'est pas valide.')
+    const { error } = await base.from('twelve_hours_waitlist').insert({
+      nom, prenom, email: email || null, telephone: telephone || null,
+      categorie: champ(d.categorie, 30) || null, club: champ(d.club, 150) || null,
+    })
+    if (error) return erreur('L\'enregistrement a échoué. Réessayez plus tard.', 500)
+  } else {
+    const contact = champ(d.contact, 200)
+    const message = champ(d.message, 3000)
+    if (!contact) return erreur('Indiquez un e-mail ou un téléphone pour la réponse.')
+    if (message.length < 2) return erreur('Écrivez votre message.')
+
+    // Le message est TOUJOURS enregistré d'abord : rien n'est perdu si l'e-mail échoue.
+    const { data: msg, error } = await base.from('contact_messages')
+      .insert({ nom, prenom, contact, message }).select('id').single()
+    if (error || !msg) return erreur('L\'envoi a échoué. Réessayez plus tard.', 500)
+
+    const cle = Deno.env.get('RESEND_API_KEY')
+    if (cle) {
+      try {
+        const envoi = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${cle}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            from: Deno.env.get('EMAIL_EXPEDITEUR') ?? 'LBDSJ <onboarding@resend.dev>',
+            to: [Deno.env.get('CONTACT_EMAIL') ?? 'monneronnicolas@orange.fr'],
+            ...(estEmail(contact) ? { reply_to: contact } : {}),
+            subject: `Message de ${prenom} ${nom} (application LBDSJ)`,
+            text: `Message reçu depuis l'application de La Boule du St Joseph.\n\n` +
+              `De : ${prenom} ${nom}\nPour répondre : ${contact}\n\n${message}\n`,
+          }),
+        })
+        if (envoi.ok) await base.from('contact_messages').update({ email_envoye: true }).eq('id', msg.id)
+        else console.error('Resend a refusé l\'envoi :', envoi.status, await envoi.text())
+      } catch (e) {
+        console.error('Envoi de l\'e-mail impossible :', e)
+      }
+    }
+  }
+
+  // 4) On note l'envoi (anti-spam) et on efface les traces de plus de 2 jours.
+  await base.from('rate_limits').insert({ ip_hash: ipHash, formulaire })
+  await base.from('rate_limits').delete().lt('created_at', ilYa(2 * 24 * 60))
+
+  return reponse({ ok: true })
+})

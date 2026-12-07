@@ -9,7 +9,13 @@ import { ChangerMotDePasse } from './pages/ChangerMotDePasse'
 import { Accueil } from './pages/Accueil'
 import { Plus } from './pages/Plus'
 import { Compte } from './pages/Compte'
-import { BientotDisponible } from './pages/BientotDisponible'
+import { DouzeHeures } from './pages/DouzeHeures'
+import { Contact } from './pages/Contact'
+import { Benevoles } from './pages/Benevoles'
+import { Boulodrome } from './pages/Boulodrome'
+import { Admin12Heures } from './pages/admin/Admin12Heures'
+import { ListeAttente } from './pages/admin/ListeAttente'
+import { Messages } from './pages/admin/Messages'
 import { AdminAccueil } from './pages/admin/AdminAccueil'
 import { Comptes } from './pages/admin/Comptes'
 import { FicheCompte } from './pages/admin/FicheCompte'
@@ -71,8 +77,8 @@ export default function App() {
         <Route path="/" element={<Accueil />} />
         <Route path="/calendrier" element={<Calendrier />} />
         <Route path="/evenement/:id" element={<DetailEvenement />} />
-        <Route path="/12-heures" element={<BientotDisponible titre="12 Heures Boulistes" />} />
-        <Route path="/contact" element={<BientotDisponible titre="Contact" />} />
+        <Route path="/12-heures" element={<DouzeHeures />} />
+        <Route path="/contact" element={<Contact />} />
 
         <Route path="/plus" element={<Protege acces="membres"><Plus /></Protege>} />
         <Route path="/compte" element={<Protege acces="membres"><Compte /></Protege>} />
@@ -80,8 +86,8 @@ export default function App() {
         <Route path="/mes-inscriptions" element={<Protege acces="membres"><MesInscriptions /></Protege>} />
         <Route path="/mes-inscriptions/:inscriptionId" element={<Protege acces="membres"><PageInscription /></Protege>} />
         <Route path="/evenement/:id/inscription" element={<Protege acces="membres"><PageInscription /></Protege>} />
-        <Route path="/benevoles" element={<Protege acces="membres"><BientotDisponible titre="Coin des bénévoles" /></Protege>} />
-        <Route path="/boulodrome" element={<Protege acces="membres"><BientotDisponible titre="Occupation du boulodrome" /></Protege>} />
+        <Route path="/benevoles" element={<Protege acces="membres"><Benevoles /></Protege>} />
+        <Route path="/boulodrome" element={<Protege acces="membres"><Boulodrome /></Protege>} />
 
         <Route path="/admin" element={<Protege acces="admin"><AdminAccueil /></Protege>} />
         <Route path="/admin/comptes" element={<Protege acces="admin"><Comptes /></Protege>} />
@@ -92,6 +98,9 @@ export default function App() {
         <Route path="/admin/inscriptions/:id" element={<Protege acces="admin"><AdminInscriptionsEvenement /></Protege>} />
         <Route path="/admin/inscriptions/:id/ajouter" element={<Protege acces="admin"><PageInscription admin key="ajouter" /></Protege>} />
         <Route path="/admin/inscriptions/:id/:inscriptionId" element={<Protege acces="admin"><PageInscription admin key="modifier" /></Protege>} />
+        <Route path="/admin/12-heures" element={<Protege acces="admin"><Admin12Heures /></Protege>} />
+        <Route path="/admin/liste-attente" element={<Protege acces="admin"><ListeAttente /></Protege>} />
+        <Route path="/admin/messages" element={<Protege acces="admin"><Messages /></Protege>} />
         <Route path="/admin/evenements" element={<Protege acces="admin"><Evenements /></Protege>} />
         <Route path="/admin/evenements/nouveau" element={<Protege acces="admin"><FormulaireEvenement key="nouveau" /></Protege>} />
         <Route path="/admin/evenements/:id" element={<Protege acces="admin"><FormulaireEvenement key="modifier" /></Protege>} />

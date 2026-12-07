@@ -1,0 +1,71 @@
+// Liste d'attente du 12 Heures (administrateur) : consultation, export, impression, suppression.
+import { useCallback, useEffect, useState } from 'react'
+import { Bouton, Carte, Chargement, Message, Titre } from '../../components/ui'
+import { dateCourte } from '../../lib/dates'
+import { telechargerCsv, telechargerExcel, type Feuille } from '../../lib/inscriptions'
+import { supabase } from '../../lib/supabase'
+
+type Personne = {
+  id: string; nom: string; prenom: string; categorie: string | null; email: string | null
+  club: string | null; telephone: string | null; created_at: string
+}
+
+export function ListeAttente() {
+  const [liste, setListe] = useState<Personne[] | null>(null)
+  const [aSupprimer, setASupprimer] = useState<string | null>(null)
+
+  const charger = useCallback(() => {
+    supabase.from('twelve_hours_waitlist').select('*').order('created_at').then(({ data }) => setListe((data ?? []) as Personne[]))
+  }, [])
+  useEffect(charger, [charger])
+
+  if (!liste) return <Chargement />
+
+  const feuille: Feuille = {
+    nom: 'Liste d\'attente',
+    titres: ['N°', 'Nom', 'Prénom', 'Catégorie', 'Club', 'E-mail', 'Téléphone', 'Inscrit le'],
+    lignes: liste.map((p, i) => [i + 1, p.nom, p.prenom, p.categorie ?? '', p.club ?? '', p.email ?? '', p.telephone ?? '', dateCourte(p.created_at.slice(0, 10))]),
+  }
+
+  const supprimer = async (id: string) => {
+    await supabase.from('twelve_hours_waitlist').delete().eq('id', id)
+    setASupprimer(null)
+    charger()
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Titre>Liste d'attente – 12 Heures</Titre>
+      <p className="text-lg"><strong>{liste.length}</strong> personne(s), dans l'ordre d'arrivée.</p>
+      <div className="flex flex-wrap gap-2 pas-imprimer">
+        <Bouton variante="secondaire" disabled={!liste.length} onClick={() => telechargerExcel([feuille], 'Liste attente 12 Heures')}>Télécharger (Excel)</Bouton>
+        <Bouton variante="secondaire" disabled={!liste.length} onClick={() => telechargerCsv(feuille, 'Liste attente 12 Heures')}>Télécharger (CSV)</Bouton>
+        <Bouton variante="secondaire" disabled={!liste.length} onClick={() => window.print()}>Imprimer</Bouton>
+      </div>
+      {liste.length === 0 && <Message type="info">Personne n'est inscrit sur la liste d'attente.</Message>}
+
+      <ol className="flex flex-col gap-2">
+        {liste.map((p, i) => (
+          <li key={p.id}>
+            <Carte className="flex flex-col gap-1">
+              <p className="font-bold text-lg">{i + 1}. {p.prenom} {p.nom}</p>
+              <p className="text-gray-700">{[p.categorie, p.club].filter(Boolean).join(' · ')}</p>
+              <p className="break-all">{[p.email, p.telephone].filter(Boolean).join(' · ')}</p>
+              <p className="text-gray-700">Inscrit le {dateCourte(p.created_at.slice(0, 10))}</p>
+              <div className="flex flex-wrap gap-2 pas-imprimer">
+                {aSupprimer === p.id ? (
+                  <>
+                    <Bouton variante="danger" onClick={() => supprimer(p.id)}>Confirmer la suppression</Bouton>
+                    <Bouton variante="secondaire" onClick={() => setASupprimer(null)}>Annuler</Bouton>
+                  </>
+                ) : (
+                  <Bouton variante="danger" onClick={() => setASupprimer(p.id)}>Retirer de la liste</Bouton>
+                )}
+              </div>
+            </Carte>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}

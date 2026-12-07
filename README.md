@@ -16,7 +16,7 @@ coin des bénévoles, occupation du boulodrome, 12 Heures Boulistes, contact.
 | 1 | Projet, PWA, connexion, rôles, comptes (admin), sécurité + tests | ✅ |
 | 2 | Calendriers et événements | ✅ |
 | 3 | Inscriptions et exports | ✅ |
-| 4 | Bénévoles, boulodrome, 12 Heures, contact | à venir |
+| 4 | Bénévoles, boulodrome, 12 Heures, contact | ✅ |
 | 5 | Finitions, hors-ligne, guides | à venir |
 
 ## Créer le compte administrateur (une seule fois)

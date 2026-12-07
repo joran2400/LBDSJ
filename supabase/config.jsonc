@@ -451,6 +451,12 @@
     }
   },
 
+  // LBDSJ : le formulaire public (contact, liste d'attente) est ouvert aux invités,
+  // il ne demande donc pas de jeton de connexion. Il se protège lui-même (anti-spam).
+  "functions": {
+    "formulaire-public": { "verify_jwt": false }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.
