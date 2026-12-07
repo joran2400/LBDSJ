@@ -9,6 +9,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(31);
 
+-- On part d'une base vide (tout est annulé à la fin du test).
+delete from public.events;
 delete from public.profiles;
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a3', 'admin3@test.fr'),
