@@ -1,0 +1,49 @@
+# Guide des membres – Application de La Boule du St Joseph
+
+## Installer l'application sur mon téléphone
+Ouvrir l'adresse donnée par le club.
+- **Android** (Chrome) : menu **⋮** → **Installer l'application**.
+- **iPhone** (Safari) : bouton **Partager** → **Sur l'écran d'accueil**.
+
+Le logo du club apparaît sur l'écran d'accueil : il suffit de toucher l'icône.
+
+## Me connecter
+- Avec un compte : mon **e-mail** et le **mot de passe provisoire** donnés par l'administrateur.
+  À la première connexion, je choisis **mon propre mot de passe** (au moins 8 caractères).
+- Sans compte : bouton **Entrer en invité** (calendriers, 12 Heures et contact seulement).
+- Mot de passe oublié ? Je le demande à l'administrateur par la page **Contact**.
+
+## Les boutons du bas de l'écran
+| Bouton | À quoi il sert |
+|---|---|
+| **Accueil** | le prochain événement et mes inscriptions à venir |
+| **Calendrier** | les 5 calendriers ; « Liste » ou « Mois » ; toucher un événement pour le détail |
+| **12 Heures** | tout sur les 12 Heures Boulistes, et la liste d'attente |
+| **Mes inscriptions** | mes concours (inscrit par moi ou par un coéquipier) |
+| **Plus** | bénévoles, boulodrome, contact, mon compte (mot de passe, déconnexion) |
+
+## M'inscrire à un concours
+1. **Calendrier** → toucher le concours → **S'inscrire**.
+2. **Secteurs et fédéraux** (réservés aux licenciés) : je suis déjà dans l'équipe.
+   J'ajoute mes coéquipiers : **Joueur du club** (je le choisis dans la liste) ou
+   **Joueur d'un autre club** (n° de licence, nom, prénom, catégorie).
+   Le nombre de joueurs demandé est rappelé (ex. « 4 ou 5 joueurs » pour une quadrette).
+3. **Concours sociétaires** : je coche **Je joue** et/ou j'indique le **nombre de repas**
+   (on peut prendre seulement le repas).
+4. **Valider l'inscription**. Elle apparaît dans **Mes inscriptions**, et aussi dans celles de
+   mes coéquipiers du club.
+
+Je peux **modifier** ou **annuler** une inscription que j'ai faite tant que les inscriptions
+sont ouvertes. Après la date limite, je contacte l'administrateur.
+
+## Coin des bénévoles
+**Plus → Coin des bénévoles** : pour chaque événement qui a besoin d'aide, je vois qui vient
+et je peux toucher **Je viens aider** (jour, heures, commentaire).
+
+## Occupation du boulodrome
+**Plus → Occupation du boulodrome** : j'annonce « Je vais jouer le … de …h à …h ».
+Tout le monde voit qui vient jouer. Je peux modifier ou supprimer mes annonces.
+
+## Sans réseau ?
+Les calendriers et mes inscriptions restent lisibles. Un bandeau indique que les
+informations peuvent être anciennes : elles se mettent à jour au retour du réseau.

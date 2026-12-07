@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase'
 import type { Profil, Role } from '../lib/types'
 
 const CLE_INVITE = 'lbdsj-invite'
+const CLE_PROFIL = 'lbdsj-profil'
 
 type EtatAuth = {
   chargement: boolean
@@ -41,9 +42,19 @@ export function FournisseurAuth({ children }: { children: ReactNode }) {
   const [chargement, setChargement] = useState(true)
 
   // Lit la fiche membre de la personne connectée.
+  // Une copie est gardée sur le téléphone : hors connexion, le membre reste reconnu
+  // (sinon il serait traité comme un invité et ne verrait plus « Mes inscriptions »).
   const chargerProfil = useCallback(async (s: Session | null) => {
     if (!s) { setProfil(null); return }
-    const { data } = await supabase.from('profiles').select('*').eq('auth_user_id', s.user.id).maybeSingle()
+    const { data, error } = await supabase.from('profiles').select('*').eq('auth_user_id', s.user.id).maybeSingle()
+    if (error) {
+      // Pas de réseau : on reprend la dernière fiche connue de cette même personne.
+      const copie = JSON.parse(localStorage.getItem(CLE_PROFIL) ?? 'null') as Profil | null
+      setProfil(copie?.auth_user_id === s.user.id ? copie : null)
+      return
+    }
+    if (data) localStorage.setItem(CLE_PROFIL, JSON.stringify(data))
+    else localStorage.removeItem(CLE_PROFIL)
     setProfil((data as Profil) ?? null)
   }, [])
 
@@ -80,6 +91,9 @@ export function FournisseurAuth({ children }: { children: ReactNode }) {
 
   const seDeconnecter = async () => {
     await supabase.auth.signOut()
+    // On efface les données personnelles gardées sur le téléphone.
+    localStorage.removeItem(CLE_PROFIL)
+    if ('caches' in window) await caches.delete('donnees-membre')
     localStorage.removeItem(CLE_INVITE)
     setInvite(false)
     setSession(null)

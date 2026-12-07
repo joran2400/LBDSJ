@@ -451,10 +451,13 @@
     }
   },
 
-  // LBDSJ : le formulaire public (contact, liste d'attente) est ouvert aux invités,
-  // il ne demande donc pas de jeton de connexion. Il se protège lui-même (anti-spam).
+  // LBDSJ : les deux fonctions font leurs propres vérifications :
+  //  - formulaire-public est ouvert aux invités (protégé par l'anti-spam) ;
+  //  - admin-comptes vérifie elle-même le jeton de connexion ET le rôle admin
+  //    (la vérification automatique de Supabase ne fonctionne pas avec les nouvelles clés).
   "functions": {
-    "formulaire-public": { "verify_jwt": false }
+    "formulaire-public": { "verify_jwt": false },
+    "admin-comptes": { "verify_jwt": false }
   },
 
   "edge_runtime": {

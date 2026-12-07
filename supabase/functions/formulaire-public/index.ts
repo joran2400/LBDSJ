@@ -15,7 +15,7 @@
 //   EMAIL_EXPEDITEUR   expéditeur (par défaut « LBDSJ <onboarding@resend.dev> »)
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { CORS, erreur, reponse } from '../_commun/outils.ts'
+import { CORS, cleServeur, erreur, reponse } from '../_commun/outils.ts'
 
 const LIMITE_10_MIN = 3
 const LIMITE_JOUR = 10
@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
   if (formulaire !== 'contact' && formulaire !== 'liste_attente') return erreur('Formulaire inconnu.')
   const d = (corps.donnees ?? {}) as Record<string, unknown>
 
-  const base = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+  const base = createClient(Deno.env.get('SUPABASE_URL')!, cleServeur(), {
     auth: { persistSession: false },
   })
 

@@ -1,6 +1,6 @@
 // Petits éléments d'interface réutilisés partout.
 // Règles : texte ≥ 18 px, boutons ≥ 48 px de haut, mauve et blanc uniquement.
-import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { useEffect, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { Link } from 'react-router-dom'
 
 // ---------- Boutons ----------
@@ -148,8 +148,14 @@ export function Chargement({ texte = 'Chargement…' }: { texte?: string }) {
 }
 
 // ---------- Mise en page ----------
+// Titre principal d'un écran. Il sert aussi de titre à l'onglet du navigateur
+// (lu en premier par les lecteurs d'écran).
 export function Titre({ children }: { children: ReactNode }) {
-  return <h1 className="text-2xl md:text-3xl font-bold text-mauve mb-4">{children}</h1>
+  const texte = typeof children === 'string' ? children : Array.isArray(children) ? children.join('') : ''
+  useEffect(() => {
+    document.title = texte ? `${texte} – Boule du St Joseph` : 'Boule du St Joseph'
+  }, [texte])
+  return <h1 id="titre-page" tabIndex={-1} className="text-2xl md:text-3xl font-bold text-mauve mb-4 focus:outline-none">{children}</h1>
 }
 
 export function Carte({ children, className = '' }: { children: ReactNode; className?: string }) {

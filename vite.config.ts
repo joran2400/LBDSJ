@@ -16,7 +16,7 @@ export default defineConfig({
       manifest: {
         name: 'La Boule du St Joseph',
         short_name: 'LBDSJ',
-        description: 'Calendriers, inscriptions et informations du club de boules de Mauves',
+        description: 'Club de boule lyonnaise de Mauves : calendriers, inscriptions aux concours, 12 Heures Boulistes',
         lang: 'fr',
         start_url: '/',
         scope: '/',
@@ -46,6 +46,19 @@ export default defineConfig({
               cacheName: 'donnees-publiques',
               networkTimeoutSeconds: 5,
               expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 60 },
+            },
+          },
+          {
+            // Mes inscriptions : consultables hors connexion sur MON téléphone.
+            // Ce cache est effacé à la déconnexion.
+            urlPattern: ({ url }) =>
+              url.pathname.startsWith('/rest/v1/registrations') ||
+              url.pathname.startsWith('/rest/v1/registration_players'),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'donnees-membre',
+              networkTimeoutSeconds: 5,
+              expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 * 30 },
             },
           },
           {

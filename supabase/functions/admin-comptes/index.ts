@@ -16,7 +16,7 @@
 //   importer      : créer plusieurs membres d'un coup (import CSV)
 // =====================================================================
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { CORS, erreur, reponse } from '../_commun/outils.ts'
+import { CORS, cleServeur, erreur, reponse } from '../_commun/outils.ts'
 
 type Membre = {
   id?: string
@@ -232,8 +232,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return erreur('Méthode non autorisée.', 405)
 
   const url = Deno.env.get('SUPABASE_URL')!
-  const cleService = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-  const admin = createClient(url, cleService, { auth: { persistSession: false } })
+  const admin = createClient(url, cleServeur(), { auth: { persistSession: false } })
 
   // 1) Qui appelle ? On lit le jeton de connexion envoyé par l'application.
   const jeton = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')

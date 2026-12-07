@@ -1,0 +1,13 @@
+# Utilisé seulement si l'application est hébergée sur Netlify (au lieu de Cloudflare Pages).
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Application « une seule page » : toutes les adresses affichent index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

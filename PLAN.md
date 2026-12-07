@@ -1,6 +1,6 @@
 # Plan technique – Application LBDSJ (Boule du St Joseph)
 
-> Statut : **validé le 07/12/2026**.
+> Statut : **validé le 07/12/2026 — réalisé (phases 1 à 5)**.
 >
 > Décisions prises lors de la validation :
 > - le fichier « PROG 2027.docx » n'est pas versionné (aucune donnée pré-enregistrée) ;

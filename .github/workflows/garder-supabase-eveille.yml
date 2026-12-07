@@ -1,0 +1,29 @@
+# Garde la base Supabase éveillée.
+# L'offre gratuite de Supabase met le projet en pause après 7 jours sans activité.
+# Ce petit robot GitHub (gratuit) consulte la base deux fois par semaine.
+#
+# À régler une seule fois (voir README, étape 8) :
+#   GitHub > dépôt > Settings > Secrets and variables > Actions > New repository secret
+#     SUPABASE_URL       = https://VOTRE-PROJET.supabase.co
+#     SUPABASE_ANON_KEY  = la clé publique "anon" (ou "publishable")
+name: Garder Supabase éveillé
+
+on:
+  schedule:
+    - cron: '0 6 * * 1,4'   # lundi et jeudi à 6h (UTC)
+  workflow_dispatch:         # bouton « Run workflow » pour le lancer à la main
+
+jobs:
+  reveil:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consulter la base
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ]; then echo "Secrets non configurés : rien à faire."; exit 0; fi
+          curl --fail --silent --show-error \
+            "$SUPABASE_URL/rest/v1/event_types?select=code&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY" > /dev/null
+          echo "Base Supabase consultée : elle reste éveillée."

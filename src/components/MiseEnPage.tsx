@@ -1,6 +1,7 @@
 // Cadre commun à tous les écrans : en-tête avec le logo + barre de navigation.
 // Sur téléphone, la navigation est en bas de l'écran ; sur ordinateur, en haut.
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { useAuth } from '../auth/Auth'
 import {
@@ -45,9 +46,16 @@ export function MiseEnPage() {
   const { role, profil } = useAuth()
   const enLigne = useEnLigne()
   const liens = entrees(role)
+  const { pathname } = useLocation()
+  // À chaque changement d'écran, on revient en haut de la page.
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
 
   return (
     <div className="min-h-dvh flex flex-col">
+      {/* Lien d'évitement : permet d'aller directement au contenu au clavier / lecteur d'écran */}
+      <a href="#contenu" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:p-3 focus:bg-white focus:text-mauve focus:font-bold focus:rounded-xl focus:border-2 focus:border-mauve">
+        Aller au contenu
+      </a>
       {/* En-tête */}
       <header className="bg-white border-b-4 border-mauve pas-imprimer">
         <div className="max-w-5xl mx-auto flex items-center gap-3 px-4 py-2">
@@ -86,7 +94,7 @@ export function MiseEnPage() {
       )}
 
       {/* Contenu de l'écran */}
-      <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-5 pb-40 md:pb-8">
+      <main id="contenu" className="flex-1 w-full max-w-5xl mx-auto px-4 py-5 pb-40 md:pb-8">
         <Outlet />
       </main>
 
