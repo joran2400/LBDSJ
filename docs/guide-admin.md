@@ -4,6 +4,9 @@ Tout se fait depuis le bouton **Admin** (dans la barre du bas sur téléphone, e
 L'ordinateur est plus confortable pour les listes et les exports.
 
 ## Comptes des membres
+- **Qui s'est connecté ?** Chaque compte affiche sa **dernière connexion** (ou « Jamais connecté »)
+  et « Mot de passe provisoire pas encore changé » si besoin. Les boutons **Déjà connectés** /
+  **Jamais connectés** filtrent la liste, pour relancer ceux qui ne sont pas encore venus.
 - **Demandes de compte** (en haut de la page, avec un compteur) : un **sociétaire** peut demander
   un compte lui-même depuis l'écran de connexion (il choisit son e-mail et son mot de passe).
   Il ne peut **pas** se connecter tant que vous n'avez pas touché **Valider**. **Refuser** efface

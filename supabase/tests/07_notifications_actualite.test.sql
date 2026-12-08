@@ -4,7 +4,7 @@
 -- =====================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(30);
 
 delete from public.profiles;
 delete from public.journal;
@@ -105,6 +105,11 @@ select throws_ok($$ insert into public.court_announcements (profile_id, jour, he
   'Sociétaire : ne peut pas annoncer une partie un jour de fermeture');
 select throws_ok($$ insert into public.fermetures_boulodrome (jour_debut, jour_fin) values ('2027-08-01', '2027-08-01') $$,
   '42501', null, 'Sociétaire : ne ferme pas le boulodrome');
+
+-- ---------- Dernières connexions : réservées à l'admin ----------
+select is((select count(*)::int from public.dernieres_connexions()), 0, 'Sociétaire : ne voit pas les connexions des autres');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a8","role":"authenticated"}';
+select is((select count(*)::int from public.dernieres_connexions()), 2, 'Admin : voit la dernière connexion de chaque compte');
 
 select * from finish();
 rollback;
