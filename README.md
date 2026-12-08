@@ -142,7 +142,12 @@ Dans le terminal, remplacer `re_xxx` par la clé Resend et taper :
 npx supabase secrets set RESEND_API_KEY=re_xxx CONTACT_EMAIL=monneronnicolas@orange.fr ANTI_SPAM_SEL=choisir-une-phrase-au-hasard
 npx supabase functions deploy admin-comptes --no-verify-jwt
 npx supabase functions deploy formulaire-public --no-verify-jwt
+npx supabase functions deploy notifications --no-verify-jwt
+node scripts/configurer-notifications.mjs
 ```
+
+> La dernière ligne crée les clés des **notifications sur téléphone** et les range dans les
+> secrets Supabase (une seule fois : la relancer obligerait chacun à réactiver ses notifications).
 
 > `--no-verify-jwt` est normal : chaque fonction fait elle-même ses vérifications
 > (admin-comptes vérifie que l'appelant est bien l'administrateur ; formulaire-public
@@ -304,7 +309,7 @@ En local, les e-mails ne sont pas envoyés (pas de clé Resend) : les messages r
 | Commande | Ce qui est testé |
 |---|---|
 | `npm test` | règles et écrans côté application (Vitest) |
-| `npm run test:db` | **droits d'accès dans la base** (pgTAP, 110 tests) : invité, sociétaire, licencié, admin |
+| `npm run test:db` | **droits d'accès dans la base** (pgTAP, 126 tests) : invité, sociétaire, licencié, admin |
 | `node scripts/tester-comptes-local.mjs` | gestion des comptes de bout en bout (base **locale** uniquement) |
 | `node scripts/tester-formulaires-local.mjs` | contact et liste d'attente, anti-spam (base **locale** uniquement) |
 | `node scripts/tester-demandes-local.mjs` | demandes de compte sociétaire : blocage, validation, refus (base **locale** uniquement) |

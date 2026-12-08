@@ -11,6 +11,8 @@ import {
   type Article, type CategorieArchive, type Document,
 } from '../../lib/archives'
 import { supabase } from '../../lib/supabase'
+import { OptionsPublication } from '../../components/Notifications'
+import { apresPublication } from '../../lib/actualite'
 
 export function FormulaireArchive() {
   const { id } = useParams()
@@ -27,6 +29,7 @@ export function FormulaireArchive() {
   const [envoi, setEnvoi] = useState<string | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [enregistrement, setEnregistrement] = useState(false)
+  const [publication, setPublication] = useState({ prevenir: true, aLaUne: false })
   // Fichiers à effacer à l'enregistrement (retirés) ou à l'abandon (ajoutés puis abandonnés).
   const retires = useRef<string[]>([])
   const ajoutes = useRef<string[]>([])
@@ -116,8 +119,9 @@ export function FormulaireArchive() {
     const encoreUtilises = new Set([...photos, ...documents.map((d) => d.chemin)])
     await effacerFichiers(retires.current.filter((c) => !encoreUtilises.has(c)))
     ajoutes.current = []
+    const avertissement = id ? null : await apresPublication('archive', r.data.id, publication)
     oublierArchives()
-    naviguer(`/archives/${r.data.id}`, { replace: true })
+    naviguer(`/archives/${r.data.id}`, { replace: true, state: avertissement ? { avertissement } : undefined })
   }
 
   const abandonner = async () => {
@@ -221,6 +225,8 @@ export function FormulaireArchive() {
           <Bouton variante="secondaire" onClick={ajouterVideo} disabled={!lienVideo.trim()}>Ajouter</Bouton>
         </div>
       </fieldset>
+
+      {!id && <OptionsPublication prevenir={publication.prevenir} aLaUne={publication.aLaUne} changer={setPublication} />}
 
       {envoi && <Message type="info">{envoi}</Message>}
       {erreur && <Message type="erreur">{erreur}</Message>}

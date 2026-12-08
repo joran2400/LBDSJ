@@ -1,6 +1,7 @@
 // Mon compte : mes informations, changer mon mot de passe, me déconnecter.
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
+import { BlocNotifications } from '../components/Notifications'
 import { Bouton, BoutonLien, Carte, Titre } from '../components/ui'
 import { LIBELLE_CATEGORIE, LIBELLE_ROLE } from '../lib/types'
 
@@ -29,6 +30,7 @@ export function Compte() {
           {ligne('Téléphone', profil.telephone)}
         </dl>
       </Carte>
+      <BlocNotifications />
       <p className="text-gray-700">Une information est fausse ? Signalez-le à l'administrateur par la page Contact.</p>
       <BoutonLien to="/changer-mot-de-passe" variante="secondaire" pleineLargeur>Changer mon mot de passe</BoutonLien>
       <Bouton variante="danger" pleineLargeur onClick={async () => { await seDeconnecter(); naviguer('/connexion') }}>

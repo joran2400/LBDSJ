@@ -53,6 +53,26 @@ Les messages du formulaire **Contact** arrivent par e-mail sur monneronnicolas@o
 si la personne a laissé un numéro) ouvre votre messagerie avec tout déjà rempli : il reste à
 appuyer sur « Envoyer ». La réponse est gardée dans l'application (« Répondu le … »).
 
+## Actualité de l'accueil
+
+En haut de l'accueil, l'encart **⭐ Actualité** met en avant ce que vous choisissez.
+Toutes vos modifications sont notées automatiquement : nouvel événement, inscriptions ouvertes ou fermées,
+date ou heure changée, date limite d'inscription, lieu modifié, besoin de bénévoles, événement annulé,
+nouvel article ou nouvelles photos, affiche / tirage / informations des 12 Heures…
+
+- Accueil → bouton **Choisir** dans l'encart (ou Admin → **Actualité de l'accueil**) : touchez la modification à mettre en avant.
+- **Ne rien mettre en avant** : l'accueil affiche « Pas d'actualité pour le moment ».
+- En créant un événement ou un article, la case **⭐ Mettre en actualité sur l'accueil** le fait directement.
+
+## Notifications
+
+- Pour les recevoir vous-même : Menu → **Mon compte** → **Activer les notifications** (vous serez prévenu
+  des messages reçus et des demandes de compte).
+- En créant un événement ou un article, la case **🔔 Prévenir par notification** (cochée par défaut)
+  prévient tous les téléphones abonnés.
+- Quand vous validez une demande de compte, la personne est prévenue (si elle l'a demandé).
+- Sur iPhone, les notifications ne marchent que si l'application est installée sur l'écran d'accueil.
+
 ## Archives du club
 
 Menu ☰ → **Archives du club**. Tous les articles de l'ancien blog (depuis 2013) y sont, avec leurs photos et documents PDF.

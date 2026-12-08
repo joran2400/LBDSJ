@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  IconeBoules, IconeCalendrier, IconeHorloge, IconeListe, IconeMain, IconeMessage, IconePersonne,
+  IconeArchives, IconeBoules, IconeCalendrier, IconeHorloge, IconeListe, IconeMain, IconeMessage, IconePersonne,
 } from '../../components/Icones'
 import { Titre } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
@@ -19,6 +19,8 @@ export function AdminAccueil() {
 
   const tuiles: { vers: string; titre: string; detail: string; icone: ReactNode; pastille?: number }[] = [
     { vers: '/admin/comptes', titre: 'Comptes des membres', detail: demandes ? `${demandes} demande${demandes > 1 ? 's' : ''} à valider` : 'Créer, modifier, importer', icone: <IconePersonne />, pastille: demandes },
+    { vers: '/admin/actualite', titre: "Actualité de l'accueil", detail: 'Ce qui est mis en avant', icone: <span className="text-xl" aria-hidden="true">⭐</span> },
+    { vers: '/archives/nouveau', titre: 'Nouvel article', detail: 'Archives du club', icone: <IconeArchives /> },
     { vers: '/admin/evenements', titre: 'Événements', detail: 'Calendrier du club', icone: <IconeCalendrier /> },
     { vers: '/admin/inscriptions', titre: 'Inscriptions', detail: 'Listes et exports', icone: <IconeListe /> },
     { vers: '/admin/messages', titre: 'Messages reçus', detail: 'Formulaire de contact', icone: <IconeMessage />, pastille: nonLus },

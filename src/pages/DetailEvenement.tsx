@@ -1,7 +1,7 @@
 // Détail d'un événement : toutes les informations.
 // avec le bloc « Inscriptions » (bouton S'inscrire, nombre d'équipes).
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { BlocInscription } from '../components/BlocInscription'
 import { PastilleDate } from '../components/CarteEvenement'
@@ -21,6 +21,7 @@ export function DetailEvenement() {
   const types = useTypesEvenements()
   const [confirmer, setConfirmer] = useState(false)
   const [erreurSuppr, setErreurSuppr] = useState<string | null>(null)
+  const avertissement = (useLocation().state as { avertissement?: string } | null)?.avertissement
 
   if (erreur) return <Message type="erreur">{erreur}</Message>
   if (!evenements) return <Chargement />
@@ -49,9 +50,7 @@ export function DetailEvenement() {
 
   return (
     <div className="flex flex-col gap-4 max-w-2xl">
-      <Link to={e.rubrique ? `/calendrier?r=${e.rubrique}` : '/calendrier'} className="self-start h-9 -ml-1 px-2 rounded-full flex items-center gap-1 text-sm text-mauve font-bold hover:bg-mauve-clair">
-        ‹ Calendrier · {libelleRubrique(e.rubrique, true)}
-      </Link>
+      {avertissement && <Message type="info">{avertissement}</Message>}
 
       {/* En-tête mauve de l'événement */}
       <section className="rounded-3xl text-white p-4 shadow-lg shadow-mauve/25" style={{ background: degradeRubrique(e.rubrique) }}>

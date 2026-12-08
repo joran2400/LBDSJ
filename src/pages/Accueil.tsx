@@ -5,7 +5,9 @@ import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { CarteEvenement, PastilleDate } from '../components/CarteEvenement'
 import { IconeChevron, IconeLieu } from '../components/Icones'
-import { entreesBarre, sectionsMenu } from '../components/menu'
+import { tuilesAccueil } from '../components/menu'
+import { BlocActualite } from '../components/BlocActualite'
+import { BandeauNotifications } from '../components/Notifications'
 import { Chargement, Message } from '../components/ui'
 import { dateLongue, heure } from '../lib/dates'
 import {
@@ -32,23 +34,23 @@ export function Accueil() {
   const [prochain, ...suivants] = aVenir
   const typeDe = (e: Evenement) => types?.find((t) => t.code === e.type_code)
 
-  // Raccourcis : toutes les rubriques du menu sauf l'accueil et celles déjà dans la barre du bas.
-  const dansLaBarre = new Set(entreesBarre(role).map((l) => l.vers))
-  const raccourcis = sectionsMenu(role).flatMap((s) => s.entrees)
-    .filter((l) => l.vers !== '/' && l.vers !== '/connexion')
-  const tuiles = [...raccourcis.filter((l) => !dansLaBarre.has(l.vers)), ...raccourcis.filter((l) => dansLaBarre.has(l.vers))]
-    .slice(0, 6)
+  const tuiles = tuilesAccueil(role)
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Bandeau de bienvenue avec le prochain événement */}
+      {/* Bandeau de bienvenue : actualité choisie par l'admin, puis prochain événement */}
       <section className="-mx-4 -mt-5 px-4 pt-5 pb-6 bg-gradient-to-b from-mauve to-mauve-fonce text-white rounded-b-[2rem] shadow-lg shadow-mauve/20">
         <p className="text-white/80 text-sm font-semibold">Club de boule lyonnaise · Mauves</p>
         <h1 id="titre-page" tabIndex={-1} className="text-2xl font-extrabold tracking-tight focus:outline-none">
           {profil ? `Bonjour ${profil.prenom} !` : 'Bienvenue au club !'}
         </h1>
 
-        <h2 className="mt-4 mb-2 text-xs font-bold uppercase tracking-wider text-white/75">Prochain rendez-vous</h2>
+        <div className="mt-4">
+          <BlocActualite evenements={evenements}
+            carteEvenement={(e) => <ProchainEvenement e={e} etat={etatInscriptions(e, typeDe(e))} />} />
+        </div>
+
+        <h2 className="mt-5 mb-2 text-xs font-bold uppercase tracking-wider text-white/75">Prochain rendez-vous</h2>
         {erreur && <Message type="erreur">{erreur}</Message>}
         {!evenements && !erreur && <Chargement />}
         {evenements && !prochain && (
@@ -58,6 +60,8 @@ export function Accueil() {
       </section>
 
       {message && <Message type="succes">{message}</Message>}
+
+      <BandeauNotifications />
 
       {/* Raccourcis */}
       <section aria-label="Raccourcis">

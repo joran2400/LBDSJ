@@ -32,6 +32,8 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
+        // Réception des notifications (voir public/sw-notifications.js)
+        importScripts: ['sw-notifications.js'],
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}'],
         runtimeCaching: [
           {

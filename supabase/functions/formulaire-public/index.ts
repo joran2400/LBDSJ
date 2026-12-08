@@ -19,6 +19,7 @@
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { CORS, cleServeur, erreur, reponse } from '../_commun/outils.ts'
+import { enregistrerAbonnement, notifier } from '../_commun/push.ts'
 
 const LIMITE_10_MIN = 3
 const LIMITE_JOUR = 10
@@ -108,6 +109,13 @@ Deno.serve(async (req) => {
       await base.auth.admin.deleteUser(cree.user.id) // rien ne reste à moitié fait
       return erreur('La demande a échoué. Réessayez plus tard.', 500)
     }
+    // La personne veut être prévenue sur ce téléphone quand son compte sera validé.
+    if (corps.abonnement) await enregistrerAbonnement(base, corps.abonnement, cree.user.id)
+    await notifier(base, 'admins', {
+      titre: 'Nouvelle demande de compte',
+      texte: `${prenom} ${nom} demande un compte sociétaire.`,
+      url: '/admin/comptes',
+    }).catch(() => 0)
   } else if (formulaire === 'liste_attente') {
     const email = champ(d.email, 200)
     const telephone = champ(d.telephone, 30)
@@ -150,6 +158,11 @@ Deno.serve(async (req) => {
         console.error('Envoi de l\'e-mail impossible :', e)
       }
     }
+    await notifier(base, 'admins', {
+      titre: `Message de ${prenom} ${nom}`,
+      texte: message.length > 120 ? message.slice(0, 117) + '…' : message,
+      url: '/admin/messages',
+    }).catch(() => 0)
   }
 
   // 4) On note l'envoi (anti-spam) et on efface les traces de plus de 2 jours.

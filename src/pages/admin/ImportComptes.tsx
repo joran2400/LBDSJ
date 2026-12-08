@@ -45,7 +45,6 @@ export function ImportComptes() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Bouton variante="secondaire" className="self-start" onClick={() => naviguer('/admin/comptes')}>← Retour à la liste</Bouton>
       <Titre>Importer des membres</Titre>
 
       <Carte>

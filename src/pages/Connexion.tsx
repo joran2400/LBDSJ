@@ -63,11 +63,18 @@ export function Connexion() {
           </p>
         </form>
 
-        <div className="flex flex-col gap-2">
-          <Bouton variante="secondaire" pleineLargeur onClick={invite}>Entrer en invité</Bouton>
-          <Link to="/demande-compte" className="self-center min-h-11 flex items-center text-sm font-bold text-mauve underline">
-            Sociétaire sans compte ? Demander un compte
+        <div className="flex flex-col gap-3">
+          {/* Demande de compte sociétaire, bien visible */}
+          <Link to="/demande-compte"
+            className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-md shadow-mauve/10 ring-2 ring-mauve/30 hover:ring-mauve active:scale-[.99] transition">
+            <span className="w-12 h-12 shrink-0 rounded-xl bg-mauve text-white grid place-items-center text-2xl font-bold" aria-hidden="true">+</span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-lg font-extrabold text-mauve-nuit leading-tight">Créer mon compte sociétaire</span>
+              <span className="block text-sm text-gray-600">Vous êtes sociétaire et n'avez pas encore de compte ? C'est ici.</span>
+            </span>
+            <span className="text-mauve text-2xl font-bold" aria-hidden="true">›</span>
           </Link>
+          <Bouton variante="secondaire" pleineLargeur onClick={invite}>Entrer en invité</Bouton>
         </div>
       </div>
     </div>

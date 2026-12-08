@@ -4,7 +4,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ChampPiege, envoyerFormulairePublic } from '../components/FormulairePublic'
-import { Bouton, Champ, Message } from '../components/ui'
+import { Bouton, CaseACocher, Champ, Message } from '../components/ui'
+import { creerAbonnement, notificationsPossibles } from '../lib/notifications'
 
 export function DemandeCompte() {
   const [f, setF] = useState({ nom: '', prenom: '', email: '', telephone: '', mot_de_passe: '', confirmation: '' })
@@ -13,6 +14,7 @@ export function DemandeCompte() {
   const [erreur, setErreur] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
   const [envoye, setEnvoye] = useState(false)
+  const [prevenir, setPrevenir] = useState(notificationsPossibles())
   const maj = (cle: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [cle]: e.target.value })
 
   const valider = async (e: FormEvent) => {
@@ -25,7 +27,12 @@ export function DemandeCompte() {
     setEnvoi(true)
     try {
       const { confirmation: _c, ...donnees } = f
-      await envoyerFormulairePublic('demande_compte', { ...donnees, email: f.email.trim() }, piege)
+      // Notification « compte validé » : on abonne ce téléphone (si la personne accepte).
+      let abonnement: PushSubscriptionJSON | undefined
+      if (prevenir) {
+        try { abonnement = (await creerAbonnement()).toJSON() } catch { /* refusé : la demande part quand même */ }
+      }
+      await envoyerFormulairePublic('demande_compte', { ...donnees, email: f.email.trim() }, piege, abonnement)
       setEnvoye(true)
     } catch (err) {
       setErreur((err as Error).message)
@@ -76,6 +83,9 @@ export function DemandeCompte() {
             <button type="button" onClick={() => setVoir(!voir)} className="self-start min-h-11 -my-1 text-sm text-mauve font-semibold underline">
               {voir ? 'Cacher les mots de passe' : 'Afficher les mots de passe'}
             </button>
+            {notificationsPossibles() && (
+              <CaseACocher libelle="Me prévenir sur ce téléphone quand mon compte est validé" coche={prevenir} onChange={setPrevenir} />
+            )}
             {erreur && <Message type="erreur">{erreur}</Message>}
             <Bouton type="submit" pleineLargeur disabled={envoi}>{envoi ? 'Envoi…' : 'Envoyer ma demande'}</Bouton>
           </form>

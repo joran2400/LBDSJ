@@ -1,7 +1,7 @@
 // Un article des archives : texte, photos (visionneuse plein écran), documents PDF, vidéos.
 // L'administrateur peut le modifier ou le supprimer.
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { IconeChevron, IconeDocument, IconePhoto } from '../components/Icones'
 import { Bouton, BoutonLien, Chargement, Message } from '../components/ui'
@@ -21,6 +21,7 @@ export function ArticleArchive() {
   const [photo, setPhoto] = useState<number | null>(null)
   const [confirmer, setConfirmer] = useState(false)
   const [erreurSuppr, setErreurSuppr] = useState<string | null>(null)
+  const avertissement = (useLocation().state as { avertissement?: string } | null)?.avertissement
 
   const position = articles?.findIndex((a) => a.id === id) ?? -1
   const a = position >= 0 ? articles![position] : undefined
@@ -36,13 +37,6 @@ export function ArticleArchive() {
   const plusRecent = position > 0 ? articles[position - 1] : undefined
   const plusAncien = position < articles.length - 1 ? articles[position + 1] : undefined
 
-  // Retour à la liste en gardant les filtres (si on vient de la liste).
-  const retour = () => {
-    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
-    if (idx > 0) naviguer(-1)
-    else naviguer('/archives')
-  }
-
   const supprimer = async () => {
     const { error } = await supabase.from('archives').delete().eq('id', a.id)
     if (error) { setErreurSuppr('La suppression a échoué. Réessayez.'); return }
@@ -55,10 +49,7 @@ export function ArticleArchive() {
 
   return (
     <article className="flex flex-col gap-4 max-w-2xl mx-auto w-full">
-      <button type="button" onClick={retour}
-        className="self-start h-9 -ml-1 px-2 rounded-full flex items-center gap-1 text-sm text-mauve font-bold hover:bg-mauve-clair">
-        ‹ Archives
-      </button>
+      {avertissement && <Message type="info">{avertissement}</Message>}
 
       {/* En-tête */}
       <header className="flex flex-col gap-2">

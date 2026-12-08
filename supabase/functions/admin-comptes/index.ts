@@ -19,6 +19,7 @@
 // =====================================================================
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { CORS, cleServeur, erreur, reponse } from '../_commun/outils.ts'
+import { notifier } from '../_commun/push.ts'
 
 type Membre = {
   id?: string
@@ -244,6 +245,12 @@ async function validerDemande(admin: SupabaseClient, id: string) {
   }
   // 3) La demande est traitée.
   await admin.from('demandes_compte').delete().eq('id', id)
+  // 4) On prévient la personne sur son téléphone (si elle l'a demandé).
+  await notifier(admin, { compte: dem.auth_user_id }, {
+    titre: 'Votre compte est validé !',
+    texte: `Bienvenue ${dem.prenom} : vous pouvez maintenant vous connecter à l'application du club.`,
+    url: '/connexion',
+  }).catch(() => 0)
   return fiche
 }
 

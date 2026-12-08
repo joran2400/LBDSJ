@@ -6,6 +6,7 @@
 //   - connecté avec e-mail + mot de passe => rôle du compte (sociétaire, licencié, admin)
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import { relierAbonnement } from '../lib/notifications'
 import { supabase } from '../lib/supabase'
 import type { Profil, Role } from '../lib/types'
 
@@ -86,11 +87,13 @@ export function FournisseurAuth({ children }: { children: ReactNode }) {
     setInvite(false)
     setSession(data.session)
     await chargerProfil(data.session)
+    void relierAbonnement() // les notifications de ce téléphone suivent le compte
     return null
   }
 
   const seDeconnecter = async () => {
     await supabase.auth.signOut()
+    void relierAbonnement() // ce téléphone reste abonné, mais comme visiteur
     // On efface les données personnelles gardées sur le téléphone.
     localStorage.removeItem(CLE_PROFIL)
     if ('caches' in window) await caches.delete('donnees-membre')

@@ -10,6 +10,8 @@ import {
   COLONNES_EVENEMENT, RUBRIQUES, oublierEvenements, publicDuType, useTypesEvenements, type Evenement, type Rubrique,
 } from '../../lib/evenements'
 import { supabase } from '../../lib/supabase'
+import { OptionsPublication } from '../../components/Notifications'
+import { apresPublication } from '../../lib/actualite'
 
 type Saisie = {
   rubrique: Rubrique
@@ -51,6 +53,7 @@ export function FormulaireEvenement() {
   const [introuvable, setIntrouvable] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
+  const [publication, setPublication] = useState({ prevenir: true, aLaUne: false })
 
   // Chargement de l'événement à modifier ou à dupliquer.
   useEffect(() => {
@@ -113,10 +116,12 @@ export function FormulaireEvenement() {
       ? supabase.from('events').update(donnees).eq('id', id!).select('id').single()
       : supabase.from('events').insert(donnees).select('id').single()
     const { data, error } = await requete
+    if (error || !data) { setEnvoi(false); setErreur('L\'enregistrement a échoué. Vérifiez votre connexion et réessayez.'); return }
+    // Création (ou duplication) : notification et / ou mise à la une, au choix de l'admin.
+    const avertissement = modification ? null : await apresPublication('evenement', data.id, publication)
     setEnvoi(false)
-    if (error || !data) { setErreur('L\'enregistrement a échoué. Vérifiez votre connexion et réessayez.'); return }
     oublierEvenements()
-    naviguer(`/evenement/${data.id}`, { replace: true })
+    naviguer(`/evenement/${data.id}`, { replace: true, state: avertissement ? { avertissement } : undefined })
   }
 
   if (chargement || !types) return <Chargement />
@@ -124,7 +129,6 @@ export function FormulaireEvenement() {
 
   return (
     <div className="flex flex-col gap-4 max-w-2xl">
-      <Bouton variante="secondaire" className="self-start" onClick={() => naviguer(-1)}>← Retour</Bouton>
       <Titre>{modification ? 'Modifier l\'événement' : copie ? 'Dupliquer l\'événement' : 'Nouvel événement'}</Titre>
       {copie && <Message type="info">Copie d'un événement existant : pensez à changer la date.</Message>}
 
@@ -167,6 +171,9 @@ export function FormulaireEvenement() {
           onChange={(v) => maj({ besoin_benevoles: v })}
           aide="L'événement apparaîtra dans le Coin des bénévoles." />
 
+        {!modification && (
+          <OptionsPublication prevenir={publication.prevenir} aLaUne={publication.aLaUne} changer={setPublication} />
+        )}
         {erreur && <Message type="erreur">{erreur}</Message>}
         <Bouton type="submit" pleineLargeur disabled={envoi}>
           {envoi ? 'Enregistrement…' : modification ? 'Enregistrer les modifications' : 'Créer l\'événement'}

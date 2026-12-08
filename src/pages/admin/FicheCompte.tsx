@@ -105,7 +105,6 @@ export function FicheCompte() {
 
   return (
     <div className="flex flex-col gap-4 max-w-xl">
-      <Bouton variante="secondaire" className="self-start" onClick={() => naviguer('/admin/comptes')}>← Retour à la liste</Bouton>
       <Titre>{creation ? 'Nouveau membre' : `${fiche!.prenom} ${fiche!.nom}`}</Titre>
       {messageCreation && !succes && <Message type="succes">{messageCreation}</Message>}
 

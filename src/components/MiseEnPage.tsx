@@ -35,6 +35,7 @@ export function MiseEnPage() {
         style={{ paddingTop: 'env(safe-area-inset-top)' }}
       >
         <div className="max-w-5xl mx-auto flex items-center gap-3 px-4 h-16">
+          {pathname !== '/' && <BoutonRetour />}
           <Link to="/" className="flex items-center gap-3 min-w-0 flex-1" aria-label="Accueil">
             <img src="/logo.jpg" alt="" className="w-11 h-11 rounded-full bg-white object-contain ring-2 ring-white/70 shrink-0" />
             <div className="min-w-0">
@@ -125,6 +126,32 @@ export function MiseEnPage() {
 
       {menuOuvert && <MenuLateral fermer={fermerMenu} />}
     </div>
+  )
+}
+
+// ---------- Bouton « retour » (toutes les pages sauf l'accueil) ----------
+// Revient à l'écran précédent ; si on est arrivé directement (lien, notification),
+// remonte à l'écran « parent » (ex. un article -> les archives).
+export function ecranParent(chemin: string): string {
+  const morceaux = chemin.split('/').filter(Boolean)
+  morceaux.pop()
+  if (morceaux.length === 1 && morceaux[0] === 'evenement') return '/calendrier'
+  return '/' + morceaux.join('/')
+}
+
+function BoutonRetour() {
+  const naviguer = useNavigate()
+  const { pathname } = useLocation()
+  const retour = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
+    if (idx > 0) naviguer(-1)
+    else naviguer(ecranParent(pathname))
+  }
+  return (
+    <button type="button" onClick={retour} aria-label="Retour"
+      className="w-10 h-10 -ml-2 -mr-1 shrink-0 grid place-items-center rounded-full hover:bg-white/15 active:bg-white/25">
+      <IconeChevron taille={26} className="rotate-180" />
+    </button>
   )
 }
 

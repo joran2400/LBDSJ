@@ -46,6 +46,12 @@ et je peux toucher **Je viens aider** (jour, heures, commentaire).
 **Menu → Occupation du boulodrome** : j'annonce « Je vais jouer le … de …h à …h ».
 Tout le monde voit qui vient jouer. Je peux modifier ou supprimer mes annonces.
 
+## Être prévenu (notifications)
+
+Menu → **Mon compte** → **Activer les notifications** (ou le bandeau 🔔 sur l'accueil) : vous recevez une
+notification pour chaque nouveau concours au calendrier et chaque nouvel article du club.
+Sur iPhone, installez d'abord l'application sur l'écran d'accueil.
+
 ## Archives du club
 
 Menu ☰ → **Archives du club** : toute l'histoire du club depuis 2013 (articles, photos, revues de presse).

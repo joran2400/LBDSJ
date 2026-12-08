@@ -27,6 +27,7 @@ import { Calendrier } from './pages/Calendrier'
 import { Archives } from './pages/Archives'
 import { ArticleArchive } from './pages/ArticleArchive'
 import { FormulaireArchive } from './pages/admin/FormulaireArchive'
+import { ChoixActualite } from './pages/admin/ChoixActualite'
 import { DetailEvenement } from './pages/DetailEvenement'
 import { PageInscription } from './pages/PageInscription'
 import { MesInscriptions } from './pages/MesInscriptions'
@@ -110,6 +111,7 @@ export default function App() {
         <Route path="/admin/inscriptions/:id/:inscriptionId" element={<Protege acces="admin"><PageInscription admin key="modifier" /></Protege>} />
         <Route path="/admin/12-heures" element={<Protege acces="admin"><Admin12Heures /></Protege>} />
         <Route path="/admin/liste-attente" element={<Protege acces="admin"><ListeAttente /></Protege>} />
+        <Route path="/admin/actualite" element={<Protege acces="admin"><ChoixActualite /></Protege>} />
         <Route path="/admin/messages" element={<Protege acces="admin"><Messages /></Protege>} />
         <Route path="/admin/evenements" element={<Protege acces="admin"><Evenements /></Protege>} />
         <Route path="/admin/evenements/nouveau" element={<Protege acces="admin"><FormulaireEvenement key="nouveau" /></Protege>} />

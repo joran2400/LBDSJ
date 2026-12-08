@@ -18,15 +18,22 @@ const E = {
   archives: { vers: '/archives', libelle: 'Archives du club', court: 'Archives', icone: (t: number) => <IconeArchives taille={t} /> },
   contact: { vers: '/contact', libelle: 'Contact', icone: (t: number) => <IconeMessage taille={t} /> },
   compte: { vers: '/compte', libelle: 'Mon compte', icone: (t: number) => <IconePersonne taille={t} /> },
+  demande: { vers: '/demande-compte', libelle: 'Demander un compte', court: 'Demander un compte', icone: (t: number) => <IconePersonne taille={t} /> },
   connexion: { vers: '/connexion', libelle: 'Se connecter', court: 'Connexion', icone: (t: number) => <IconePersonne taille={t} /> },
   admin: { vers: '/admin', libelle: 'Espace administrateur', court: 'Admin', icone: (t: number) => <IconeCle taille={t} /> },
 } satisfies Record<string, Entree>
 
 // Les 4 raccourcis de la barre du bas (le 5e bouton ouvre le menu complet).
 export function entreesBarre(role: string): Entree[] {
-  if (role === 'invite') return [E.accueil, E.calendrier, E.douze, E.contact]
-  if (role === 'admin') return [E.accueil, E.calendrier, E.douze, E.admin]
-  return [E.accueil, E.calendrier, E.douze, E.inscriptions]
+  if (role === 'invite') return [E.accueil, E.calendrier, E.archives, E.contact]
+  if (role === 'admin') return [E.accueil, E.calendrier, E.archives, E.admin]
+  return [E.accueil, E.calendrier, E.inscriptions, E.archives]
+}
+
+// Les 6 tuiles de l'accueil, dans l'ordre (de haut à gauche à bas à droite).
+export function tuilesAccueil(role: string): Entree[] {
+  if (role === 'invite') return [E.calendrier, E.douze, E.archives, E.contact, E.connexion, E.demande]
+  return [E.calendrier, E.inscriptions, E.benevoles, E.douze, E.boulodrome, E.archives]
 }
 
 // Toutes les rubriques du menu ☰, regroupées.

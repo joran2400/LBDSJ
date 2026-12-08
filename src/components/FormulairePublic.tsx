@@ -16,6 +16,7 @@ export function ChampPiege({ valeur, onChange }: { valeur: string; onChange: (v:
 
 export async function envoyerFormulairePublic(
   formulaire: 'contact' | 'liste_attente' | 'demande_compte', donnees: Record<string, string>, piege: string,
+  abonnement?: PushSubscriptionJSON,
 ): Promise<void> {
-  await appelerFonction('formulaire-public', { formulaire, donnees, site_web: piege })
+  await appelerFonction('formulaire-public', { formulaire, donnees, site_web: piege, ...(abonnement ? { abonnement } : {}) })
 }
