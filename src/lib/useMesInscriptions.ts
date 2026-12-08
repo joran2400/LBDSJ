@@ -1,6 +1,7 @@
 // Charge « mes inscriptions » : celles que j'ai faites, et celles où un coéquipier m'a inscrit.
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../auth/Auth'
+import { useActualisation } from './direct'
 import { supabase } from './supabase'
 import { COLONNES_INSCRIPTION, type Inscription } from './inscriptions'
 
@@ -24,6 +25,7 @@ export function useMesInscriptions() {
     setInscriptions(data as Inscription[])
   }, [profil])
 
-  useEffect(() => { void charger() }, [charger])
+  const maj = useActualisation('tout')
+  useEffect(() => { void charger() }, [charger, maj])
   return { inscriptions, erreur, recharger: charger }
 }

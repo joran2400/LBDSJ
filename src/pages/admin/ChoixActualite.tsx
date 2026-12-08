@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Chargement, Message, Titre } from '../../components/ui'
 import { chargerJournal, definirActualite, useActualite, type EntreeJournal } from '../../lib/actualite'
 import { dateLongue } from '../../lib/dates'
+import { useActualisation } from '../../lib/direct'
 
 const OBJET: Record<EntreeJournal['objet'], string> = {
   evenement: 'Calendrier', archive: 'Archives', douze_heures: '12 Heures',
@@ -22,7 +23,8 @@ export function ChoixActualite() {
   const [journal, setJournal] = useState<EntreeJournal[] | null>(null)
   const [message, setMessage] = useState<{ type: 'succes' | 'erreur'; texte: string } | null>(null)
 
-  useEffect(() => { void chargerJournal(60).then(setJournal) }, [])
+  const maj = useActualisation(['journal'])
+  useEffect(() => { void chargerJournal(60).then(setJournal) }, [maj])
 
   const choisir = async (id: string | null) => {
     setMessage(null)

@@ -1,6 +1,7 @@
 // Archives du club : articles de l'ancien blog (2013 → 2026) et nouveaux articles.
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { useActualisation } from './direct'
 
 export type CategorieArchive =
   | 'actualites' | 'championnats_france' | 'championnat_as' | 'douze_heures' | 'revue_presse' | 'programmes' | 'photos'
@@ -173,6 +174,7 @@ export function useArchives(): { articles: Article[] | null; erreur: string | nu
   const [articles, setArticles] = useState<Article[] | null>(memoire)
   const [erreur, setErreur] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
+  const maj = useActualisation(['archives'])
   useEffect(() => {
     let actif = true
     supabase
@@ -189,6 +191,6 @@ export function useArchives(): { articles: Article[] | null; erreur: string | nu
         }
       })
     return () => { actif = false }
-  }, [version])
+  }, [version, maj])
   return { articles, erreur, recharger: () => setVersion((v) => v + 1) }
 }

@@ -1,12 +1,14 @@
 // Coin des bénévoles : pour chaque événement à venir qui a « besoin de bénévoles »,
-// la liste des volontaires et le formulaire « Je viens aider le … de ..h à ..h ».
-// Membres uniquement. L'admin peut supprimer n'importe quelle proposition.
+// le formulaire « Je viens aider le … de ..h à ..h ».
+// Membres uniquement. Seul l'admin voit la liste de tous les bénévoles (et peut en supprimer) ;
+// chaque membre voit ses propres propositions.
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/Auth'
 import { Bouton, Carte, Champ, Chargement, Message, Titre, ZoneTexte } from '../components/ui'
 import { dateCourte, dateLongue, heure } from '../lib/dates'
 import { estPasse, trierParDate, useEvenements, type Evenement } from '../lib/evenements'
 import { supabase } from '../lib/supabase'
+import { useActualisation } from '../lib/direct'
 
 type Benevole = {
   id: string; event_id: string; profile_id: string; nom: string; prenom: string
@@ -20,7 +22,8 @@ export function Benevoles() {
   const charger = useCallback(() => {
     supabase.rpc('liste_benevoles').then(({ data }) => setBenevoles((data ?? []) as Benevole[]))
   }, [])
-  useEffect(charger, [charger])
+  const maj = useActualisation('tout')
+  useEffect(charger, [charger, maj])
 
   if (erreur) return <Message type="erreur">{erreur}</Message>
   if (!evenements || !benevoles) return <Chargement />
@@ -76,8 +79,15 @@ function BlocEvenement({ evenement: e, benevoles, recharger }: { evenement: Even
         {e.lieu && <p className="text-gray-700">{e.lieu}</p>}
       </div>
 
+      {/* Seul l'admin voit qui s'est proposé ; chaque membre ne voit que ses propres propositions. */}
+      {role === 'admin' && (
+        <p className="text-sm font-bold text-mauve">
+          {benevoles.length === 0 ? "Personne ne s'est encore proposé." : `${benevoles.length} proposition${benevoles.length > 1 ? 's' : ''} :`}
+        </p>
+      )}
+      {role !== 'admin' && benevoles.length > 0 && <p className="text-sm font-bold text-mauve">Mes propositions :</p>}
       {benevoles.length === 0
-        ? <p>Personne ne s'est encore proposé.</p>
+        ? null
         : (
           <ul className="flex flex-col gap-2">
             {benevoles.map((b) => (

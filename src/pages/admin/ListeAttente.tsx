@@ -7,7 +7,7 @@ import { supabase } from '../../lib/supabase'
 
 type Personne = {
   id: string; nom: string; prenom: string; categorie: string | null; email: string | null
-  club: string | null; telephone: string | null; created_at: string
+  club: string | null; telephone: string | null; adresse: string | null; created_at: string
 }
 
 export function ListeAttente() {
@@ -23,8 +23,8 @@ export function ListeAttente() {
 
   const feuille: Feuille = {
     nom: 'Liste d\'attente',
-    titres: ['N°', 'Nom', 'Prénom', 'Catégorie', 'Club', 'E-mail', 'Téléphone', 'Inscrit le'],
-    lignes: liste.map((p, i) => [i + 1, p.nom, p.prenom, p.categorie ?? '', p.club ?? '', p.email ?? '', p.telephone ?? '', dateCourte(p.created_at.slice(0, 10))]),
+    titres: ['N°', 'Nom', 'Prénom', 'Adresse', 'Téléphone', 'Société', 'E-mail', 'Catégorie', 'Inscrit le'],
+    lignes: liste.map((p, i) => [i + 1, p.nom, p.prenom, p.adresse ?? '', p.telephone ?? '', p.club ?? '', p.email ?? '', p.categorie ?? '', dateCourte(p.created_at.slice(0, 10))]),
   }
 
   const supprimer = async (id: string) => {
@@ -49,8 +49,10 @@ export function ListeAttente() {
           <li key={p.id}>
             <Carte className="flex flex-col gap-1">
               <p className="font-bold text-base">{i + 1}. {p.prenom} {p.nom}</p>
-              <p className="text-gray-700">{[p.categorie, p.club].filter(Boolean).join(' · ')}</p>
-              <p className="break-all">{[p.email, p.telephone].filter(Boolean).join(' · ')}</p>
+              {p.club && <p className="text-gray-700">Société : {p.club}</p>}
+              {p.adresse && <p className="whitespace-pre-line">{p.adresse}</p>}
+              <p className="break-all">{[p.telephone, p.email].filter(Boolean).join(' · ')}</p>
+              {p.categorie && <p className="text-gray-700">{p.categorie}</p>}
               <p className="text-gray-700">Inscrit le {dateCourte(p.created_at.slice(0, 10))}</p>
               <div className="flex flex-wrap gap-2 pas-imprimer">
                 {aSupprimer === p.id ? (

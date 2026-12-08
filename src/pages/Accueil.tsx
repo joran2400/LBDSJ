@@ -1,5 +1,5 @@
 // Accueil : bandeau de bienvenue, prochain événement mis en avant, raccourcis,
-// puis (pour les membres) mes inscriptions à venir et les prochains rendez-vous.
+// puis les prochains rendez-vous du calendrier.
 import { useEffect, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
@@ -13,21 +13,13 @@ import { dateLongue, heure } from '../lib/dates'
 import {
   COULEURS_RUBRIQUE, estPasse, etatInscriptions, libelleRubrique, trierParDate, useEvenements, useTypesEvenements, type Evenement,
 } from '../lib/evenements'
-import { useMesInscriptions } from '../lib/useMesInscriptions'
 
 export function Accueil() {
   const { profil, role } = useAuth()
   const message = (useLocation().state as { message?: string } | null)?.message
   const { evenements, erreur } = useEvenements()
   const types = useTypesEvenements()
-  const { inscriptions } = useMesInscriptions()
   useEffect(() => { document.title = 'Accueil – Boule du St Joseph' }, [])
-
-  // Mes inscriptions aux concours à venir, par date.
-  const mesAVenir = (inscriptions ?? [])
-    .map((i) => ({ i, e: evenements?.find((e) => e.id === i.event_id) }))
-    .filter((x): x is { i: typeof x.i; e: Evenement } => !!x.e && !estPasse(x.e))
-    .sort((a, b) => a.e.date_debut.localeCompare(b.e.date_debut))
 
   // Les prochains événements, toutes rubriques confondues (y compris celui en cours aujourd'hui).
   const aVenir = evenements ? trierParDate(evenements.filter((e) => !estPasse(e))) : []
@@ -80,21 +72,8 @@ export function Accueil() {
         </ul>
       </section>
 
-      {role !== 'invite' && (
-        <Section titre="Mes inscriptions à venir" lien={mesAVenir.length ? { vers: '/mes-inscriptions', texte: 'Tout voir' } : undefined}>
-          {inscriptions && mesAVenir.length === 0 && (
-            <p className="rounded-2xl bg-white p-4 text-gray-700 ring-1 ring-mauve/10">
-              Vous n'êtes inscrit à aucun concours à venir. Les inscriptions se font depuis le calendrier.
-            </p>
-          )}
-          {mesAVenir.slice(0, 3).map(({ i, e }) => (
-            <CarteEvenement key={i.id} evenement={e} type={typeDe(e)} avecRubrique />
-          ))}
-        </Section>
-      )}
-
       {suivants.length > 0 && (
-        <Section titre="Ensuite au calendrier" lien={{ vers: '/calendrier', texte: 'Calendrier' }}>
+        <Section titre="Calendrier" lien={{ vers: '/calendrier', texte: 'Tout voir' }}>
           {suivants.slice(0, 4).map((e) => <CarteEvenement key={e.id} evenement={e} type={typeDe(e)} avecRubrique />)}
         </Section>
       )}

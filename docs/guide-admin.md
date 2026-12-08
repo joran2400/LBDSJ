@@ -63,6 +63,9 @@ nouvel article ou nouvelles photos, affiche / tirage / informations des 12 Heure
 - Accueil → bouton **Choisir** dans l'encart (ou Admin → **Actualité de l'accueil**) : touchez la modification à mettre en avant.
 - **Ne rien mettre en avant** : l'accueil affiche « Pas d'actualité pour le moment ».
 - En créant un événement ou un article, la case **⭐ Mettre en actualité sur l'accueil** le fait directement.
+- L'actualité s'enlève toute seule si l'événement ou l'article est supprimé, si les inscriptions se ferment
+  (pour « Inscriptions ouvertes ») ou si le besoin de bénévoles est retiré.
+- L'accueil de tout le monde se met à jour tout seul, sans recharger la page.
 
 ## Notifications
 
@@ -88,8 +91,12 @@ Tout le monde peut les lire, même sans compte.
   si l'un d'eux est mal rangé, **Modifier** → changer la **Rubrique**.
 
 ## Bénévoles et boulodrome
-**Coin des bénévoles** et **Annonces du boulodrome** : l'administrateur voit tout et peut
-supprimer n'importe quelle proposition ou annonce.
+- **Coin des bénévoles** : vous seul voyez qui s'est proposé (les membres ne voient que leurs propres
+  propositions). Vous pouvez supprimer n'importe quelle proposition.
+- **Occupation du boulodrome** : vous pouvez supprimer n'importe quelle annonce.
+- **Fermer le boulodrome** : Occupation du boulodrome → **🔒 Fermer le boulodrome…** → un jour ou plusieurs
+  jours de suite, avec un motif si vous voulez. Les membres voient « Boulodrome fermé » et ne peuvent plus
+  annoncer de partie ces jours-là. Bouton **Rouvrir** pour annuler la fermeture.
 
 ## Changer une règle (nombre de joueurs, type réservé…)
 Dans Supabase → **Table Editor** → table **event_types** (une ligne par type). Demander de l'aide

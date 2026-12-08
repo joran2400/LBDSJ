@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Bouton, Carte, Chargement, Etiquette, Message, Titre, ZoneTexte } from '../../components/ui'
 import { dateCourte } from '../../lib/dates'
 import { supabase } from '../../lib/supabase'
+import { useActualisation } from '../../lib/direct'
 
 type Msg = {
   id: string; nom: string; prenom: string; contact: string; message: string; email_envoye: boolean; lu: boolean
@@ -28,7 +29,8 @@ export function Messages() {
     supabase.from('contact_messages').select('*').order('created_at', { ascending: false })
       .then(({ data }) => setMessages((data ?? []) as Msg[]))
   }, [])
-  useEffect(charger, [charger])
+  const maj = useActualisation('tout')
+  useEffect(charger, [charger, maj])
 
   const marquer = async (m: Msg) => {
     await supabase.from('contact_messages').update({ lu: !m.lu }).eq('id', m.id)

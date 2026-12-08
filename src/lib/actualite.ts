@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { prevenirTousLesAbonnes } from './notifications'
 import { supabase } from './supabase'
+import { useActualisation } from './direct'
 
 export type EntreeJournal = {
   id: string
@@ -18,13 +19,14 @@ export type EntreeJournal = {
 export function useActualite(): { entree: EntreeJournal | null | undefined; recharger: () => void } {
   const [entree, setEntree] = useState<EntreeJournal | null | undefined>(undefined)
   const [version, setVersion] = useState(0)
+  const maj = useActualisation(['actualite', 'journal', 'events', 'archives'])
   useEffect(() => {
     let actif = true
     supabase.from('actualite').select('journal:journal_id (*)').eq('id', 1).maybeSingle().then(({ data }) => {
       if (actif) setEntree(((data as { journal: EntreeJournal | null } | null)?.journal) ?? null)
     })
     return () => { actif = false }
-  }, [version])
+  }, [version, maj])
   return { entree, recharger: () => setVersion((v) => v + 1) }
 }
 

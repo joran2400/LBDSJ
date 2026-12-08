@@ -46,7 +46,11 @@ export async function notifier(base: SupabaseClient, qui: Destinataires, n: Noti
   for (let i = 0; i < abonnements.length; i += 20) {
     await Promise.all(abonnements.slice(i, i + 20).map(async (a) => {
       try {
-        await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } }, corps, { TTL: 60 * 60 * 24 })
+        await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } }, corps, {
+          TTL: 60 * 60 * 24,
+          // Priorité haute : sans elle, Android peut retarder la notification jusqu'à ce qu'on rouvre l'application.
+          urgency: 'high',
+        })
         envoyes++
       } catch (e) {
         const statut = (e as { statusCode?: number }).statusCode

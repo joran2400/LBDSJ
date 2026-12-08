@@ -39,12 +39,13 @@ Je peux **modifier** ou **annuler** une inscription que j'ai faite tant que les 
 sont ouvertes. Après la date limite, je contacte l'administrateur.
 
 ## Coin des bénévoles
-**Menu → Coin des bénévoles** : pour chaque événement qui a besoin d'aide, je vois qui vient
-et je peux toucher **Je viens aider** (jour, heures, commentaire).
+**Menu → Coin des bénévoles** : pour chaque événement qui a besoin d'aide, je peux toucher
+**Je viens aider** (jour, heures, commentaire). Je vois mes propositions ; la liste complète est réservée à l'administrateur.
 
 ## Occupation du boulodrome
 **Menu → Occupation du boulodrome** : j'annonce « Je vais jouer le … de …h à …h ».
 Tout le monde voit qui vient jouer. Je peux modifier ou supprimer mes annonces.
+Les jours où le boulodrome est fermé sont affichés en haut (🔒) : on ne peut pas y annoncer de partie.
 
 ## Être prévenu (notifications)
 

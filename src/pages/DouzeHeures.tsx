@@ -3,10 +3,9 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '../auth/Auth'
 import { ChampPiege, envoyerFormulairePublic } from '../components/FormulairePublic'
-import { Bouton, BoutonLien, Carte, Champ, Chargement, Liste, Message, Titre } from '../components/ui'
+import { Bouton, BoutonLien, Carte, Champ, Chargement, Message, Titre, ZoneTexte } from '../components/ui'
 import { dateCourte, dateLongue } from '../lib/dates'
 import { pageVide, urlAffiche, usePage12h } from '../lib/douzeHeures'
-import { CATEGORIES, LIBELLE_CATEGORIE } from '../lib/types'
 
 export function DouzeHeures() {
   const { role } = useAuth()
@@ -74,7 +73,7 @@ function Info({ titre, children, large = false }: { titre: string; children: Rea
 
 // ---------- Formulaire de liste d'attente ----------
 function ListeAttente() {
-  const vide = { nom: '', prenom: '', categorie: '', email: '', club: '', telephone: '' }
+  const vide = { nom: '', prenom: '', adresse: '', telephone: '', societe: '', email: '' }
   const [d, setD] = useState(vide)
   const [piege, setPiege] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
@@ -86,7 +85,9 @@ function ListeAttente() {
     e.preventDefault()
     setErreur(null)
     if (!d.nom.trim() || !d.prenom.trim()) { setErreur('Indiquez votre nom et votre prénom.'); return }
-    if (!d.email.trim() && !d.telephone.trim()) { setErreur('Indiquez au moins un e-mail ou un téléphone pour qu\'on puisse vous prévenir.'); return }
+    if (!d.adresse.trim()) { setErreur('Indiquez votre adresse.'); return }
+    if (!d.telephone.trim()) { setErreur('Indiquez votre numéro de téléphone portable.'); return }
+    if (!d.societe.trim()) { setErreur('Indiquez votre société.'); return }
     setEnvoi(true)
     try {
       await envoyerFormulairePublic('liste_attente', d, piege)
@@ -101,7 +102,22 @@ function ListeAttente() {
   return (
     <Carte className="flex flex-col gap-3 mt-2">
       <h2 className="text-lg font-extrabold text-mauve">Liste d'attente</h2>
-      <p>Le concours est complet ? Laissez vos coordonnées : nous vous préviendrons si une place se libère.</p>
+      <p>
+        Si vous n'avez pas participé à la dernière édition et que vous souhaitez faire les « 12 heures » cette année,
+        vous pouvez vous inscrire sur la liste d'attente. Pour cela, remplissez le formulaire ci-dessous en précisant :
+      </p>
+      <ul className="list-disc pl-6 font-semibold">
+        <li>Nom</li>
+        <li>Prénom</li>
+        <li>Adresse</li>
+        <li>Numéro de téléphone portable</li>
+        <li>Société</li>
+      </ul>
+      <p>
+        Passé la date limite de retour des coupons d'inscription, les places libres seront attribuées aux équipes inscrites,
+        par ordre chronologique, sur la liste d'attente. Les équipes concernées recevront alors un courrier pour finaliser
+        leur inscription.
+      </p>
       {succes ? (
         <>
           <Message type="succes">Merci ! Vous êtes sur la liste d'attente.</Message>
@@ -112,13 +128,11 @@ function ListeAttente() {
           <ChampPiege valeur={piege} onChange={setPiege} />
           <Champ libelle="Nom" required value={d.nom} onChange={(e) => maj({ nom: e.target.value })} autoComplete="family-name" />
           <Champ libelle="Prénom" required value={d.prenom} onChange={(e) => maj({ prenom: e.target.value })} autoComplete="given-name" />
-          <Liste libelle="Catégorie" value={d.categorie} onChange={(e) => maj({ categorie: e.target.value })}>
-            <option value="">— Choisir —</option>
-            {CATEGORIES.map((c) => <option key={c} value={LIBELLE_CATEGORIE[c]}>{LIBELLE_CATEGORIE[c]}</option>)}
-          </Liste>
-          <Champ libelle="Club" value={d.club} onChange={(e) => maj({ club: e.target.value })} />
-          <Champ libelle="E-mail" type="email" inputMode="email" value={d.email} onChange={(e) => maj({ email: e.target.value })} autoComplete="email" />
-          <Champ libelle="Téléphone" type="tel" inputMode="tel" value={d.telephone} onChange={(e) => maj({ telephone: e.target.value })} autoComplete="tel" />
+          <ZoneTexte libelle="Adresse" required rows={2} maxLength={300} value={d.adresse}
+            onChange={(e) => maj({ adresse: e.target.value })} autoComplete="street-address" placeholder="N°, rue, code postal, ville" />
+          <Champ libelle="Téléphone portable" required type="tel" inputMode="tel" value={d.telephone} onChange={(e) => maj({ telephone: e.target.value })} autoComplete="tel" />
+          <Champ libelle="Société" required value={d.societe} onChange={(e) => maj({ societe: e.target.value })} autoComplete="organization" />
+          <Champ libelle="E-mail (facultatif)" type="email" inputMode="email" value={d.email} onChange={(e) => maj({ email: e.target.value })} autoComplete="email" />
           {erreur && <Message type="erreur">{erreur}</Message>}
           <Bouton type="submit" pleineLargeur disabled={envoi}>{envoi ? 'Envoi…' : 'M\'inscrire sur la liste d\'attente'}</Bouton>
         </form>

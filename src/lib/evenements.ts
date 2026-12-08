@@ -1,6 +1,7 @@
 // Événements : types de données, rubriques et petits calculs (dates, mois).
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { useActualisation } from './direct'
 import { aujourdhui } from './dates'
 
 export type Rubrique = 'secteurs' | 'federaux' | 'championnats_france' | 'concours_officiels' | 'concours_societaires'
@@ -150,6 +151,7 @@ export function oublierEvenements() {
 export function useEvenements(): { evenements: Evenement[] | null; erreur: string | null } {
   const [evenements, setEvenements] = useState<Evenement[] | null>(evenementsEnMemoire)
   const [erreur, setErreur] = useState<string | null>(null)
+  const maj = useActualisation(['events']) // se recharge tout seul quand le calendrier change
   useEffect(() => {
     let actif = true
     supabase.from('events').select(COLONNES_EVENEMENT).order('date_debut').order('heure')
@@ -163,6 +165,6 @@ export function useEvenements(): { evenements: Evenement[] | null; erreur: strin
         setEvenements(evenementsEnMemoire)
       })
     return () => { actif = false }
-  }, [])
+  }, [maj])
   return { evenements, erreur }
 }

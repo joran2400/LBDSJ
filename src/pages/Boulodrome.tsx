@@ -1,16 +1,20 @@
 // Occupation du boulodrome : « Je vais jouer le jj/mm de hh à hh ».
 // Simple annonce, visible par les membres. Le créateur ou l'admin peut la modifier ou la supprimer.
+// L'admin peut aussi FERMER le boulodrome certains jours (on ne peut alors plus y annoncer de partie).
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/Auth'
 import { Bouton, Carte, Champ, Chargement, Message, Titre } from '../components/ui'
-import { aujourdhui, dateLongue, heure } from '../lib/dates'
+import { aujourdhui, dateCourte, dateLongue, heure } from '../lib/dates'
 import { supabase } from '../lib/supabase'
+import { useActualisation } from '../lib/direct'
 
+type Fermeture = { id: string; jour_debut: string; jour_fin: string; motif: string | null }
 type Annonce = { id: string; profile_id: string; nom: string; prenom: string; jour: string; heure_debut: string; heure_fin: string }
 
 export function Boulodrome() {
   const { profil, role } = useAuth()
   const [annonces, setAnnonces] = useState<Annonce[] | null>(null)
+  const [fermetures, setFermetures] = useState<Fermeture[]>([])
   const [enModif, setEnModif] = useState<Annonce | null>(null)
   const [jour, setJour] = useState(aujourdhui())
   const [debut, setDebut] = useState('')
@@ -21,8 +25,12 @@ export function Boulodrome() {
 
   const charger = useCallback(() => {
     supabase.rpc('liste_annonces').then(({ data }) => setAnnonces((data ?? []) as Annonce[]))
+    supabase.from('fermetures_boulodrome').select('id, jour_debut, jour_fin, motif')
+      .gte('jour_fin', aujourdhui()).order('jour_debut')
+      .then(({ data }) => setFermetures((data ?? []) as Fermeture[]))
   }, [])
-  useEffect(charger, [charger])
+  const maj = useActualisation('tout')
+  useEffect(charger, [charger, maj])
 
   const vider = () => { setEnModif(null); setJour(aujourdhui()); setDebut(''); setFin('') }
 
@@ -32,6 +40,7 @@ export function Boulodrome() {
     if (!jour || !debut || !fin) { setErreur('Indiquez le jour, l\'heure de début et l\'heure de fin.'); return }
     if (jour < aujourdhui()) { setErreur('Choisissez aujourd\'hui ou un jour à venir.'); return }
     if (fin <= debut) { setErreur('L\'heure de fin doit être après l\'heure de début.'); return }
+    if (fermeLe(jour)) { setErreur('Le boulodrome est fermé ce jour-là.'); return }
     setEnvoi(true)
     const donnees = { jour, heure_debut: debut, heure_fin: fin }
     const { error } = enModif
@@ -56,6 +65,12 @@ export function Boulodrome() {
     charger()
   }
 
+  const fermeLe = (j: string) => fermetures.some((f) => j >= f.jour_debut && j <= f.jour_fin)
+  const rouvrir = async (id: string) => {
+    await supabase.from('fermetures_boulodrome').delete().eq('id', id)
+    charger()
+  }
+
   // Annonces regroupées par jour.
   const parJour = new Map<string, Annonce[]>()
   for (const a of annonces ?? []) parJour.set(a.jour, [...(parJour.get(a.jour) ?? []), a])
@@ -64,10 +79,36 @@ export function Boulodrome() {
     <div className="flex flex-col gap-4 max-w-2xl">
       <Titre>Occupation du boulodrome</Titre>
 
+      {/* Jours de fermeture décidés par l'admin */}
+      {fermetures.length > 0 && (
+        <section aria-label="Fermetures" className="rounded-2xl bg-mauve-nuit text-white p-4 shadow-md flex flex-col gap-2">
+          <h2 className="font-extrabold flex items-center gap-2">🔒 Boulodrome fermé</h2>
+          <ul className="flex flex-col gap-1.5">
+            {fermetures.map((f) => (
+              <li key={f.id} className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2">
+                <span className="flex-1">
+                  <strong className="first-letter:uppercase inline-block">
+                    {f.jour_debut === f.jour_fin ? dateLongue(f.jour_debut) : `Du ${dateCourte(f.jour_debut)} au ${dateCourte(f.jour_fin)}`}
+                  </strong>
+                  {f.motif && <span className="block text-sm text-white/80">{f.motif}</span>}
+                </span>
+                {role === 'admin' && (
+                  <button type="button" onClick={() => rouvrir(f.id)}
+                    className="h-9 px-3 rounded-full bg-white text-mauve-fonce text-sm font-bold">Rouvrir</button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {role === 'admin' && <FermerBoulodrome apres={charger} />}
+
       <Carte>
         <form onSubmit={enregistrer} className="flex flex-col gap-3" noValidate>
           <h2 className="text-lg font-extrabold text-mauve">{enModif ? 'Modifier mon annonce' : 'Je vais jouer…'}</h2>
           <Champ libelle="Le" type="date" min={aujourdhui()} value={jour} onChange={(e) => setJour(e.target.value)} />
+          {fermeLe(jour) && <Message type="info">🔒 Le boulodrome est fermé ce jour-là : choisissez un autre jour.</Message>}
           <div className="grid grid-cols-2 gap-3">
             <Champ libelle="De" type="time" value={debut} onChange={(e) => setDebut(e.target.value)} />
             <Champ libelle="À" type="time" value={fin} onChange={(e) => setFin(e.target.value)} />
@@ -103,5 +144,52 @@ export function Boulodrome() {
         </Carte>
       ))}
     </div>
+  )
+}
+
+// Admin : fermer le boulodrome un jour ou plusieurs jours de suite.
+function FermerBoulodrome({ apres }: { apres: () => void }) {
+  const [ouvert, setOuvert] = useState(false)
+  const [du, setDu] = useState(aujourdhui())
+  const [au, setAu] = useState('')
+  const [motif, setMotif] = useState('')
+  const [erreur, setErreur] = useState<string | null>(null)
+  const [envoi, setEnvoi] = useState(false)
+
+  const fermer = async (e: FormEvent) => {
+    e.preventDefault()
+    setErreur(null)
+    const fin = au || du
+    if (!du) { setErreur('Indiquez le premier jour de fermeture.'); return }
+    if (fin < du) { setErreur('Le dernier jour doit être après le premier.'); return }
+    setEnvoi(true)
+    const { error } = await supabase.from('fermetures_boulodrome')
+      .insert({ jour_debut: du, jour_fin: fin, motif: motif.trim() || null })
+    setEnvoi(false)
+    if (error) { setErreur("L'enregistrement a échoué. Réessayez."); return }
+    setOuvert(false); setAu(''); setMotif('')
+    apres()
+  }
+
+  if (!ouvert) {
+    return <Bouton variante="secondaire" className="self-start" onClick={() => setOuvert(true)}>🔒 Fermer le boulodrome…</Bouton>
+  }
+  return (
+    <Carte>
+      <form onSubmit={fermer} className="flex flex-col gap-3" noValidate>
+        <h2 className="text-lg font-extrabold text-mauve">Fermer le boulodrome</h2>
+        <div className="grid grid-cols-2 gap-3">
+          <Champ libelle="Du" type="date" min={aujourdhui()} value={du} onChange={(e) => setDu(e.target.value)} />
+          <Champ libelle="Au (facultatif)" type="date" min={du} value={au} onChange={(e) => setAu(e.target.value)} />
+        </div>
+        <Champ libelle="Motif (facultatif)" maxLength={200} value={motif} onChange={(e) => setMotif(e.target.value)}
+          placeholder="Ex. : travaux, concours extérieur…" />
+        {erreur && <Message type="erreur">{erreur}</Message>}
+        <div className="flex flex-wrap gap-2">
+          <Bouton type="submit" disabled={envoi}>{envoi ? 'Enregistrement…' : 'Fermer ces jours-là'}</Bouton>
+          <Bouton variante="secondaire" onClick={() => setOuvert(false)}>Annuler</Bouton>
+        </div>
+      </form>
+    </Carte>
   )
 }

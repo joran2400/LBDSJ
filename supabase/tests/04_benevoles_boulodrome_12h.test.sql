@@ -60,7 +60,7 @@ select is((select count(*)::int from public.contact_messages), 0, 'Sociétaire :
 -- ---------- LICENCIÉ : voit les annonces et bénévoles, ne touche pas à ceux des autres ----------
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c4","role":"authenticated"}';
 select is((select prenom from public.liste_annonces() limit 1), 'Sophie', 'Licencié : voit qui a annoncé une partie');
-select is((select prenom || ' ' || commentaire from public.liste_benevoles() limit 1), 'Sophie Buvette', 'Licencié : voit la liste des bénévoles');
+select is((select count(*)::int from public.liste_benevoles()), 0, 'Licencié : ne voit pas les bénévoles des autres (réservé à l''admin)');
 delete from public.court_announcements;
 update public.volunteer_slots set commentaire = 'piraté';
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a4","role":"authenticated"}';

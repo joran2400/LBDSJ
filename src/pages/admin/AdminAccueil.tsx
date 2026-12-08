@@ -6,16 +6,18 @@ import {
 } from '../../components/Icones'
 import { Titre } from '../../components/ui'
 import { supabase } from '../../lib/supabase'
+import { useActualisation } from '../../lib/direct'
 
 export function AdminAccueil() {
   const [nonLus, setNonLus] = useState(0)
   const [demandes, setDemandes] = useState(0)
+  const maj = useActualisation('tout')
   useEffect(() => {
     supabase.from('contact_messages').select('id', { count: 'exact', head: true }).eq('lu', false)
       .then(({ count }) => setNonLus(count ?? 0))
     supabase.from('demandes_compte').select('id', { count: 'exact', head: true })
       .then(({ count }) => setDemandes(count ?? 0))
-  }, [])
+  }, [maj])
 
   const tuiles: { vers: string; titre: string; detail: string; icone: ReactNode; pastille?: number }[] = [
     { vers: '/admin/comptes', titre: 'Comptes des membres', detail: demandes ? `${demandes} demande${demandes > 1 ? 's' : ''} à valider` : 'Créer, modifier, importer', icone: <IconePersonne />, pastille: demandes },

@@ -4,7 +4,7 @@
 -- =====================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(23);
 
 delete from public.profiles;
 delete from public.journal;
@@ -64,7 +64,38 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a8","r
 select throws_ok($$ select * from public.abonnements_push $$, '42501', null, 'Admin : les abonnements restent côté serveur');
 update public.actualite set journal_id = (select id from public.journal where quoi = 'Inscriptions ouvertes');
 select isnt((select journal_id from public.actualite), null, 'Admin : met une modification en actualité');
-select throws_ok($$ delete from public.journal $$, '42501', null, 'Admin : le journal ne s''efface pas à la main');
+delete from public.journal where id = (select journal_id from public.actualite);
+select is((select journal_id from public.actualite), null, 'Admin : effacer la ligne à la une vide l''actualité');
+
+-- Suppression d'un événement à la une : l'actualité disparaît.
+insert into public.events (id, type_code, titre, date_debut) values
+  ('88000000-0000-0000-0000-000000000002', 'soc_soupe_lard', 'Concours à la une', '2027-06-01');
+update public.actualite set journal_id = (select id from public.journal where ref_id = '88000000-0000-0000-0000-000000000002');
+delete from public.events where id = '88000000-0000-0000-0000-000000000002';
+select is((select journal_id from public.actualite), null, 'Événement supprimé : retiré de l''actualité');
+
+-- Inscriptions fermées : « Inscriptions ouvertes » quitte l'accueil.
+insert into public.events (id, type_code, titre, date_debut) values
+  ('88000000-0000-0000-0000-000000000003', 'soc_soupe_lard', 'Concours ouvert', '2027-06-02');
+update public.events set inscriptions_ouvertes = true where id = '88000000-0000-0000-0000-000000000003';
+update public.actualite set journal_id = (select id from public.journal
+  where ref_id = '88000000-0000-0000-0000-000000000003' and quoi = 'Inscriptions ouvertes');
+update public.events set inscriptions_ouvertes = false where id = '88000000-0000-0000-0000-000000000003';
+select is((select journal_id from public.actualite), null, 'Inscriptions fermées : retiré de l''actualité');
+
+-- Fermetures du boulodrome
+insert into public.fermetures_boulodrome (jour_debut, jour_fin, motif) values ('2027-07-01', '2027-07-03', 'Travaux');
+select ok(public.boulodrome_ferme('2027-07-02'), 'Fermeture : le 2 juillet est fermé');
+select ok(not public.boulodrome_ferme('2027-07-04'), 'Fermeture : le 4 juillet est ouvert');
+
+-- ---------- SOCIÉTAIRE face aux fermetures ----------
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b8","role":"authenticated"}';
+select is((select count(*)::int from public.fermetures_boulodrome), 1, 'Sociétaire : voit les fermetures');
+select throws_ok($$ insert into public.court_announcements (profile_id, jour, heure_debut, heure_fin)
+  values ('70000000-0000-0000-0000-0000000000b8', '2027-07-02', '14:00', '16:00') $$, '42501', null,
+  'Sociétaire : ne peut pas annoncer une partie un jour de fermeture');
+select throws_ok($$ insert into public.fermetures_boulodrome (jour_debut, jour_fin) values ('2027-08-01', '2027-08-01') $$,
+  '42501', null, 'Sociétaire : ne ferme pas le boulodrome');
 
 select * from finish();
 rollback;
