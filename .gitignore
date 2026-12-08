@@ -21,3 +21,8 @@ lbdsj.txt
 # Import des archives du blog (photos et textes) : envoyé dans Supabase, pas dans le dépôt
 import-archives/
 *.zip
+
+# Listes de membres (données personnelles) : jamais dans le dépôt
+*.xlsx
+*.xls
+*.csv
