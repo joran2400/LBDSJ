@@ -21,7 +21,7 @@ const publique = base64url(ecdh.getPublicKey())     // 65 octets, format « non 
 const brute = ecdh.getPrivateKey()
 const privee = base64url(Buffer.concat([Buffer.alloc(32 - brute.length), brute]))  // toujours 32 octets
 
-const r = spawnSync('npx', ['supabase', 'secrets', 'set',
+const r = spawnSync('npx', ['supabase', 'secrets', 'set', '--yes',
   `VAPID_PUBLIC_KEY=${publique}`, `VAPID_PRIVATE_KEY=${privee}`, 'VAPID_SUJET=mailto:monneronnicolas@orange.fr'],
 { stdio: ['inherit', 'pipe', 'pipe'], shell: process.platform === 'win32', encoding: 'utf8' })
 
