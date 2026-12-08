@@ -7,6 +7,7 @@ select plan(24);
 
 delete from public.events;
 delete from public.profiles;
+delete from public.contact_messages;
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000a4', 'admin4@test.fr'),
   ('00000000-0000-0000-0000-0000000000b4', 'soc4@test.fr'),

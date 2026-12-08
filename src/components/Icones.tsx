@@ -58,3 +58,16 @@ export const IconeSortie = (p: P) => (
 export const IconeLieu = (p: P) => (
   <Icone {...p}><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z" /><circle cx="12" cy="9" r="2.5" /></Icone>
 )
+// Archives : une boîte d'archives.
+export const IconeArchives = (p: P) => (
+  <Icone {...p}><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v10a1 1 0 001 1h12a1 1 0 001-1V9" /><path d="M10 13h4" /></Icone>
+)
+export const IconeRecherche = (p: P) => (
+  <Icone {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></Icone>
+)
+export const IconePhoto = (p: P) => (
+  <Icone {...p}><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-8 8" /></Icone>
+)
+export const IconeDocument = (p: P) => (
+  <Icone {...p}><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></Icone>
+)

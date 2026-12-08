@@ -46,6 +46,11 @@ et je peux toucher **Je viens aider** (jour, heures, commentaire).
 **Menu → Occupation du boulodrome** : j'annonce « Je vais jouer le … de …h à …h ».
 Tout le monde voit qui vient jouer. Je peux modifier ou supprimer mes annonces.
 
+## Archives du club
+
+Menu ☰ → **Archives du club** : toute l'histoire du club depuis 2013 (articles, photos, revues de presse).
+Cherchez un nom ou un mot, choisissez une rubrique ou une année, ou passez en vue **Photos** pour voir toutes les photos.
+
 ## Sans réseau ?
 Les calendriers et mes inscriptions restent lisibles. Un bandeau indique que les
 informations peuvent être anciennes : elles se mettent à jour au retour du réseau.

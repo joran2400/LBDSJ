@@ -2,7 +2,7 @@
 // Utilisée par la barre du bas, le menu latéral (☰) et la page « Plus ».
 import type { ReactNode } from 'react'
 import {
-  IconeAccueil, IconeBoules, IconeCalendrier, IconeCle, IconeHorloge, IconeListe, IconeMain, IconeMessage,
+  IconeAccueil, IconeArchives, IconeBoules, IconeCalendrier, IconeCle, IconeHorloge, IconeListe, IconeMain, IconeMessage,
   IconePersonne,
 } from './Icones'
 
@@ -15,6 +15,7 @@ const E = {
   inscriptions: { vers: '/mes-inscriptions', libelle: 'Mes inscriptions', court: 'Inscriptions', icone: (t: number) => <IconeListe taille={t} /> },
   benevoles: { vers: '/benevoles', libelle: 'Coin des bénévoles', icone: (t: number) => <IconeMain taille={t} /> },
   boulodrome: { vers: '/boulodrome', libelle: 'Occupation du boulodrome', icone: (t: number) => <IconeBoules taille={t} /> },
+  archives: { vers: '/archives', libelle: 'Archives du club', court: 'Archives', icone: (t: number) => <IconeArchives taille={t} /> },
   contact: { vers: '/contact', libelle: 'Contact', icone: (t: number) => <IconeMessage taille={t} /> },
   compte: { vers: '/compte', libelle: 'Mon compte', icone: (t: number) => <IconePersonne taille={t} /> },
   connexion: { vers: '/connexion', libelle: 'Se connecter', court: 'Connexion', icone: (t: number) => <IconePersonne taille={t} /> },
@@ -32,12 +33,12 @@ export function entreesBarre(role: string): Entree[] {
 export function sectionsMenu(role: string): { titre: string; entrees: Entree[] }[] {
   if (role === 'invite') {
     return [
-      { titre: 'Le club', entrees: [E.accueil, E.calendrier, E.douze, E.contact] },
+      { titre: 'Le club', entrees: [E.accueil, E.calendrier, E.douze, E.archives, E.contact] },
       { titre: 'Membres', entrees: [E.connexion] },
     ]
   }
   const sections = [
-    { titre: 'Le club', entrees: [E.accueil, E.calendrier, E.douze] },
+    { titre: 'Le club', entrees: [E.accueil, E.calendrier, E.douze, E.archives] },
     { titre: 'Pour moi', entrees: [E.inscriptions, E.benevoles, E.boulodrome] },
     { titre: 'Contact et compte', entrees: [E.contact, E.compte] },
   ]

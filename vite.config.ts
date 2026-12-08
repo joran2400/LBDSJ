@@ -40,7 +40,8 @@ export default defineConfig({
             urlPattern: ({ url }) =>
               url.pathname.startsWith('/rest/v1/events') ||
               url.pathname.startsWith('/rest/v1/event_types') ||
-              url.pathname.startsWith('/rest/v1/twelve_hours_page'),
+              url.pathname.startsWith('/rest/v1/twelve_hours_page') ||
+              url.pathname.startsWith('/rest/v1/archives'),
             handler: 'NetworkFirst',
             options: {
               cacheName: 'donnees-publiques',
@@ -59,6 +60,16 @@ export default defineConfig({
               cacheName: 'donnees-membre',
               networkTimeoutSeconds: 5,
               expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 * 30 },
+            },
+          },
+          {
+            // Photos des archives déjà vues : gardées sur le téléphone (lecture rapide, hors connexion).
+            urlPattern: ({ url }) => url.pathname.startsWith('/storage/v1/object/public/archives/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'archives-photos',
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              cacheableResponse: { statuses: [0, 200] },
             },
           },
           {

@@ -53,6 +53,20 @@ Les messages du formulaire **Contact** arrivent par e-mail sur monneronnicolas@o
 si la personne a laissé un numéro) ouvre votre messagerie avec tout déjà rempli : il reste à
 appuyer sur « Envoyer ». La réponse est gardée dans l'application (« Répondu le … »).
 
+## Archives du club
+
+Menu ☰ → **Archives du club**. Tous les articles de l'ancien blog (depuis 2013) y sont, avec leurs photos et documents PDF.
+Tout le monde peut les lire, même sans compte.
+
+- **Ajouter** : bouton **+ Nouvel article** en haut des archives. Titre, rubrique, date, texte, puis
+  **+ Ajouter des photos** (plusieurs à la fois, elles sont réduites automatiquement), **+ Ajouter un PDF**,
+  ou le lien d'une vidéo YouTube / Dailymotion.
+- **Modifier / Supprimer** : ouvrir l'article, boutons **Modifier** et **Supprimer** sous le titre.
+- La **première photo** sert de couverture : bouton **En 1er** sur une photo pour la mettre devant, ‹ › pour changer l'ordre.
+- Texte : une **ligne vide** entre deux paragraphes, `**mots**` pour du gras, une ligne qui commence par `-` pour une liste.
+- Les articles de l'ancien blog ont été rangés dans les rubriques automatiquement (d'après leur titre) :
+  si l'un d'eux est mal rangé, **Modifier** → changer la **Rubrique**.
+
 ## Bénévoles et boulodrome
 **Coin des bénévoles** et **Annonces du boulodrome** : l'administrateur voit tout et peut
 supprimer n'importe quelle proposition ou annonce.

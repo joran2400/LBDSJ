@@ -24,6 +24,9 @@ import { ImportComptes } from './pages/admin/ImportComptes'
 import { Evenements } from './pages/admin/Evenements'
 import { FormulaireEvenement } from './pages/admin/FormulaireEvenement'
 import { Calendrier } from './pages/Calendrier'
+import { Archives } from './pages/Archives'
+import { ArticleArchive } from './pages/ArticleArchive'
+import { FormulaireArchive } from './pages/admin/FormulaireArchive'
 import { DetailEvenement } from './pages/DetailEvenement'
 import { PageInscription } from './pages/PageInscription'
 import { MesInscriptions } from './pages/MesInscriptions'
@@ -82,6 +85,10 @@ export default function App() {
         <Route path="/evenement/:id" element={<DetailEvenement />} />
         <Route path="/12-heures" element={<DouzeHeures />} />
         <Route path="/contact" element={<Contact />} />
+        <Route path="/archives" element={<Archives />} />
+        <Route path="/archives/nouveau" element={<Protege acces="admin"><FormulaireArchive key="nouveau" /></Protege>} />
+        <Route path="/archives/:id" element={<ArticleArchive />} />
+        <Route path="/archives/:id/modifier" element={<Protege acces="admin"><FormulaireArchive key="modifier" /></Protege>} />
 
         <Route path="/plus" element={<Protege acces="membres"><Plus /></Protege>} />
         <Route path="/compte" element={<Protege acces="membres"><Compte /></Protege>} />

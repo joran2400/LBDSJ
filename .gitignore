@@ -17,3 +17,7 @@ supabase/functions/.env
 lbdsj.txt
 *.txt
 !public/**/*.txt
+
+# Import des archives du blog (photos et textes) : envoyé dans Supabase, pas dans le dépôt
+import-archives/
+*.zip
