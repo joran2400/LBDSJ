@@ -8,7 +8,7 @@ import { CarteEvenement } from '../components/CarteEvenement'
 import { BoutonLien, Chargement, Message, Titre } from '../components/ui'
 import { aujourdhui, dateLongue } from '../lib/dates'
 import {
-  RUBRIQUES, aLieuLe, casesDuMois, estPasse, nomDuMois, trierParDate, useEvenements, useTypesEvenements,
+  COULEURS_RUBRIQUE, RUBRIQUES, aLieuLe, casesDuMois, estPasse, nomDuMois, trierParDate, useEvenements, useTypesEvenements,
   type Evenement, type Rubrique, type TypeEvenement,
 } from '../lib/evenements'
 
@@ -62,16 +62,22 @@ export function Calendrier() {
           {([{ code: 'tout', court: 'Tout' }, ...RUBRIQUES] as { code: Filtre; court: string }[]).map((r) => {
             const actif = r.code === filtre
             const n = nombre(r.code)
+            const couleur = r.code === 'tout' ? null : COULEURS_RUBRIQUE[r.code]
             return (
               <button
                 key={r.code}
                 type="button"
                 aria-pressed={actif}
                 onClick={() => changer(r.code, vue)}
+                style={actif && couleur ? { background: couleur.fort } : undefined}
                 className={`h-10 px-4 rounded-full text-sm font-bold whitespace-nowrap transition-colors flex items-center gap-1.5 ${
                   actif ? 'bg-mauve text-white shadow-md shadow-mauve/30' : 'bg-white text-mauve-fonce ring-1 ring-mauve/20 hover:bg-mauve-clair'
                 }`}
               >
+                {/* Pastille de couleur : sert aussi de légende */}
+                {couleur && (
+                  <span className={`w-2.5 h-2.5 rounded-full ${actif ? 'ring-2 ring-white' : ''}`} style={{ background: couleur.fort }} aria-hidden="true" />
+                )}
                 {r.court}
                 {evenements && n > 0 && (
                   <span className={`min-w-5 h-5 px-1 rounded-full text-[11px] grid place-items-center ${actif ? 'bg-white/25' : 'bg-mauve-clair'}`}>
@@ -192,7 +198,10 @@ function VueMois({ liste, typeDe, avecRubrique }: PropsVue) {
           ))}
           {cases.map((jour, i) => {
             if (!jour) return <div key={i} />
-            const nb = liste.filter((e) => aLieuLe(e, jour)).length
+            const duJour = liste.filter((e) => aLieuLe(e, jour))
+            const nb = duJour.length
+            // Rubriques du jour (sans doublon) : la 1re colore la case, les autres font des points.
+            const rubriques = [...new Set(duJour.map((e) => e.rubrique))]
             const choisi = jour === jourChoisi
             const estAujourdhui = jour === jourJ
             return (
@@ -203,18 +212,24 @@ function VueMois({ liste, typeDe, avecRubrique }: PropsVue) {
                 aria-pressed={choisi}
                 aria-label={`${dateLongue(jour)}${nb ? ` : ${nb} événement${nb > 1 ? 's' : ''}` : ''}`}
                 onClick={() => setJourChoisi(choisi ? null : jour)}
-                className={`relative aspect-square max-h-12 w-full rounded-xl text-sm font-bold grid place-items-center transition-colors ${
-                  choisi ? 'bg-mauve-nuit text-white'
-                    : nb ? 'bg-mauve text-white hover:bg-mauve-fonce'
-                      : 'text-gray-700'
-                } ${estAujourdhui && !nb ? 'ring-2 ring-mauve text-mauve' : ''}`}
+                style={nb ? { background: COULEURS_RUBRIQUE[rubriques[0]].fort } : undefined}
+                className={`relative aspect-square max-h-12 w-full rounded-xl text-sm font-bold grid place-items-center transition ${
+                  nb ? 'text-white hover:brightness-110' : 'text-gray-700'
+                } ${choisi ? 'ring-[3px] ring-offset-2 ring-mauve-nuit scale-105' : ''} ${estAujourdhui && !nb ? 'ring-2 ring-mauve text-mauve' : ''}`}
               >
                 {Number(jour.slice(8))}
-                {nb > 1 && <span className="absolute bottom-1 w-1 h-1 rounded-full bg-white" />}
+                {rubriques.length > 1 && (
+                  <span className="absolute bottom-1 flex gap-0.5">
+                    {rubriques.slice(1).map((r) => (
+                      <span key={r} className="w-1.5 h-1.5 rounded-full ring-1 ring-white" style={{ background: COULEURS_RUBRIQUE[r].fort }} />
+                    ))}
+                  </span>
+                )}
               </button>
             )
           })}
         </div>
+        <Legende rubriques={[...new Set(liste.map((e) => e.rubrique))]} />
       </div>
 
       <div className="flex items-center justify-between gap-2">
@@ -231,5 +246,20 @@ function VueMois({ liste, typeDe, avecRubrique }: PropsVue) {
         ? <Message type="info">Aucun événement ce mois-ci.</Message>
         : affiches.map((e) => <CarteEvenement key={e.id} evenement={e} type={typeDe(e)} avecRubrique={avecRubrique} />)}
     </div>
+  )
+}
+
+// Légende des couleurs (seulement les rubriques présentes dans la liste affichée).
+function Legende({ rubriques }: { rubriques: Rubrique[] }) {
+  if (rubriques.length === 0) return null
+  return (
+    <ul className="flex flex-wrap gap-x-3 gap-y-1.5 px-3 py-2.5 border-t border-mauve/10 bg-mauve-pale/60" aria-label="Légende des couleurs">
+      {RUBRIQUES.filter((r) => rubriques.includes(r.code)).map((r) => (
+        <li key={r.code} className="flex items-center gap-1.5 text-xs font-semibold text-gray-700">
+          <span className="w-3 h-3 rounded" style={{ background: COULEURS_RUBRIQUE[r.code].fort }} aria-hidden="true" />
+          {r.court}
+        </li>
+      ))}
+    </ul>
   )
 }

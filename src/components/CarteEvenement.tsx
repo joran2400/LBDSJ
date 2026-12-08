@@ -3,16 +3,23 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { heure, jourMois, morceauxDate } from '../lib/dates'
-import { etatInscriptions, estPasse, libelleRubrique, type Evenement, type TypeEvenement } from '../lib/evenements'
+import {
+  COULEURS_RUBRIQUE, degradeRubrique, etatInscriptions, estPasse, libelleRubrique, type Evenement, type Rubrique,
+  type TypeEvenement,
+} from '../lib/evenements'
 import { IconeChevron } from './Icones'
 
-export function PastilleDate({ jour, passe = false, grande = false }: { jour: string; passe?: boolean; grande?: boolean }) {
+// Pastille de date, dans la nuance de violet de la rubrique (mauve du club par défaut).
+export function PastilleDate({ jour, passe = false, grande = false, rubrique }: {
+  jour: string; passe?: boolean; grande?: boolean; rubrique?: Rubrique
+}) {
   const d = morceauxDate(jour)
   return (
     <div
       className={`shrink-0 flex flex-col items-center justify-center rounded-xl leading-none ${
         grande ? 'w-16 h-[4.5rem]' : 'w-14 h-16'
       } ${passe ? 'bg-gray-100 text-gray-500' : 'bg-gradient-to-b from-mauve to-mauve-fonce text-white shadow-sm shadow-mauve/30'}`}
+      style={!passe && rubrique ? { background: degradeRubrique(rubrique) } : undefined}
       aria-hidden="true"
     >
       <span className="text-[11px] font-semibold uppercase opacity-85">{d.jourSemaine.replace('.', '')}</span>
@@ -42,10 +49,12 @@ export function CarteEvenement({
         passe ? 'ring-gray-200 opacity-75' : 'ring-mauve/10 hover:ring-mauve/30'
       }`}
     >
-      <PastilleDate jour={e.date_debut} passe={passe} />
+      <PastilleDate jour={e.date_debut} passe={passe} rubrique={e.rubrique} />
       <div className="flex-1 min-w-0">
         {avecRubrique && (
-          <p className="text-[11px] font-bold uppercase tracking-wide text-mauve">{libelleRubrique(e.rubrique, true)}</p>
+          <p className="text-[11px] font-bold uppercase tracking-wide" style={{ color: COULEURS_RUBRIQUE[e.rubrique].fort }}>
+            {libelleRubrique(e.rubrique, true)}
+          </p>
         )}
         <p className="font-bold leading-snug text-gray-900">{e.titre}</p>
         {infos && <p className="text-sm text-gray-600 truncate">{infos}</p>}

@@ -1,21 +1,23 @@
 // Liste des membres (administrateur) avec recherche.
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { LIBELLE_CATEGORIE, LIBELLE_ROLE, type Profil } from '../../lib/types'
 import { BoutonLien, Champ, Chargement, Etiquette, Message, Titre } from '../../components/ui'
+import { DemandesCompte } from './DemandesCompte'
 
 export function Comptes() {
   const [membres, setMembres] = useState<Profil[] | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [recherche, setRecherche] = useState('')
 
-  useEffect(() => {
+  const charger = useCallback(() => {
     supabase.from('profiles').select('*').order('nom').order('prenom').then(({ data, error }) => {
       if (error) setErreur('Impossible de charger les membres.')
       else setMembres(data as Profil[])
     })
   }, [])
+  useEffect(charger, [charger])
 
   // Filtre par nom, prénom, e-mail ou n° de licence (sans tenir compte des accents).
   const filtres = useMemo(() => {
@@ -29,6 +31,7 @@ export function Comptes() {
   return (
     <div className="flex flex-col gap-4">
       <Titre>Comptes des membres</Titre>
+      <DemandesCompte apresValidation={charger} />
       <div className="flex flex-wrap gap-2">
         <BoutonLien to="/admin/comptes/nouveau">+ Nouveau membre</BoutonLien>
         <BoutonLien to="/admin/comptes/import" variante="secondaire">Importer un fichier (CSV)</BoutonLien>

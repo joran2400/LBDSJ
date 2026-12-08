@@ -3,6 +3,9 @@
 //   - formulaire "contact"       : message pour l'administrateur
 //                                  (enregistré en base, puis envoyé par e-mail)
 //   - formulaire "liste_attente" : liste d'attente du 12 Heures (enregistrée en base)
+//   - formulaire "demande_compte": un sociétaire demande un compte. Son compte de connexion
+//                                  est créé BLOQUÉ ; il ne pourra se connecter qu'après
+//                                  validation par l'administrateur (Admin > Comptes).
 //
 // Protection contre le spam :
 //   1) champ piège "site_web" : invisible pour les humains, les robots le remplissent ;
@@ -47,7 +50,9 @@ Deno.serve(async (req) => {
   if (champ(corps.site_web, 200) !== '') return reponse({ ok: true })
 
   const formulaire = corps.formulaire
-  if (formulaire !== 'contact' && formulaire !== 'liste_attente') return erreur('Formulaire inconnu.')
+  if (formulaire !== 'contact' && formulaire !== 'liste_attente' && formulaire !== 'demande_compte') {
+    return erreur('Formulaire inconnu.')
+  }
   const d = (corps.donnees ?? {}) as Record<string, unknown>
 
   const base = createClient(Deno.env.get('SUPABASE_URL')!, cleServeur(), {
@@ -72,7 +77,38 @@ Deno.serve(async (req) => {
   const prenom = champ(d.prenom, 100)
   if (!nom || !prenom) return erreur('Indiquez votre nom et votre prénom.')
 
-  if (formulaire === 'liste_attente') {
+  if (formulaire === 'demande_compte') {
+    const email = champ(d.email, 200).toLowerCase()
+    const telephone = champ(d.telephone, 30)
+    const motDePasse = typeof d.mot_de_passe === 'string' ? d.mot_de_passe : ''
+    if (!estEmail(email)) return erreur("L'adresse e-mail n'est pas valide.")
+    if (motDePasse.length < 8) return erreur('Le mot de passe doit faire au moins 8 caractères.')
+    if (motDePasse.length > 72) return erreur('Le mot de passe est trop long (72 caractères au maximum).')
+
+    // Adresse déjà connue (membre existant ou demande en cours) ?
+    const { count: dejaMembre } = await base.from('profiles').select('id', { count: 'exact', head: true }).ilike('email', email)
+    const { count: dejaDemande } = await base.from('demandes_compte').select('id', { count: 'exact', head: true }).ilike('email', email)
+    if ((dejaMembre ?? 0) > 0 || (dejaDemande ?? 0) > 0) {
+      return erreur('Cette adresse e-mail a déjà un compte ou une demande en cours.')
+    }
+
+    // Compte de connexion créé bloqué (environ 100 ans) : débloqué par l'admin à la validation.
+    const { data: cree, error: e1 } = await base.auth.admin.createUser({
+      email, password: motDePasse, email_confirm: true, ban_duration: '876000h',
+    })
+    if (e1 || !cree?.user) {
+      return erreur(/already|exists|registered/i.test(e1?.message ?? '')
+        ? 'Cette adresse e-mail a déjà un compte ou une demande en cours.'
+        : 'La demande a échoué. Réessayez plus tard.', e1 ? 400 : 500)
+    }
+    const { error: e2 } = await base.from('demandes_compte').insert({
+      auth_user_id: cree.user.id, nom, prenom, email, telephone: telephone || null,
+    })
+    if (e2) {
+      await base.auth.admin.deleteUser(cree.user.id) // rien ne reste à moitié fait
+      return erreur('La demande a échoué. Réessayez plus tard.', 500)
+    }
+  } else if (formulaire === 'liste_attente') {
     const email = champ(d.email, 200)
     const telephone = champ(d.telephone, 30)
     if (!email && !telephone) return erreur('Indiquez au moins un e-mail ou un téléphone pour qu\'on puisse vous prévenir.')

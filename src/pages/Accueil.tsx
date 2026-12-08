@@ -9,7 +9,7 @@ import { entreesBarre, sectionsMenu } from '../components/menu'
 import { Chargement, Message } from '../components/ui'
 import { dateLongue, heure } from '../lib/dates'
 import {
-  estPasse, etatInscriptions, libelleRubrique, trierParDate, useEvenements, useTypesEvenements, type Evenement,
+  COULEURS_RUBRIQUE, estPasse, etatInscriptions, libelleRubrique, trierParDate, useEvenements, useTypesEvenements, type Evenement,
 } from '../lib/evenements'
 import { useMesInscriptions } from '../lib/useMesInscriptions'
 
@@ -121,9 +121,9 @@ function ProchainEvenement({ e, etat }: { e: Evenement; etat: string | null }) {
       to={`/evenement/${e.id}`}
       className="flex gap-3.5 items-center rounded-2xl bg-white text-gray-900 p-3 shadow-xl shadow-mauve-nuit/20 active:scale-[.99] transition"
     >
-      <PastilleDate jour={e.date_debut} grande />
+      <PastilleDate jour={e.date_debut} grande rubrique={e.rubrique} />
       <div className="flex-1 min-w-0">
-        <p className="text-[11px] font-bold uppercase tracking-wide text-mauve">{libelleRubrique(e.rubrique, true)}</p>
+        <p className="text-[11px] font-bold uppercase tracking-wide" style={{ color: COULEURS_RUBRIQUE[e.rubrique].fort }}>{libelleRubrique(e.rubrique, true)}</p>
         <p className="font-extrabold text-lg leading-snug">{e.titre}</p>
         <p className="text-sm text-gray-600 first-letter:uppercase">
           {dateLongue(e.date_debut)}{e.heure && ` · ${heure(e.heure)}`}

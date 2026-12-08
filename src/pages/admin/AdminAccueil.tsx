@@ -9,13 +9,16 @@ import { supabase } from '../../lib/supabase'
 
 export function AdminAccueil() {
   const [nonLus, setNonLus] = useState(0)
+  const [demandes, setDemandes] = useState(0)
   useEffect(() => {
     supabase.from('contact_messages').select('id', { count: 'exact', head: true }).eq('lu', false)
       .then(({ count }) => setNonLus(count ?? 0))
+    supabase.from('demandes_compte').select('id', { count: 'exact', head: true })
+      .then(({ count }) => setDemandes(count ?? 0))
   }, [])
 
   const tuiles: { vers: string; titre: string; detail: string; icone: ReactNode; pastille?: number }[] = [
-    { vers: '/admin/comptes', titre: 'Comptes des membres', detail: 'Créer, modifier, importer', icone: <IconePersonne /> },
+    { vers: '/admin/comptes', titre: 'Comptes des membres', detail: demandes ? `${demandes} demande${demandes > 1 ? 's' : ''} à valider` : 'Créer, modifier, importer', icone: <IconePersonne />, pastille: demandes },
     { vers: '/admin/evenements', titre: 'Événements', detail: 'Calendrier du club', icone: <IconeCalendrier /> },
     { vers: '/admin/inscriptions', titre: 'Inscriptions', detail: 'Listes et exports', icone: <IconeListe /> },
     { vers: '/admin/messages', titre: 'Messages reçus', detail: 'Formulaire de contact', icone: <IconeMessage />, pastille: nonLus },
@@ -42,7 +45,7 @@ export function AdminAccueil() {
               <span className="text-xs text-gray-600 -mt-1">{t.detail}</span>
               {!!t.pastille && (
                 <span className="absolute top-3 right-3 min-w-6 h-6 px-1.5 rounded-full bg-erreur text-white text-xs font-bold grid place-items-center"
-                  aria-label={`${t.pastille} non lu${t.pastille > 1 ? 's' : ''}`}>
+                  aria-label={`${t.pastille} en attente`}>
                   {t.pastille}
                 </span>
               )}

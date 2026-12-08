@@ -39,13 +39,13 @@ select is(
 select is(
   (select public.inscriptions_possibles(e) from public.events e where id = '20000000-0000-0000-0000-000000000004'), false,
   'Événement passé : inscriptions fermées');
-select is((select count(*)::int from public.event_types), 13, 'La table de configuration contient les 13 types');
+select is((select count(*)::int from public.event_types), 17, 'La table de configuration contient les 17 types');
 
 -- ---------- INVITÉ ----------
 set local role anon;
 set local request.jwt.claims = '{"role":"anon"}';
 select is((select count(*)::int from public.events where id::text like '20000000%'), 4, 'Invité : lit les événements');
-select is((select count(*)::int from public.event_types), 13, 'Invité : lit les types d''événements');
+select is((select count(*)::int from public.event_types), 17, 'Invité : lit les types d''événements');
 select throws_ok($$ insert into public.events (type_code, rubrique, titre, date_debut) values ('officiel', 'concours_officiels', 'Pirate', current_date) $$,
   '42501', null, 'Invité : ne peut pas créer d''événement');
 

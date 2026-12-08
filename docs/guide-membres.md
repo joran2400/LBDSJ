@@ -10,6 +10,8 @@ Le logo du club apparaît sur l'écran d'accueil : il suffit de toucher l'icône
 ## Me connecter
 - Avec un compte : mon **e-mail** et le **mot de passe provisoire** donnés par l'administrateur.
   À la première connexion, je choisis **mon propre mot de passe** (au moins 8 caractères).
+- **Sociétaire sans compte** : lien **Demander un compte** sous « Entrer en invité ». Je choisis
+  mon e-mail et mon mot de passe ; je pourrai me connecter dès que l'administrateur aura validé.
 - Sans compte : bouton **Entrer en invité** (calendriers, 12 Heures et contact seulement).
 - Mot de passe oublié ? Je le demande à l'administrateur par la page **Contact**.
 

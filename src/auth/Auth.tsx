@@ -30,7 +30,7 @@ const Contexte = createContext<EtatAuth | null>(null)
 // Traduit les erreurs de connexion en français simple.
 function traduireErreur(message: string): string {
   if (/invalid login credentials/i.test(message)) return 'E-mail ou mot de passe incorrect.'
-  if (/banned/i.test(message)) return 'Ce compte est désactivé. Contactez l\'administrateur.'
+  if (/banned/i.test(message)) return 'Ce compte n\'est pas encore validé par l\'administrateur, ou il a été désactivé.'
   if (/fetch|network/i.test(message)) return 'Pas de connexion internet. Réessayez plus tard.'
   return 'Connexion impossible. Réessayez.'
 }

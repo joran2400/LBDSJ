@@ -1,4 +1,4 @@
-// Outils communs aux formulaires ouverts à tous (contact, liste d'attente).
+// Outils communs aux formulaires ouverts à tous (contact, liste d'attente, demande de compte).
 import { appelerFonction } from '../lib/supabase'
 
 // Champ piège anti-robots : invisible et ignoré par les lecteurs d'écran.
@@ -15,7 +15,7 @@ export function ChampPiege({ valeur, onChange }: { valeur: string; onChange: (v:
 }
 
 export async function envoyerFormulairePublic(
-  formulaire: 'contact' | 'liste_attente', donnees: Record<string, string>, piege: string,
+  formulaire: 'contact' | 'liste_attente' | 'demande_compte', donnees: Record<string, string>, piege: string,
 ): Promise<void> {
   await appelerFonction('formulaire-public', { formulaire, donnees, site_web: piege })
 }

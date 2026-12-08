@@ -14,6 +14,8 @@
 //   activer       : activer / désactiver un compte
 //   supprimer     : supprimer un membre (RGPD)
 //   importer      : créer plusieurs membres d'un coup (import CSV)
+//   valider_demande : accepter une demande de compte sociétaire (fiche créée, compte débloqué)
+//   refuser_demande : refuser une demande (le compte de connexion bloqué est effacé)
 // =====================================================================
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { CORS, cleServeur, erreur, reponse } from '../_commun/outils.ts'
@@ -224,6 +226,37 @@ async function importer(admin: SupabaseClient, membres: Membre[]) {
   return { resultats }
 }
 
+async function validerDemande(admin: SupabaseClient, id: string) {
+  const { data: dem } = await admin.from('demandes_compte').select('*').eq('id', id).maybeSingle()
+  if (!dem) throw new Error('Demande introuvable (déjà traitée ?).')
+  // 1) Fiche sociétaire reliée au compte de connexion déjà créé.
+  //    Le mot de passe a été choisi par la personne : pas de changement obligatoire.
+  const { data: fiche, error } = await admin.from('profiles').insert({
+    auth_user_id: dem.auth_user_id, email: dem.email, nom: dem.nom, prenom: dem.prenom,
+    telephone: dem.telephone, role: 'societaire', peut_se_connecter: true, doit_changer_mdp: false,
+  }).select().single()
+  if (error) throw new Error(traduire(error.message))
+  // 2) Déblocage de la connexion.
+  const { error: e2 } = await admin.auth.admin.updateUserById(dem.auth_user_id, { ban_duration: 'none' })
+  if (e2) {
+    await admin.from('profiles').delete().eq('id', fiche.id)
+    throw new Error(traduire(e2.message))
+  }
+  // 3) La demande est traitée.
+  await admin.from('demandes_compte').delete().eq('id', id)
+  return fiche
+}
+
+async function refuserDemande(admin: SupabaseClient, id: string) {
+  const { data: dem } = await admin.from('demandes_compte').select('auth_user_id').eq('id', id).maybeSingle()
+  if (!dem) throw new Error('Demande introuvable (déjà traitée ?).')
+  // Supprimer le compte de connexion efface aussi la demande (lien « on delete cascade »).
+  const { error } = await admin.auth.admin.deleteUser(dem.auth_user_id)
+  if (error) throw new Error(traduire(error.message))
+  await admin.from('demandes_compte').delete().eq('id', id)
+  return { ok: true }
+}
+
 // ---------------------------------------------------------------------
 // Point d'entrée
 // ---------------------------------------------------------------------
@@ -265,6 +298,10 @@ Deno.serve(async (req) => {
         return reponse(await supprimer(admin, corps.id, appelant.id))
       case 'importer':
         return reponse(await importer(admin, corps.membres))
+      case 'valider_demande':
+        return reponse(await validerDemande(admin, corps.id))
+      case 'refuser_demande':
+        return reponse(await refuserDemande(admin, corps.id))
       default:
         return erreur('Action inconnue.')
     }

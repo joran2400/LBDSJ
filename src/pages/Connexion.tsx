@@ -1,6 +1,6 @@
 // Écran de connexion : e-mail + mot de passe, ou « Entrer en invité ».
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { Bouton, Champ, Message } from '../components/ui'
 
@@ -63,9 +63,11 @@ export function Connexion() {
           </p>
         </form>
 
-        <div className="rounded-3xl bg-white/60 p-5 ring-1 ring-mauve/10 flex flex-col gap-2 text-center">
-          <p className="text-sm text-gray-700">Pas de compte ? Consultez les calendriers et le 12 Heures.</p>
+        <div className="flex flex-col gap-2">
           <Bouton variante="secondaire" pleineLargeur onClick={invite}>Entrer en invité</Bouton>
+          <Link to="/demande-compte" className="self-center min-h-11 flex items-center text-sm font-bold text-mauve underline">
+            Sociétaire sans compte ? Demander un compte
+          </Link>
         </div>
       </div>
     </div>

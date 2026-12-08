@@ -4,6 +4,10 @@ Tout se fait depuis le bouton **Admin** (dans la barre du bas sur téléphone, e
 L'ordinateur est plus confortable pour les listes et les exports.
 
 ## Comptes des membres
+- **Demandes de compte** (en haut de la page, avec un compteur) : un **sociétaire** peut demander
+  un compte lui-même depuis l'écran de connexion (il choisit son e-mail et son mot de passe).
+  Il ne peut **pas** se connecter tant que vous n'avez pas touché **Valider**. **Refuser** efface
+  tout. Les **licenciés**, eux, sont toujours créés par vous (ci-dessous).
 - **+ Nouveau membre** : prénom, nom, statut (**Sociétaire** ou **Licencié** — n° de licence
   et catégorie obligatoires pour un licencié), téléphone.
   - **Peut se connecter** coché : e-mail + **mot de passe provisoire** (proposé automatiquement).
@@ -44,8 +48,10 @@ L'ordinateur est plus confortable pour les listes et les exports.
 ## Messages reçus
 Les messages du formulaire **Contact** arrivent par e-mail sur monneronnicolas@orange.fr
 (**vérifier le courrier indésirable** au début) et restent toujours visibles dans
-**Messages reçus** (marquer comme lu, supprimer). « Répondre » dans la messagerie répond
-directement à la personne.
+**Messages reçus** (marquer comme lu, supprimer).
+**Répondre** : écrivez la réponse dans l'application, puis **Envoyer par e-mail** (ou **par SMS**
+si la personne a laissé un numéro) ouvre votre messagerie avec tout déjà rempli : il reste à
+appuyer sur « Envoyer ». La réponse est gardée dans l'application (« Répondu le … »).
 
 ## Bénévoles et boulodrome
 **Coin des bénévoles** et **Annonces du boulodrome** : l'administrateur voit tout et peut

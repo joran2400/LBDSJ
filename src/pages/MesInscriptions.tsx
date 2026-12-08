@@ -71,7 +71,7 @@ export function CarteInscription({ inscription: i, evenement: e, apresAnnulation
   return (
     <Carte className="flex flex-col gap-3">
       <Link to={`/evenement/${e.id}`} className="flex items-center gap-3">
-        <PastilleDate jour={e.date_debut} passe={estPasse(e)} />
+        <PastilleDate jour={e.date_debut} passe={estPasse(e)} rubrique={e.rubrique} />
         <div className="min-w-0">
           <p className="font-bold leading-snug">{e.titre}</p>
           <p className="text-sm text-gray-600 first-letter:uppercase">{dateLongue(e.date_debut)}{e.heure && ` · ${heure(e.heure)}`}</p>

@@ -45,6 +45,22 @@ export const RUBRIQUES: { code: Rubrique; libelle: string; court: string }[] = [
   { code: 'concours_societaires', libelle: 'Concours sociétaires', court: 'Sociétaires' },
 ]
 
+// Nuances de violet par rubrique (calendrier, pastilles de date, légende).
+// Toutes gardent un texte blanc bien lisible (contraste ≥ 4,5:1).
+export const COULEURS_RUBRIQUE: Record<Rubrique, { fort: string; fonce: string; clair: string; nom: string }> = {
+  secteurs:             { fort: '#7B2D8E', fonce: '#5E2170', clair: '#F1E6F5', nom: 'mauve' },
+  federaux:             { fort: '#A0307F', fonce: '#7A1F62', clair: '#F8E5F1', nom: 'prune rosé' },
+  championnats_france:  { fort: '#43308F', fonce: '#2A1B66', clair: '#E9E6F7', nom: 'indigo' },
+  concours_officiels:   { fort: '#7357B8', fonce: '#57409A', clair: '#EEE9F9', nom: 'lavande' },
+  concours_societaires: { fort: '#4E1D54', fonce: '#2F1033', clair: '#EFE4F0', nom: 'aubergine' },
+}
+
+// Dégradé de fond d'une rubrique (pastilles, en-têtes).
+export function degradeRubrique(r: Rubrique): string {
+  const c = COULEURS_RUBRIQUE[r]
+  return `linear-gradient(160deg, ${c.fort}, ${c.fonce})`
+}
+
 export function libelleRubrique(code: Rubrique, court = false): string {
   const r = RUBRIQUES.find((x) => x.code === code)
   return (court ? r?.court : r?.libelle) ?? code

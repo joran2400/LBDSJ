@@ -5,6 +5,7 @@ import { useAuth } from './auth/Auth'
 import { Chargement } from './components/ui'
 import { MiseEnPage } from './components/MiseEnPage'
 import { Connexion } from './pages/Connexion'
+import { DemandeCompte } from './pages/DemandeCompte'
 import { ChangerMotDePasse } from './pages/ChangerMotDePasse'
 import { Accueil } from './pages/Accueil'
 import { Plus } from './pages/Plus'
@@ -47,6 +48,7 @@ export default function App() {
   if (!session && !invite) {
     return (
       <Routes>
+        <Route path="/demande-compte" element={<DemandeCompte />} />
         <Route path="*" element={<Connexion />} />
       </Routes>
     )
@@ -73,6 +75,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/connexion" element={<Connexion />} />
+      <Route path="/demande-compte" element={<DemandeCompte />} />
       <Route element={<MiseEnPage />}>
         <Route path="/" element={<Accueil />} />
         <Route path="/calendrier" element={<Calendrier />} />

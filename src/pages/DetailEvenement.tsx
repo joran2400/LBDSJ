@@ -9,7 +9,7 @@ import { IconeCalendrier, IconeLieu } from '../components/Icones'
 import { Bouton, BoutonLien, Carte, Chargement, Message, Titre } from '../components/ui'
 import { dateLongue, heure } from '../lib/dates'
 import {
-  estPasse, etatInscriptions, libelleRubrique, oublierEvenements, publicDuType, useEvenements, useTypesEvenements,
+  degradeRubrique, estPasse, etatInscriptions, libelleRubrique, oublierEvenements, publicDuType, useEvenements, useTypesEvenements,
 } from '../lib/evenements'
 import { supabase } from '../lib/supabase'
 
@@ -54,9 +54,9 @@ export function DetailEvenement() {
       </Link>
 
       {/* En-tête mauve de l'événement */}
-      <section className="rounded-3xl bg-gradient-to-br from-mauve-nuit via-mauve-fonce to-mauve text-white p-4 shadow-lg shadow-mauve/25">
+      <section className="rounded-3xl text-white p-4 shadow-lg shadow-mauve/25" style={{ background: degradeRubrique(e.rubrique) }}>
         <div className="flex gap-3.5 items-center">
-          <div className="shrink-0 rounded-xl bg-white/95 p-0.5"><PastilleDate jour={e.date_debut} passe={passe} grande /></div>
+          <div className="shrink-0 rounded-xl bg-white/95 p-0.5"><PastilleDate jour={e.date_debut} passe={passe} grande rubrique={e.rubrique} /></div>
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-wider text-white/75">{type?.libelle ?? libelleRubrique(e.rubrique)}</p>
             <Titre clair>{e.titre}</Titre>

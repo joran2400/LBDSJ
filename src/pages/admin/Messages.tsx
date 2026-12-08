@@ -1,15 +1,28 @@
 // Messages de contact reçus (administrateur). Tous les messages sont gardés ici,
 // même si l'envoi de l'e-mail a échoué.
+//
+// Répondre : l'admin écrit sa réponse ici, puis le bouton ouvre SA messagerie
+// (e-mail) ou SES SMS, déjà remplis. L'envoi part donc de sa propre adresse ou de son
+// propre téléphone : gratuit, et la personne peut lui répondre directement.
+// La réponse est gardée dans l'application pour s'en souvenir.
 import { useCallback, useEffect, useState } from 'react'
-import { Bouton, Carte, Chargement, Etiquette, Message, Titre } from '../../components/ui'
+import { Bouton, Carte, Chargement, Etiquette, Message, Titre, ZoneTexte } from '../../components/ui'
 import { dateCourte } from '../../lib/dates'
 import { supabase } from '../../lib/supabase'
 
-type Msg = { id: string; nom: string; prenom: string; contact: string; message: string; email_envoye: boolean; lu: boolean; created_at: string }
+type Msg = {
+  id: string; nom: string; prenom: string; contact: string; message: string; email_envoye: boolean; lu: boolean
+  created_at: string; repondu_le: string | null; reponse: string | null
+}
+
+const estEmail = (t: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t.trim())
+// Garde les chiffres et le « + » d'un numéro de téléphone.
+const numero = (t: string) => t.replace(/[^\d+]/g, '')
 
 export function Messages() {
   const [messages, setMessages] = useState<Msg[] | null>(null)
   const [aSupprimer, setASupprimer] = useState<string | null>(null)
+  const [enReponse, setEnReponse] = useState<string | null>(null)
 
   const charger = useCallback(() => {
     supabase.from('contact_messages').select('*').order('created_at', { ascending: false })
@@ -33,30 +46,94 @@ export function Messages() {
   return (
     <div className="flex flex-col gap-4 max-w-2xl">
       <Titre>Messages reçus</Titre>
-      <p className="text-base">{nonLus} message(s) non lu(s) sur {messages.length}.</p>
+      <p className="text-sm text-gray-600">{nonLus} message(s) non lu(s) sur {messages.length}.</p>
       {messages.length === 0 && <Message type="info">Aucun message pour le moment.</Message>}
       {messages.map((m) => (
-        <Carte key={m.id} className={`flex flex-col gap-2 ${m.lu ? '' : 'border-mauve'}`}>
-          <div className="flex flex-wrap gap-2">
+        <Carte key={m.id} className={`flex flex-col gap-2 ${m.lu ? '' : '!ring-2 !ring-mauve/50'}`}>
+          <div className="flex flex-wrap gap-1.5 empty:hidden">
             {!m.lu && <Etiquette>Nouveau</Etiquette>}
+            {m.repondu_le && <Etiquette>Répondu le {dateCourte(m.repondu_le.slice(0, 10))}</Etiquette>}
             {!m.email_envoye && <Etiquette couleur="gris">E-mail non envoyé</Etiquette>}
           </div>
-          <p className="font-bold text-base">{m.prenom} {m.nom}</p>
-          <p className="text-gray-700">Le {dateCourte(m.created_at.slice(0, 10))} · Répondre à : <span className="break-all font-semibold">{m.contact}</span></p>
-          <p className="whitespace-pre-line">{m.message}</p>
-          <div className="flex flex-wrap gap-2">
-            <Bouton variante="secondaire" onClick={() => marquer(m)}>{m.lu ? 'Marquer comme non lu' : 'Marquer comme lu'}</Bouton>
-            {aSupprimer === m.id ? (
-              <>
-                <Bouton variante="danger" onClick={() => supprimer(m.id)}>Confirmer</Bouton>
-                <Bouton variante="secondaire" onClick={() => setASupprimer(null)}>Annuler</Bouton>
-              </>
-            ) : (
-              <Bouton variante="danger" onClick={() => setASupprimer(m.id)}>Supprimer</Bouton>
+          <p className="font-bold">{m.prenom} {m.nom}</p>
+          <p className="text-sm text-gray-600">Le {dateCourte(m.created_at.slice(0, 10))} · Contact : <span className="break-all font-semibold">{m.contact}</span></p>
+          <p className="whitespace-pre-line rounded-xl bg-mauve-pale p-3">{m.message}</p>
+
+          {m.reponse && enReponse !== m.id && (
+            <div className="rounded-xl border-l-4 border-mauve bg-white p-3 ring-1 ring-mauve/10">
+              <p className="text-xs font-bold uppercase tracking-wider text-mauve mb-1">Votre réponse</p>
+              <p className="whitespace-pre-line text-sm">{m.reponse}</p>
+            </div>
+          )}
+
+          {enReponse === m.id
+            ? <Reponse m={m} fermer={() => setEnReponse(null)} apres={() => { setEnReponse(null); charger() }} />
+            : (
+              <div className="flex flex-wrap gap-2">
+                <Bouton onClick={() => setEnReponse(m.id)}>{m.repondu_le ? 'Répondre à nouveau' : 'Répondre'}</Bouton>
+                <Bouton variante="secondaire" onClick={() => marquer(m)}>{m.lu ? 'Marquer non lu' : 'Marquer lu'}</Bouton>
+                {aSupprimer === m.id ? (
+                  <>
+                    <Bouton variante="danger" onClick={() => supprimer(m.id)}>Confirmer</Bouton>
+                    <Bouton variante="secondaire" onClick={() => setASupprimer(null)}>Annuler</Bouton>
+                  </>
+                ) : (
+                  <Bouton variante="danger" onClick={() => setASupprimer(m.id)}>Supprimer</Bouton>
+                )}
+              </div>
             )}
-          </div>
         </Carte>
       ))}
+    </div>
+  )
+}
+
+// Zone de réponse : texte + bouton qui ouvre la messagerie (e-mail) ou les SMS du téléphone.
+function Reponse({ m, fermer, apres }: { m: Msg; fermer: () => void; apres: () => void }) {
+  const [texte, setTexte] = useState(`Bonjour ${m.prenom},\n\n\n\nSportivement,\nLa Boule du St Joseph`)
+  const parEmail = estEmail(m.contact)
+  const tel = numero(m.contact)
+  const parTelephone = !parEmail && tel.length >= 8
+
+  // On garde la réponse dans l'application, puis on ouvre l'application d'envoi.
+  const envoyer = async (lien: string) => {
+    await supabase.from('contact_messages')
+      .update({ reponse: texte.trim(), repondu_le: new Date().toISOString(), lu: true }).eq('id', m.id)
+    window.location.href = lien
+    apres()
+  }
+
+  const sujet = 'Réponse de La Boule du St Joseph'
+  const citation = `\n\n--- Votre message du ${dateCourte(m.created_at.slice(0, 10))} ---\n${m.message}`
+
+  return (
+    <div className="flex flex-col gap-2 rounded-xl bg-mauve-pale p-3">
+      <ZoneTexte libelle={`Réponse à ${m.prenom} ${m.nom}`} rows={7} value={texte} onChange={(e) => setTexte(e.target.value)} />
+      {!parEmail && !parTelephone && (
+        <Message type="info">Le contact laissé ({m.contact}) n'est ni un e-mail ni un numéro : répondez par un autre moyen.</Message>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {parEmail && (
+          <Bouton disabled={!texte.trim()} onClick={() => envoyer(
+            `mailto:${m.contact.trim()}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(texte.trim() + citation)}`)}>
+            Envoyer par e-mail
+          </Bouton>
+        )}
+        {parTelephone && (
+          <>
+            <Bouton disabled={!texte.trim()} onClick={() => envoyer(`sms:${tel}?body=${encodeURIComponent(texte.trim())}`)}>
+              Envoyer par SMS
+            </Bouton>
+            <a href={`tel:${tel}`} className="inline-flex items-center justify-center min-h-11 px-4 rounded-xl font-semibold bg-white text-mauve ring-1 ring-inset ring-mauve/40">
+              Appeler
+            </a>
+          </>
+        )}
+        <Bouton variante="secondaire" onClick={fermer}>Annuler</Bouton>
+      </div>
+      <p className="text-xs text-gray-600">
+        Le bouton ouvre votre messagerie {parTelephone ? 'SMS' : 'e-mail'} avec la réponse déjà écrite : il ne reste qu'à appuyer sur « Envoyer ».
+      </p>
     </div>
   )
 }
