@@ -1,9 +1,33 @@
-// Contact : un formulaire, envoyé par e-mail à l'administrateur et enregistré.
-// Aucun numéro de téléphone ni adresse n'est affiché.
-import { useState, type FormEvent } from 'react'
+// Contact : un formulaire, enregistré (et envoyé par e-mail à l'administrateur).
+// L'administrateur peut répondre DANS l'application : la réponse apparaît ici, dans
+// « Mes messages », et la personne reçoit une notification si elle l'a demandé.
+// Un visiteur est reconnu grâce à un jeton secret gardé sur ce téléphone.
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/Auth'
 import { ChampPiege, envoyerFormulairePublic } from '../components/FormulairePublic'
-import { Bouton, Champ, Message, Titre, ZoneTexte } from '../components/ui'
+import { Bouton, CaseACocher, Champ, Message, Titre, ZoneTexte } from '../components/ui'
+import { dateCourte } from '../lib/dates'
+import { useActualisation } from '../lib/direct'
+import { creerAbonnement, notificationsPossibles } from '../lib/notifications'
+import { appelerFonction } from '../lib/supabase'
+
+type Reponse = { id: string; texte: string; created_at: string }
+type MonMessage = { id: string; created_at: string; message: string; reponses_messages: Reponse[] }
+
+const CLE_JETON = 'lbdsj-jeton-contact'
+
+// Jeton secret de ce téléphone (créé au premier message).
+function jetonDuTelephone(creer: boolean): string | null {
+  let j = localStorage.getItem(CLE_JETON)
+  if (!j && creer) {
+    j = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '')
+    localStorage.setItem(CLE_JETON, j)
+  }
+  return j
+}
+
+const heureFr = (iso: string) =>
+  new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(iso)).replace(':', 'h')
 
 export function Contact() {
   const { profil } = useAuth()
@@ -11,10 +35,22 @@ export function Contact() {
   const depart = { nom: profil?.nom ?? '', prenom: profil?.prenom ?? '', contact: profil?.email ?? profil?.telephone ?? '', message: '' }
   const [d, setD] = useState(depart)
   const [piege, setPiege] = useState('')
+  const [prevenir, setPrevenir] = useState(notificationsPossibles())
   const [erreur, setErreur] = useState<string | null>(null)
   const [succes, setSucces] = useState(false)
   const [envoi, setEnvoi] = useState(false)
+  const [mesMessages, setMesMessages] = useState<MonMessage[]>([])
   const maj = (champs: Partial<typeof depart>) => setD({ ...d, ...champs })
+
+  const actualisation = useActualisation('tout')
+  const charger = useCallback(() => {
+    const jeton = jetonDuTelephone(false)
+    if (!jeton && !profil) { setMesMessages([]); return }
+    appelerFonction<{ messages: MonMessage[] }>('formulaire-public', { action: 'mes_messages', jeton })
+      .then((r) => setMesMessages(r.messages ?? []))
+      .catch(() => undefined)
+  }, [profil])
+  useEffect(charger, [charger, actualisation])
 
   const envoyer = async (e: FormEvent) => {
     e.preventDefault()
@@ -24,8 +60,13 @@ export function Contact() {
     if (d.message.trim().length < 2) { setErreur('Écrivez votre message.'); return }
     setEnvoi(true)
     try {
-      await envoyerFormulairePublic('contact', d, piege)
+      let abonnement: PushSubscriptionJSON | undefined
+      if (prevenir) {
+        try { abonnement = (await creerAbonnement()).toJSON() } catch { /* refusé : le message part quand même */ }
+      }
+      await envoyerFormulairePublic('contact', d, piege, abonnement, jetonDuTelephone(true)!)
       setSucces(true)
+      charger()
     } catch (err) {
       setErreur((err as Error).message)
     }
@@ -37,7 +78,9 @@ export function Contact() {
       <Titre>Contact</Titre>
       {succes ? (
         <>
-          <Message type="succes">Merci, votre message a bien été envoyé. Nous vous répondrons dès que possible.</Message>
+          <Message type="succes">
+            Merci, votre message a bien été envoyé. La réponse du club apparaîtra ci-dessous, dans « Mes messages ».
+          </Message>
           <Bouton variante="secondaire" className="self-start" onClick={() => { setSucces(false); setD({ ...d, message: '' }) }}>
             Écrire un autre message
           </Bouton>
@@ -52,9 +95,34 @@ export function Contact() {
             onChange={(e) => maj({ contact: e.target.value })} />
           <ZoneTexte libelle="Votre message" required rows={6} maxLength={3000} value={d.message}
             onChange={(e) => maj({ message: e.target.value })} />
+          {notificationsPossibles() && (
+            <CaseACocher libelle="Me prévenir sur ce téléphone quand le club me répond" coche={prevenir} onChange={setPrevenir} />
+          )}
           {erreur && <Message type="erreur">{erreur}</Message>}
           <Bouton type="submit" pleineLargeur disabled={envoi}>{envoi ? 'Envoi…' : 'Envoyer'}</Bouton>
         </form>
+      )}
+
+      {mesMessages.length > 0 && (
+        <section aria-label="Mes messages" className="flex flex-col gap-3 mt-2">
+          <h2 className="text-lg font-extrabold text-mauve-nuit">Mes messages</h2>
+          {mesMessages.map((m) => {
+            const reponses = [...m.reponses_messages].sort((a, b) => a.created_at.localeCompare(b.created_at))
+            return (
+              <article key={m.id} className="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-mauve/10">
+                <p className="text-xs font-bold text-gray-500">Envoyé le {dateCourte(m.created_at.slice(0, 10))} à {heureFr(m.created_at)}</p>
+                <p className="whitespace-pre-line self-end max-w-[90%] rounded-2xl rounded-br-md bg-mauve-pale px-3 py-2">{m.message}</p>
+                {reponses.length === 0 && <p className="text-sm text-gray-600">En attente de réponse…</p>}
+                {reponses.map((r) => (
+                  <div key={r.id} className="self-start max-w-[90%] flex flex-col gap-0.5">
+                    <p className="text-xs font-bold text-mauve">La Boule du St Joseph · {dateCourte(r.created_at.slice(0, 10))} à {heureFr(r.created_at)}</p>
+                    <p className="whitespace-pre-line rounded-2xl rounded-bl-md bg-mauve text-white px-3 py-2">{r.texte}</p>
+                  </div>
+                ))}
+              </article>
+            )
+          })}
+        </section>
       )}
     </div>
   )

@@ -3,7 +3,7 @@
 //  - BandeauNotifications : invitation discrète sur l'accueil, qu'on peut masquer
 import { useState } from 'react'
 import { useAuth } from '../auth/Auth'
-import { activerNotifications, desactiverNotifications, useEtatNotifications } from '../lib/notifications'
+import { activerNotifications, desactiverNotifications, testerNotifications, useEtatNotifications } from '../lib/notifications'
 import { Bouton, Carte, CaseACocher, Message } from './ui'
 
 function texteQuoi(admin: boolean): string {
@@ -17,6 +17,18 @@ export function BlocNotifications() {
   const { etat, actualiser } = useEtatNotifications()
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
+  const [test, setTest] = useState(false)
+
+  const tester = async () => {
+    setOccupe(true); setErreur(null); setTest(false)
+    try {
+      await testerNotifications()
+      setTest(true)
+    } catch (e) {
+      setErreur((e as Error).message)
+    }
+    setOccupe(false)
+  }
 
   const agir = async (activer: boolean) => {
     setOccupe(true); setErreur(null)
@@ -42,8 +54,28 @@ export function BlocNotifications() {
       {etat === 'actives' && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-bold text-succes">✓ Activées</span>
+          <Bouton variante="secondaire" disabled={occupe} onClick={tester}>Tester</Bouton>
           <Bouton variante="secondaire" disabled={occupe} onClick={() => agir(false)}>Couper</Bouton>
         </div>
+      )}
+      {test && (
+        <Message type="succes">
+          C'est parti ! Fermez l'application maintenant (ou éteignez l'écran) : une notification de test arrive dans
+          10 secondes. Si elle n'arrive qu'en rouvrant l'application, voyez les conseils ci-dessous.
+        </Message>
+      )}
+      {etat === 'actives' && (
+        <details className="text-sm text-gray-700">
+          <summary className="font-semibold text-mauve cursor-pointer">Les notifications arrivent en retard ?</summary>
+          <ul className="list-disc pl-5 mt-1 flex flex-col gap-1">
+            <li><strong>Android</strong> : Paramètres → Applications → <strong>Chrome</strong> (et LBDSJ s'il apparaît) →
+              Batterie → choisir <strong>« Non restreinte »</strong> (ou « Pas d'optimisation »).</li>
+            <li><strong>Samsung</strong> : Paramètres → Batterie → Limites d'utilisation en arrière-plan → retirer Chrome des
+              applications « en veille » ou « en veille prolongée ».</li>
+            <li>Vérifier que les notifications de Chrome sont autorisées et que le mode « Ne pas déranger » est coupé.</li>
+            <li><strong>iPhone</strong> : l'application doit être ouverte depuis l'icône de l'écran d'accueil, pas depuis Safari.</li>
+          </ul>
+        </details>
       )}
       {etat === 'inactives' && <Bouton disabled={occupe} onClick={() => agir(true)} className="self-start">Activer les notifications</Bouton>}
       {etat === 'refusees' && (

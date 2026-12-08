@@ -4,7 +4,7 @@
 -- =====================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(28);
 
 delete from public.profiles;
 delete from public.journal;
@@ -85,12 +85,21 @@ select is((select journal_id from public.actualite), null, 'Inscriptions fermée
 
 -- Fermetures du boulodrome
 insert into public.fermetures_boulodrome (jour_debut, jour_fin, motif) values ('2027-07-01', '2027-07-03', 'Travaux');
-select ok(public.boulodrome_ferme('2027-07-02'), 'Fermeture : le 2 juillet est fermé');
-select ok(not public.boulodrome_ferme('2027-07-04'), 'Fermeture : le 4 juillet est ouvert');
+select ok(public.boulodrome_ferme('2027-07-02', '14:00', '16:00'), 'Fermeture : le 2 juillet est fermé');
+select ok(not public.boulodrome_ferme('2027-07-04', '14:00', '16:00'), 'Fermeture : le 4 juillet est ouvert');
+insert into public.fermetures_boulodrome (jour_debut, jour_fin, moment) values ('2027-07-10', '2027-07-10', 'matin');
+select ok(public.boulodrome_ferme('2027-07-10', '09:00', '11:00'), 'Fermé le matin : partie à 9h refusée');
+select ok(not public.boulodrome_ferme('2027-07-10', '14:00', '16:00'), 'Fermé le matin : l''après-midi reste ouvert');
 
 -- ---------- SOCIÉTAIRE face aux fermetures ----------
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b8","role":"authenticated"}';
-select is((select count(*)::int from public.fermetures_boulodrome), 1, 'Sociétaire : voit les fermetures');
+select is((select count(*)::int from public.fermetures_boulodrome where jour_debut >= '2027-01-01'), 2, 'Sociétaire : voit les fermetures');
+select lives_ok($$ insert into public.court_announcements (profile_id, jour, heure_debut, heure_fin)
+  values ('70000000-0000-0000-0000-0000000000b8', '2027-07-10', '14:00', '16:00') $$,
+  'Sociétaire : peut jouer l''après-midi quand seul le matin est fermé');
+select is((select count(*)::int from public.reponses_messages), 0, 'Sociétaire : ne lit pas les réponses de l''admin (passe par le serveur)');
+select throws_ok($$ insert into public.reponses_messages (message_id, texte)
+  values (gen_random_uuid(), 'x') $$, '42501', null, 'Sociétaire : ne peut pas écrire une réponse');
 select throws_ok($$ insert into public.court_announcements (profile_id, jour, heure_debut, heure_fin)
   values ('70000000-0000-0000-0000-0000000000b8', '2027-07-02', '14:00', '16:00') $$, '42501', null,
   'Sociétaire : ne peut pas annoncer une partie un jour de fermeture');

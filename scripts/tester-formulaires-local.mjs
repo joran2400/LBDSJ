@@ -61,6 +61,21 @@ verifier(r.statut === 400, 'Liste d\'attente sans e-mail ni téléphone : refus�
 const { data: traces } = await svc.from('rate_limits').select('ip_hash').limit(1)
 verifier(traces?.length === 1 && !traces[0].ip_hash.includes('10.0.0'), 'Les adresses IP ne sont jamais enregistrées en clair')
 
+// Réponse dans l'application : un visiteur retrouve la réponse grâce au jeton de son téléphone.
+const jeton = 'a'.repeat(32) + Date.now()
+await svc.from('rate_limits').delete().gte('id', 0)
+r = await envoyer({ formulaire: 'contact', jeton, donnees: { nom: unique, prenom: 'Paul', contact: '0600000000', message: 'Avec réponse' } }, '10.0.0.7')
+const { data: avecJeton } = await svc.from('contact_messages').select('id, jeton_hash').eq('nom', unique).eq('prenom', 'Paul').single()
+verifier(r.statut === 200 && avecJeton?.jeton_hash && !avecJeton.jeton_hash.includes(jeton), "Message avec jeton : seule l'empreinte du jeton est gardée")
+await svc.from('reponses_messages').insert({ message_id: avecJeton.id, texte: 'Voici la réponse du club.' })
+r = await envoyer({ action: 'mes_messages', jeton }, '10.0.0.8')
+verifier(r.statut === 200 && r.corps.messages?.length === 1 && r.corps.messages[0].reponses_messages?.[0]?.texte === 'Voici la réponse du club.',
+  'Le visiteur voit la réponse du club dans « Mes messages »')
+r = await envoyer({ action: 'mes_messages', jeton: 'b'.repeat(40) }, '10.0.0.8')
+verifier(r.statut === 200 && r.corps.messages?.length === 0, 'Un autre téléphone ne voit pas ces messages')
+r = await envoyer({ action: 'mes_messages' }, '10.0.0.8')
+verifier(r.statut === 200 && r.corps.messages?.length === 0, 'Sans jeton ni compte : aucun message')
+
 // Nettoyage
 await svc.from('contact_messages').delete().eq('nom', unique)
 await svc.from('twelve_hours_waitlist').delete().eq('nom', unique)

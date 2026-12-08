@@ -47,6 +47,10 @@ sont ouvertes. Après la date limite, je contacte l'administrateur.
 Tout le monde voit qui vient jouer. Je peux modifier ou supprimer mes annonces.
 Les jours où le boulodrome est fermé sont affichés en haut (🔒) : on ne peut pas y annoncer de partie.
 
+## Écrire au club
+**Contact** : j'écris mon message. La réponse du club apparaît sur la même page, dans **Mes messages**
+(sur le téléphone qui a envoyé le message). En cochant « Me prévenir », je reçois une notification.
+
 ## Être prévenu (notifications)
 
 Menu → **Mon compte** → **Activer les notifications** (ou le bandeau 🔔 sur l'accueil) : vous recevez une

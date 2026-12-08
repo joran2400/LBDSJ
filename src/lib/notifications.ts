@@ -70,6 +70,15 @@ export async function activerNotifications(): Promise<void> {
   await appelerFonction('notifications', { action: 'abonner', abonnement: abo.toJSON() })
 }
 
+// Notification d'essai : le serveur l'envoie 10 secondes plus tard, le temps de fermer l'application.
+export async function testerNotifications(): Promise<void> {
+  const abo = await abonnementActuel()
+  if (!abo) throw new Error("Les notifications ne sont pas activées sur ce téléphone.")
+  // On (ré)enregistre d'abord l'abonnement, au cas où le serveur l'aurait perdu.
+  await appelerFonction('notifications', { action: 'abonner', abonnement: abo.toJSON() })
+  await appelerFonction('notifications', { action: 'tester', endpoint: abo.endpoint })
+}
+
 export async function desactiverNotifications(): Promise<void> {
   const abo = await abonnementActuel()
   if (!abo) return

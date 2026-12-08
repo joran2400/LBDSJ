@@ -23,7 +23,8 @@ function configurer(): boolean {
 //   'tous'           : tous les téléphones abonnés (membres et visiteurs)
 //   'admins'         : les téléphones des administrateurs
 //   { compte: id }   : les téléphones d'un compte précis
-export type Destinataires = 'tous' | 'admins' | { compte: string }
+//   { endpoint }     : un téléphone précis
+export type Destinataires = 'tous' | 'admins' | { compte: string } | { endpoint: string }
 
 export async function notifier(base: SupabaseClient, qui: Destinataires, n: Notification): Promise<number> {
   if (!configurer()) return 0
@@ -34,8 +35,10 @@ export async function notifier(base: SupabaseClient, qui: Destinataires, n: Noti
     const ids = (admins ?? []).map((a) => a.auth_user_id)
     if (!ids.length) return 0
     requete = requete.in('auth_user_id', ids)
-  } else if (qui !== 'tous') {
+  } else if (qui !== 'tous' && 'compte' in qui) {
     requete = requete.eq('auth_user_id', qui.compte)
+  } else if (qui !== 'tous') {
+    requete = requete.eq('endpoint', qui.endpoint)
   }
   const { data } = await requete
   const abonnements = (data ?? []) as Abonnement[]

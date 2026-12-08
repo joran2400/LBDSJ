@@ -17,7 +17,7 @@
 //   CONTACT_EMAIL      destinataire (par défaut monneronnicolas@orange.fr)
 //   EMAIL_EXPEDITEUR   expéditeur (par défaut « LBDSJ <onboarding@resend.dev> »)
 // =====================================================================
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { CORS, cleServeur, erreur, reponse } from '../_commun/outils.ts'
 import { enregistrerAbonnement, notifier } from '../_commun/push.ts'
 
@@ -36,6 +36,14 @@ async function hacher(texte: string): Promise<string> {
 
 const estEmail = (t: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)
 
+// Compte connecté qui appelle (null pour un visiteur).
+async function compteAppelant(base: SupabaseClient, req: Request): Promise<string | null> {
+  const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
+  if (jwt.split('.').length !== 3) return null
+  const { data } = await base.auth.getUser(jwt)
+  return data?.user?.id ?? null
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (req.method !== 'POST') return erreur('Méthode non autorisée.', 405)
@@ -51,6 +59,22 @@ Deno.serve(async (req) => {
   if (champ(corps.site_web, 200) !== '') return reponse({ ok: true })
 
   const formulaire = corps.formulaire
+  // Lecture de « mes messages » (page Contact) : messages envoyés depuis ce téléphone ou ce compte,
+  // avec les réponses de l'administrateur. Ce n'est pas un envoi : pas de limitation.
+  if (corps.action === 'mes_messages') {
+    const base = createClient(Deno.env.get('SUPABASE_URL')!, cleServeur(), { auth: { persistSession: false } })
+    const jeton = champ(corps.jeton, 100)
+    const compte = await compteAppelant(base, req)
+    const filtres: string[] = []
+    if (jeton.length >= 32) filtres.push(`jeton_hash.eq.${await hacher('contact:' + jeton)}`)
+    if (compte) filtres.push(`auth_user_id.eq.${compte}`)
+    if (!filtres.length) return reponse({ messages: [] })
+    const { data } = await base.from('contact_messages')
+      .select('id, created_at, message, reponses_messages (id, texte, created_at)')
+      .or(filtres.join(',')).order('created_at', { ascending: false }).limit(20)
+    return reponse({ messages: data ?? [] })
+  }
+
   if (formulaire !== 'contact' && formulaire !== 'liste_attente' && formulaire !== 'demande_compte') {
     return erreur('Formulaire inconnu.')
   }
@@ -136,9 +160,20 @@ Deno.serve(async (req) => {
     if (!contact) return erreur('Indiquez un e-mail ou un téléphone pour la réponse.')
     if (message.length < 2) return erreur('Écrivez votre message.')
 
+    // Pour retrouver la réponse dans l'application : le compte (si connecté), le jeton du
+    // téléphone (seule son empreinte est gardée) et, si demandé, le téléphone à prévenir.
+    const compte = await compteAppelant(base, req)
+    const jeton = champ(corps.jeton, 100)
+    const jetonHash = jeton.length >= 32 ? await hacher('contact:' + jeton) : null
+    let endpoint: string | null = null
+    if (corps.abonnement && !(await enregistrerAbonnement(base, corps.abonnement, compte))) {
+      endpoint = (corps.abonnement as { endpoint: string }).endpoint
+    }
+
     // Le message est TOUJOURS enregistré d'abord : rien n'est perdu si l'e-mail échoue.
     const { data: msg, error } = await base.from('contact_messages')
-      .insert({ nom, prenom, contact, message }).select('id').single()
+      .insert({ nom, prenom, contact, message, auth_user_id: compte, jeton_hash: jetonHash, endpoint })
+      .select('id').single()
     if (error || !msg) return erreur('L\'envoi a échoué. Réessayez plus tard.', 500)
 
     const cle = Deno.env.get('RESEND_API_KEY')

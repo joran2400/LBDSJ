@@ -49,7 +49,10 @@ L'ordinateur est plus confortable pour les listes et les exports.
 Les messages du formulaire **Contact** arrivent par e-mail sur monneronnicolas@orange.fr
 (**vérifier le courrier indésirable** au début) et restent toujours visibles dans
 **Messages reçus** (marquer comme lu, supprimer).
-**Répondre** : écrivez la réponse dans l'application, puis **Envoyer par e-mail** (ou **par SMS**
+**Répondre dans l'application** : la personne retrouve votre réponse sur sa page **Contact**
+(« Mes messages ») et reçoit une notification si elle l'a demandé. Possible pour tous les messages
+envoyés depuis cette mise à jour.
+**Ou répondre par e-mail / SMS** : écrivez la réponse, puis **Envoyer par e-mail** (ou **par SMS**
 si la personne a laissé un numéro) ouvre votre messagerie avec tout déjà rempli : il reste à
 appuyer sur « Envoyer ». La réponse est gardée dans l'application (« Répondu le … »).
 
@@ -75,6 +78,9 @@ nouvel article ou nouvelles photos, affiche / tirage / informations des 12 Heure
   prévient tous les téléphones abonnés.
 - Quand vous validez une demande de compte, la personne est prévenue (si elle l'a demandé).
 - Sur iPhone, les notifications ne marchent que si l'application est installée sur l'écran d'accueil.
+- **Tester** (Mon compte) : une notification d'essai arrive 10 secondes plus tard ; fermez l'application
+  pour vérifier qu'elle arrive bien. Si elle n'arrive qu'en rouvrant l'application, suivez les conseils
+  « Les notifications arrivent en retard ? » (économie de batterie d'Android).
 
 ## Archives du club
 
@@ -95,7 +101,7 @@ Tout le monde peut les lire, même sans compte.
   propositions). Vous pouvez supprimer n'importe quelle proposition.
 - **Occupation du boulodrome** : vous pouvez supprimer n'importe quelle annonce.
 - **Fermer le boulodrome** : Occupation du boulodrome → **🔒 Fermer le boulodrome…** → un jour ou plusieurs
-  jours de suite, avec un motif si vous voulez. Les membres voient « Boulodrome fermé » et ne peuvent plus
+  jours de suite, **toute la journée, le matin (avant 12h) ou l'après-midi (à partir de 12h)**, avec un motif si vous voulez. Les membres voient « Boulodrome fermé » et ne peuvent plus
   annoncer de partie ces jours-là. Bouton **Rouvrir** pour annuler la fermeture.
 
 ## Changer une règle (nombre de joueurs, type réservé…)

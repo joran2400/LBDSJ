@@ -6,6 +6,9 @@
 //   abonner     : enregistre l'abonnement de ce téléphone (relié au compte si connecté)
 //   desabonner  : retire l'abonnement de ce téléphone
 //   envoyer     : (admin) prévient tout le monde d'un nouvel événement ou d'un nouvel article
+//   reponse     : (admin) prévient l'auteur d'un message que l'administrateur lui a répondu
+//   tester      : envoie une notification d'essai à ce téléphone, 10 secondes plus tard
+//                 (le temps de fermer l'application pour vérifier qu'elle arrive)
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { CORS, cleServeur, erreur, reponse } from '../_commun/outils.ts'
@@ -45,11 +48,36 @@ Deno.serve(async (req) => {
       if (typeof corps.endpoint === 'string') await base.from('abonnements_push').delete().eq('endpoint', corps.endpoint)
       return reponse({ ok: true })
     }
-    case 'envoyer': {
+    case 'tester': {
+      const endpoint = typeof corps.endpoint === 'string' ? corps.endpoint : ''
+      const { data: abo } = await base.from('abonnements_push').select('id').eq('endpoint', endpoint).maybeSingle()
+      if (!abo) return erreur("Ce téléphone n'est pas abonné : touchez d'abord « Activer ».", 404)
+      const envoi = new Promise((ok) => setTimeout(ok, 10_000)).then(() => notifier(base, { endpoint }, {
+        titre: 'Notification de test ✅',
+        texte: 'Les notifications de La Boule du St Joseph fonctionnent sur ce téléphone.',
+        url: '/compte',
+      })).then((n) => console.log('Notification de test envoyée :', n))
+      // On répond tout de suite : l'envoi part même si l'application est fermée entre-temps.
+      const runtime = (globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime
+      if (runtime) runtime.waitUntil(envoi)
+      else await envoi
+      return reponse({ ok: true })
+    }
+    case 'envoyer':
+    case 'reponse': {
       if (!compte) return erreur('Vous devez être connecté.', 401)
       const { data: appelant } = await base.from('profiles').select('role, actif').eq('auth_user_id', compte).maybeSingle()
       if (!appelant || appelant.role !== 'admin' || !appelant.actif) return erreur("Réservé à l'administrateur.", 403)
       const id = typeof corps.id === 'string' ? corps.id : ''
+      if (corps.action === 'reponse') {
+        const { data: m } = await base.from('contact_messages').select('id, auth_user_id, endpoint').eq('id', id).maybeSingle()
+        if (!m) return erreur('Message introuvable.', 404)
+        const n = { titre: 'Réponse de La Boule du St Joseph', texte: 'Le club a répondu à votre message.', url: '/contact' }
+        let envoyes = 0
+        if (m.auth_user_id) envoyes += await notifier(base, { compte: m.auth_user_id }, n)
+        if (m.endpoint && !envoyes) envoyes += await notifier(base, { endpoint: m.endpoint }, n)
+        return reponse({ envoyes })
+      }
       if (corps.type === 'evenement') {
         const { data: e } = await base.from('events').select('id, titre, date_debut, heure, lieu').eq('id', id).maybeSingle()
         if (!e) return erreur('Événement introuvable.', 404)
