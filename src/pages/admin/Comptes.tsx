@@ -7,12 +7,22 @@ import { LIBELLE_CATEGORIE, LIBELLE_ROLE, type Profil } from '../../lib/types'
 import { BoutonLien, Champ, Chargement, Etiquette, Message, Titre } from '../../components/ui'
 import { DemandesCompte } from './DemandesCompte'
 
+// Une couleur par statut, pour s'y retrouver d'un coup d'œil :
+// licencié = violet, sociétaire = orange, administrateur = gris foncé.
+const BORDURE_ROLE: Record<Profil['role'], string> = {
+  licencie: 'border-mauve', societaire: 'border-amber-500', admin: 'border-gray-700',
+}
+const PASTILLE_ROLE: Record<Profil['role'], string> = {
+  licencie: 'bg-mauve text-white', societaire: 'bg-amber-100 text-amber-900', admin: 'bg-gray-700 text-white',
+}
+const STYLE_FILTRE = { tous: 'bg-mauve-nuit text-white', licencie: 'bg-mauve text-white', societaire: 'bg-amber-500 text-white' }
+
 export function Comptes() {
   const [membres, setMembres] = useState<Profil[] | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [recherche, setRecherche] = useState('')
   const [connexions, setConnexions] = useState<Map<string, string | null>>(new Map())
-  const [filtreConnexion, setFiltreConnexion] = useState<'tous' | 'connectes' | 'jamais'>('tous')
+  const [filtreRole, setFiltreRole] = useState<'tous' | 'licencie' | 'societaire'>('tous')
 
   const charger = useCallback(() => {
     supabase.from('profiles').select('*').order('nom').order('prenom').then(({ data, error }) => {
@@ -32,12 +42,8 @@ export function Comptes() {
     if (!membres) return []
     return membres
       .filter((m) => !r || simple(`${m.nom} ${m.prenom} ${m.email ?? ''} ${m.n_licence ?? ''}`).includes(r))
-      .filter((m) => {
-        if (filtreConnexion === 'tous') return true
-        if (!m.peut_se_connecter) return false
-        return filtreConnexion === 'connectes' ? !!connexions.get(m.id) : !connexions.get(m.id)
-      })
-  }, [membres, recherche, filtreConnexion, connexions])
+      .filter((m) => filtreRole === 'tous' || m.role === filtreRole)
+  }, [membres, recherche, filtreRole])
 
   const avecAcces = (membres ?? []).filter((m) => m.peut_se_connecter)
   const nbConnectes = avecAcces.filter((m) => connexions.get(m.id)).length
@@ -53,20 +59,22 @@ export function Comptes() {
       <Champ libelle="Rechercher" type="search" placeholder="Nom, prénom, e-mail, licence…"
         value={recherche} onChange={(e) => setRecherche(e.target.value)} />
 
-      {/* Qui s'est déjà connecté ? */}
-      {membres && avecAcces.length > 0 && (
+      {/* Tri par statut + nombre de comptes déjà connectés */}
+      {membres && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-semibold text-gray-700">
-            <strong className="text-mauve">{nbConnectes}</strong> sur {avecAcces.length} comptes se sont déjà connectés.
-          </p>
           <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-mauve-pale p-1">
-            {([['tous', 'Tous'], ['connectes', 'Déjà connectés'], ['jamais', 'Jamais connectés']] as const).map(([code, libelle]) => (
-              <button key={code} type="button" aria-pressed={filtreConnexion === code} onClick={() => setFiltreConnexion(code)}
-                className={`min-h-11 rounded-lg text-sm font-bold transition ${filtreConnexion === code ? 'bg-mauve text-white shadow' : 'text-mauve hover:bg-white'}`}>
+            {([['tous', 'Tous'], ['licencie', 'Licenciés'], ['societaire', 'Sociétaires']] as const).map(([code, libelle]) => (
+              <button key={code} type="button" aria-pressed={filtreRole === code} onClick={() => setFiltreRole(code)}
+                className={`min-h-11 rounded-lg text-sm font-bold transition ${filtreRole === code ? STYLE_FILTRE[code] + ' shadow' : 'text-mauve hover:bg-white'}`}>
                 {libelle}
               </button>
             ))}
           </div>
+          {avecAcces.length > 0 && (
+            <p className="text-sm font-semibold text-gray-700">
+              <strong className="text-mauve">{nbConnectes}</strong> sur {avecAcces.length} comptes se sont déjà connectés.
+            </p>
+          )}
         </div>
       )}
 
@@ -82,11 +90,13 @@ export function Comptes() {
           <li key={m.id}>
             <Link
               to={`/admin/comptes/${m.id}`}
-              className="block bg-white shadow-sm ring-1 ring-mauve/10 rounded-2xl p-3 hover:ring-mauve/30 min-h-11"
+              className={`block bg-white shadow-sm ring-1 ring-mauve/10 rounded-2xl p-3 pl-4 hover:ring-mauve/30 min-h-11 border-l-[6px] ${BORDURE_ROLE[m.role]}`}
             >
               <p className="font-bold text-base">{m.nom} {m.prenom}</p>
               <div className="flex flex-wrap gap-2 mt-1">
-                <Etiquette>{LIBELLE_ROLE[m.role]}</Etiquette>
+                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold ${PASTILLE_ROLE[m.role]}`}>
+                  {LIBELLE_ROLE[m.role]}
+                </span>
                 {m.categorie && <Etiquette>{LIBELLE_CATEGORIE[m.categorie]}</Etiquette>}
                 {!m.peut_se_connecter && <Etiquette couleur="gris">Sans connexion</Etiquette>}
                 {!m.actif && <Etiquette couleur="rouge">Désactivé</Etiquette>}
