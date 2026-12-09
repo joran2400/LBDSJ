@@ -1,17 +1,18 @@
 // Contact : un formulaire, enregistré (et envoyé par e-mail à l'administrateur).
-// L'administrateur peut répondre DANS l'application : la réponse apparaît ici, dans
-// « Mes messages », et la personne reçoit une notification si elle l'a demandé.
+// Chaque message ouvre une CONVERSATION avec le club (« Mes messages ») : l'administrateur
+// répond dans l'application, la personne peut répondre à son tour, et ainsi de suite.
+// La personne reçoit une notification à chaque réponse du club si elle l'a demandé.
 // Un visiteur est reconnu grâce à un jeton secret gardé sur ce téléphone.
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/Auth'
 import { ChampPiege, envoyerFormulairePublic } from '../components/FormulairePublic'
-import { Bouton, CaseACocher, Champ, Message, Titre, ZoneTexte } from '../components/ui'
+import { Bouton, Champ, Message, Titre, ZoneTexte } from '../components/ui'
 import { dateCourte } from '../lib/dates'
 import { useActualisation } from '../lib/direct'
 import { creerAbonnement, notificationsPossibles } from '../lib/notifications'
 import { appelerFonction } from '../lib/supabase'
 
-type Reponse = { id: string; texte: string; created_at: string }
+type Reponse = { id: string; texte: string; created_at: string; de_admin: boolean }
 type MonMessage = { id: string; created_at: string; message: string; reponses_messages: Reponse[] }
 
 const CLE_JETON = 'lbdsj-jeton-contact'
@@ -35,7 +36,6 @@ export function Contact() {
   const depart = { nom: profil?.nom ?? '', prenom: profil?.prenom ?? '', contact: profil?.email ?? profil?.telephone ?? '', message: '' }
   const [d, setD] = useState(depart)
   const [piege, setPiege] = useState('')
-  const [prevenir, setPrevenir] = useState(notificationsPossibles())
   const [erreur, setErreur] = useState<string | null>(null)
   const [succes, setSucces] = useState(false)
   const [envoi, setEnvoi] = useState(false)
@@ -61,7 +61,9 @@ export function Contact() {
     setEnvoi(true)
     try {
       let abonnement: PushSubscriptionJSON | undefined
-      if (prevenir) {
+      // Notification automatique de la réponse : ce téléphone est abonné d'office
+      // (le téléphone peut demander l'autorisation la première fois ; si elle est refusée, le message part quand même).
+      if (notificationsPossibles()) {
         try { abonnement = (await creerAbonnement()).toJSON() } catch { /* refusé : le message part quand même */ }
       }
       await envoyerFormulairePublic('contact', d, piege, abonnement, jetonDuTelephone(true)!)
@@ -96,7 +98,7 @@ export function Contact() {
           <ZoneTexte libelle="Votre message" required rows={6} maxLength={3000} value={d.message}
             onChange={(e) => maj({ message: e.target.value })} />
           {notificationsPossibles() && (
-            <CaseACocher libelle="Me prévenir sur ce téléphone quand le club me répond" coche={prevenir} onChange={setPrevenir} />
+            <p className="text-sm text-gray-600">🔔 Vous recevrez une notification sur ce téléphone dès que le club vous répondra.</p>
           )}
           {erreur && <Message type="erreur">{erreur}</Message>}
           <Bouton type="submit" pleineLargeur disabled={envoi}>{envoi ? 'Envoi…' : 'Envoyer'}</Bouton>
@@ -106,24 +108,60 @@ export function Contact() {
       {mesMessages.length > 0 && (
         <section aria-label="Mes messages" className="flex flex-col gap-3 mt-2">
           <h2 className="text-lg font-extrabold text-mauve-nuit">Mes messages</h2>
-          {mesMessages.map((m) => {
-            const reponses = [...m.reponses_messages].sort((a, b) => a.created_at.localeCompare(b.created_at))
-            return (
-              <article key={m.id} className="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-mauve/10">
-                <p className="text-xs font-bold text-gray-500">Envoyé le {dateCourte(m.created_at.slice(0, 10))} à {heureFr(m.created_at)}</p>
-                <p className="whitespace-pre-line self-end max-w-[90%] rounded-2xl rounded-br-md bg-mauve-pale px-3 py-2">{m.message}</p>
-                {reponses.length === 0 && <p className="text-sm text-gray-600">En attente de réponse…</p>}
-                {reponses.map((r) => (
-                  <div key={r.id} className="self-start max-w-[90%] flex flex-col gap-0.5">
-                    <p className="text-xs font-bold text-mauve">La Boule du St Joseph · {dateCourte(r.created_at.slice(0, 10))} à {heureFr(r.created_at)}</p>
-                    <p className="whitespace-pre-line rounded-2xl rounded-bl-md bg-mauve text-white px-3 py-2">{r.texte}</p>
-                  </div>
-                ))}
-              </article>
-            )
-          })}
+          {mesMessages.map((m) => <Conversation key={m.id} m={m} apres={charger} />)}
         </section>
       )}
+    </div>
+  )
+}
+
+// Une conversation : mon premier message, puis les échanges dans l'ordre, et une zone pour répondre.
+function Conversation({ m, apres }: { m: MonMessage; apres: () => void }) {
+  const [texte, setTexte] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const echanges = [...m.reponses_messages].sort((a, b) => a.created_at.localeCompare(b.created_at))
+  const clubARepondu = echanges.some((r) => r.de_admin)
+
+  const repondre = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!texte.trim()) return
+    setEnvoi(true); setErreur(null)
+    try {
+      await appelerFonction('formulaire-public', { action: 'repondre', message_id: m.id, texte: texte.trim(), jeton: jetonDuTelephone(false) })
+      setTexte('')
+      apres()
+    } catch (err) {
+      setErreur((err as Error).message)
+    }
+    setEnvoi(false)
+  }
+
+  return (
+    <article className="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-mauve/10">
+      <p className="text-xs font-bold text-gray-500">Conversation commencée le {dateCourte(m.created_at.slice(0, 10))}</p>
+      <Bulle moi texte={m.message} quand={m.created_at} />
+      {echanges.map((r) => <Bulle key={r.id} moi={!r.de_admin} texte={r.texte} quand={r.created_at} />)}
+      {!clubARepondu && <p className="text-sm text-gray-600">En attente de réponse du club…</p>}
+      {clubARepondu && (
+        <form onSubmit={repondre} className="flex flex-col gap-2 border-t border-mauve/10 pt-3 mt-1">
+          <ZoneTexte libelle="Répondre au club" rows={2} maxLength={3000} value={texte}
+            onChange={(e) => setTexte(e.target.value)} placeholder="Votre réponse…" />
+          {erreur && <Message type="erreur">{erreur}</Message>}
+          <Bouton type="submit" className="self-end" disabled={envoi || !texte.trim()}>{envoi ? 'Envoi…' : 'Envoyer'}</Bouton>
+        </form>
+      )}
+    </article>
+  )
+}
+
+function Bulle({ moi, texte, quand }: { moi: boolean; texte: string; quand: string }) {
+  return (
+    <div className={`max-w-[88%] flex flex-col gap-0.5 ${moi ? 'self-end items-end' : 'self-start'}`}>
+      <p className={`text-xs font-bold ${moi ? 'text-gray-500' : 'text-mauve'}`}>
+        {moi ? 'Moi' : 'La Boule du St Joseph'} · {dateCourte(quand.slice(0, 10))} à {heureFr(quand)}
+      </p>
+      <p className={`whitespace-pre-line rounded-2xl px-3 py-2 ${moi ? 'rounded-br-md bg-mauve-pale' : 'rounded-bl-md bg-mauve text-white'}`}>{texte}</p>
     </div>
   )
 }

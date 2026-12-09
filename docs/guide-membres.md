@@ -49,7 +49,8 @@ Les jours où le boulodrome est fermé sont affichés en haut (🔒) : on ne peu
 
 ## Écrire au club
 **Contact** : j'écris mon message. La réponse du club apparaît sur la même page, dans **Mes messages**
-(sur le téléphone qui a envoyé le message). En cochant « Me prévenir », je reçois une notification.
+(sur le téléphone qui a envoyé le message), sous forme de conversation : je peux répondre à mon tour,
+autant de fois que nécessaire. Je reçois une notification à chaque réponse du club.
 
 ## Être prévenu (notifications)
 

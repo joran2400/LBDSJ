@@ -72,8 +72,11 @@ function Info({ titre, children, large = false }: { titre: string; children: Rea
 }
 
 // ---------- Formulaire de liste d'attente ----------
+// Catégories acceptées sur la liste d'attente des 12 Heures.
+const CATEGORIES_12H = ['M3', 'M4', 'F2', 'F3', 'F4'] as const
+
 function ListeAttente() {
-  const vide = { nom: '', prenom: '', adresse: '', telephone: '', societe: '', email: '' }
+  const vide = { nom: '', prenom: '', categorie: '', adresse: '', telephone: '', societe: '', email: '' }
   const [d, setD] = useState(vide)
   const [piege, setPiege] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
@@ -85,6 +88,7 @@ function ListeAttente() {
     e.preventDefault()
     setErreur(null)
     if (!d.nom.trim() || !d.prenom.trim()) { setErreur('Indiquez votre nom et votre prénom.'); return }
+    if (!d.categorie) { setErreur('Choisissez votre catégorie.'); return }
     if (!d.adresse.trim()) { setErreur('Indiquez votre adresse.'); return }
     if (!d.telephone.trim()) { setErreur('Indiquez votre numéro de téléphone portable.'); return }
     if (!d.societe.trim()) { setErreur('Indiquez votre société.'); return }
@@ -103,20 +107,17 @@ function ListeAttente() {
     <Carte className="flex flex-col gap-3 mt-2">
       <h2 className="text-lg font-extrabold text-mauve">Liste d'attente</h2>
       <p>
-        Si vous n'avez pas participé à la dernière édition et que vous souhaitez faire les « 12 heures » cette année,
-        vous pouvez vous inscrire sur la liste d'attente. Pour cela, remplissez le formulaire ci-dessous en précisant :
+        Vous qui avez participé à la dernière édition, vous aurez dans votre boîte aux lettres début avril le courrier
+        d'inscription pour l'édition suivante. <strong>N'oubliez pas, vous aurez jusqu'à fin mai pour répondre !!!</strong>
       </p>
-      <ul className="list-disc pl-6 font-semibold">
-        <li>Nom</li>
-        <li>Prénom</li>
-        <li>Adresse</li>
-        <li>Numéro de téléphone portable</li>
-        <li>Société</li>
-      </ul>
       <p>
-        Passé la date limite de retour des coupons d'inscription, les places libres seront attribuées aux équipes inscrites,
-        par ordre chronologique, sur la liste d'attente. Les équipes concernées recevront alors un courrier pour finaliser
-        leur inscription.
+        Si vous n'avez pas participé à la dernière édition et que vous souhaitez faire la prochaine des « 12 heures »,
+        si vous êtes en 3<sup>e</sup> ou 4<sup>e</sup> division, vous pouvez vous inscrire sur la liste d'attente.
+        Pour cela, remplissez le formulaire ci-dessous.
+      </p>
+      <p>
+        Début juin, les places libres (s'il y en a !!!) seront attribuées aux équipes inscrites, par ordre chronologique,
+        sur la liste d'attente. Les équipes concernées recevront alors un courrier pour finaliser leur inscription.
       </p>
       {succes ? (
         <>
@@ -128,6 +129,17 @@ function ListeAttente() {
           <ChampPiege valeur={piege} onChange={setPiege} />
           <Champ libelle="Nom" required value={d.nom} onChange={(e) => maj({ nom: e.target.value })} autoComplete="family-name" />
           <Champ libelle="Prénom" required value={d.prenom} onChange={(e) => maj({ prenom: e.target.value })} autoComplete="given-name" />
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="font-semibold mb-1.5">Catégorie <span className="text-erreur">*</span></legend>
+            <div className="grid grid-cols-5 gap-1.5 rounded-xl bg-mauve-pale p-1">
+              {CATEGORIES_12H.map((c) => (
+                <button key={c} type="button" aria-pressed={d.categorie === c} onClick={() => maj({ categorie: c })}
+                  className={`min-h-11 rounded-lg text-sm font-bold transition ${d.categorie === c ? 'bg-mauve text-white shadow' : 'text-mauve hover:bg-white'}`}>
+                  {c}
+                </button>
+              ))}
+            </div>
+          </fieldset>
           <ZoneTexte libelle="Adresse" required rows={2} maxLength={300} value={d.adresse}
             onChange={(e) => maj({ adresse: e.target.value })} autoComplete="street-address" placeholder="N°, rue, code postal, ville" />
           <Champ libelle="Téléphone portable" required type="tel" inputMode="tel" value={d.telephone} onChange={(e) => maj({ telephone: e.target.value })} autoComplete="tel" />

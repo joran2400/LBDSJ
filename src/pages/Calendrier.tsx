@@ -37,7 +37,7 @@ export function Calendrier() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <Titre>Calendrier</Titre>
+        <Titre>Calendrier et inscriptions</Titre>
         {/* Sélecteur Liste / Mois */}
         <div className="inline-flex p-1 rounded-xl bg-mauve-clair" role="group" aria-label="Affichage">
           {(['liste', 'mois'] as const).map((v) => (

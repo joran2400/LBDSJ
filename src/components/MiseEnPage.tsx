@@ -101,7 +101,7 @@ export function MiseEnPage() {
                     }`}>
                       {l.icone(22)}
                     </span>
-                    <span className={`text-[11px] leading-tight ${isActive ? 'font-bold text-mauve' : 'font-medium text-gray-600'}`}>
+                    <span className={`text-[11px] leading-tight text-center ${isActive ? 'font-bold text-mauve' : 'font-medium text-gray-600'}`}>
                       {l.court ?? l.libelle}
                     </span>
                   </>

@@ -6,7 +6,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(n.titre, {
     body: n.texte,
     icon: '/pwa-192.png',
-    badge: '/pwa-192.png',
+    // Petite icône de la barre d'état (Android) : silhouette blanche du logo (boules + raisin).
+    badge: '/badge-96.png',
     lang: 'fr',
     data: { url: n.url },
   }))

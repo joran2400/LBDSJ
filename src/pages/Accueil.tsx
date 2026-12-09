@@ -32,7 +32,10 @@ export function Accueil() {
     <div className="flex flex-col gap-6">
       {/* Bandeau de bienvenue : actualité choisie par l'admin, puis prochain événement */}
       <section className="-mx-4 -mt-5 px-4 pt-5 pb-6 bg-gradient-to-b from-mauve to-mauve-fonce text-white rounded-b-[2rem] shadow-lg shadow-mauve/20">
-        <p className="text-white/80 text-sm font-semibold">Club de boule lyonnaise · Mauves</p>
+        <p className="inline-flex items-center gap-2 rounded-full bg-white/15 ring-1 ring-white/25 px-3 py-1 text-[13px] font-semibold text-white/95 mb-2">
+          <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-white/80" />
+          <span>Club de boule lyonnaise – <strong className="font-extrabold tracking-wide">MAUVES</strong> (Ardèche)</span>
+        </p>
         <h1 id="titre-page" tabIndex={-1} className="text-2xl font-extrabold tracking-tight focus:outline-none">
           {profil ? `Bonjour ${profil.prenom} !` : 'Bienvenue au club !'}
         </h1>
@@ -60,16 +63,33 @@ export function Accueil() {
         <ul className="grid grid-cols-3 gap-2.5">
           {tuiles.map((l) => (
             <li key={l.vers}>
-              <Link
-                to={l.vers}
-                className="h-full flex flex-col items-center justify-center gap-1.5 text-center rounded-2xl bg-white p-3 shadow-sm ring-1 ring-mauve/10 hover:ring-mauve/30 active:scale-[.98] transition"
-              >
-                <span className="w-11 h-11 rounded-xl bg-mauve-clair text-mauve grid place-items-center">{l.icone(22)}</span>
-                <span className="text-xs font-bold leading-tight text-gray-800">{l.court ?? l.libelle}</span>
-              </Link>
+              {l.reserve ? (
+                // Réservé aux membres : grisé et non cliquable pour un invité.
+                <div aria-disabled="true" title="Réservé aux membres"
+                  className="h-full flex flex-col items-center justify-center gap-1.5 text-center rounded-2xl bg-gray-100 p-3 ring-1 ring-gray-200 opacity-60 cursor-not-allowed select-none">
+                  <span className="w-11 h-11 rounded-xl bg-gray-200 text-gray-500 grid place-items-center">{l.icone(22)}</span>
+                  <span className="text-xs font-bold leading-tight text-gray-500">{l.court ?? l.libelle}</span>
+                </div>
+              ) : (
+                <Link
+                  to={l.vers}
+                  className="h-full flex flex-col items-center justify-center gap-1.5 text-center rounded-2xl bg-white p-3 shadow-sm ring-1 ring-mauve/10 hover:ring-mauve/30 active:scale-[.98] transition"
+                >
+                  <span className="w-11 h-11 rounded-xl bg-mauve-clair text-mauve grid place-items-center">{l.icone(22)}</span>
+                  <span className="text-xs font-bold leading-tight text-gray-800">{l.court ?? l.libelle}</span>
+                </Link>
+              )}
             </li>
           ))}
         </ul>
+        {role === 'invite' && (
+          <p className="mt-3 text-sm text-gray-600 text-center">
+            Les rubriques grisées sont réservées aux membres.{' '}
+            <Link to="/connexion" className="font-bold text-mauve underline">Se connecter</Link>
+            {' · '}
+            <Link to="/demande-compte" className="font-bold text-mauve underline">Demander un compte</Link>
+          </p>
+        )}
       </section>
 
       {suivants.length > 0 && (

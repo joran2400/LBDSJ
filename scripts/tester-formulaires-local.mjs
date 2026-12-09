@@ -51,7 +51,7 @@ await contact('Message 2', '10.0.0.4'); await contact('Message 3', '10.0.0.4'); 
 r = await contact('Message 5', '10.0.0.4')
 verifier(r.statut === 429 && /plusieurs/.test(r.corps.erreur), 'Limitation : le 4e envoi en 10 minutes est refusé')
 
-r = await envoyer({ formulaire: 'liste_attente', donnees: { nom: unique, prenom: 'Marie', adresse: '1 rue du Stade, 07300 Mauves', telephone: '0600000000', societe: 'Tain', email: 'marie@test.fr' } }, '10.0.0.5')
+r = await envoyer({ formulaire: 'liste_attente', donnees: { nom: unique, prenom: 'Marie', categorie: 'F2', adresse: '1 rue du Stade, 07300 Mauves', telephone: '0600000000', societe: 'Tain', email: 'marie@test.fr' } }, '10.0.0.5')
 const { data: attente } = await svc.from('twelve_hours_waitlist').select('*').eq('nom', unique)
 verifier(r.statut === 200 && attente?.length === 1 && attente[0].club === 'Tain' && attente[0].adresse?.includes('Mauves'), 'Liste d\'attente : inscription enregistrée')
 

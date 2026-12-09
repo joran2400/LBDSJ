@@ -53,8 +53,10 @@ L'ordinateur est plus confortable pour les listes et les exports.
 Les messages du formulaire **Contact** arrivent par e-mail sur monneronnicolas@orange.fr
 (**vérifier le courrier indésirable** au début) et restent toujours visibles dans
 **Messages reçus** (marquer comme lu, supprimer).
-**Répondre dans l'application** : la personne retrouve votre réponse sur sa page **Contact**
-(« Mes messages ») et reçoit une notification si elle l'a demandé. Possible pour tous les messages
+**Répondre dans l'application** : chaque message devient une **conversation**. La personne retrouve
+votre réponse sur sa page **Contact** (« Mes messages »), reçoit une notification, et peut vous répondre
+à son tour (vous êtes alors prévenu et le message repasse en « Nouveau »). Les conversations les plus
+récentes sont en haut. Possible pour tous les messages
 envoyés depuis cette mise à jour.
 **Ou répondre par e-mail / SMS** : écrivez la réponse, puis **Envoyer par e-mail** (ou **par SMS**
 si la personne a laissé un numéro) ouvre votre messagerie avec tout déjà rempli : il reste à

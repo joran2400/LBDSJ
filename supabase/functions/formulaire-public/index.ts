@@ -61,17 +61,42 @@ Deno.serve(async (req) => {
   const formulaire = corps.formulaire
   // Lecture de « mes messages » (page Contact) : messages envoyés depuis ce téléphone ou ce compte,
   // avec les réponses de l'administrateur. Ce n'est pas un envoi : pas de limitation.
-  if (corps.action === 'mes_messages') {
+  if (corps.action === 'mes_messages' || corps.action === 'repondre') {
     const base = createClient(Deno.env.get('SUPABASE_URL')!, cleServeur(), { auth: { persistSession: false } })
     const jeton = champ(corps.jeton, 100)
     const compte = await compteAppelant(base, req)
     const filtres: string[] = []
     if (jeton.length >= 32) filtres.push(`jeton_hash.eq.${await hacher('contact:' + jeton)}`)
     if (compte) filtres.push(`auth_user_id.eq.${compte}`)
+
+    // Réponse de la personne dans sa conversation avec le club.
+    if (corps.action === 'repondre') {
+      const texte = champ(corps.texte, 3000)
+      const id = champ(corps.message_id, 40)
+      if (texte.length < 1) return erreur('Écrivez votre réponse.')
+      if (!filtres.length) return erreur('Conversation introuvable.', 404)
+      const { data: m } = await base.from('contact_messages').select('id, nom, prenom')
+        .eq('id', id).or(filtres.join(',')).maybeSingle()
+      if (!m) return erreur('Conversation introuvable.', 404)
+      // Anti-abus : 10 réponses au plus par conversation en 10 minutes.
+      const { count } = await base.from('reponses_messages').select('id', { count: 'exact', head: true })
+        .eq('message_id', id).eq('de_admin', false).gte('created_at', new Date(Date.now() - 10 * 60_000).toISOString())
+      if ((count ?? 0) >= 10) return erreur('Vous avez envoyé beaucoup de messages : patientez quelques minutes.', 429)
+      const { error } = await base.from('reponses_messages').insert({ message_id: id, texte, de_admin: false })
+      if (error) return erreur("L'envoi a échoué. Réessayez plus tard.", 500)
+      await base.from('contact_messages').update({ lu: false }).eq('id', id)
+      await notifier(base, 'admins', {
+        titre: `Réponse de ${m.prenom} ${m.nom}`,
+        texte: texte.length > 120 ? texte.slice(0, 117) + '…' : texte,
+        url: '/admin/messages',
+      }).catch(() => 0)
+      return reponse({ ok: true })
+    }
+
     if (!filtres.length) return reponse({ messages: [] })
     const { data } = await base.from('contact_messages')
-      .select('id, created_at, message, reponses_messages (id, texte, created_at)')
-      .or(filtres.join(',')).order('created_at', { ascending: false }).limit(20)
+      .select('id, created_at, message, reponses_messages (id, texte, created_at, de_admin)')
+      .or(filtres.join(',')).order('dernier_echange', { ascending: false }).limit(20)
     return reponse({ messages: data ?? [] })
   }
 
@@ -145,13 +170,15 @@ Deno.serve(async (req) => {
     const telephone = champ(d.telephone, 30)
     const adresse = champ(d.adresse, 300)
     const societe = champ(d.societe, 150)
+    const categorie = champ(d.categorie, 5).toUpperCase()
+    if (!['M3', 'M4', 'F2', 'F3', 'F4'].includes(categorie)) return erreur('Choisissez votre catégorie (M3, M4, F2, F3 ou F4).')
     if (!adresse) return erreur('Indiquez votre adresse.')
     if (!telephone) return erreur('Indiquez votre numéro de téléphone portable.')
     if (!societe) return erreur('Indiquez votre société.')
     if (email && !estEmail(email)) return erreur('L\'adresse e-mail n\'est pas valide.')
     // La société est rangée dans la colonne « club ».
     const { error } = await base.from('twelve_hours_waitlist').insert({
-      nom, prenom, adresse, telephone, club: societe, email: email || null,
+      nom, prenom, categorie, adresse, telephone, club: societe, email: email || null,
     })
     if (error) return erreur('L\'enregistrement a échoué. Réessayez plus tard.', 500)
   } else {

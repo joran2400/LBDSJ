@@ -18,7 +18,7 @@ type Msg = {
   id: string; nom: string; prenom: string; contact: string; message: string; email_envoye: boolean; lu: boolean
   created_at: string; repondu_le: string | null; reponse: string | null
   auth_user_id: string | null; jeton_hash: string | null
-  reponses_messages: { id: string; texte: string; created_at: string }[]
+  reponses_messages: { id: string; texte: string; created_at: string; de_admin: boolean }[]
 }
 
 const estEmail = (t: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t.trim())
@@ -31,7 +31,7 @@ export function Messages() {
   const [enReponse, setEnReponse] = useState<string | null>(null)
 
   const charger = useCallback(() => {
-    supabase.from('contact_messages').select('*, reponses_messages (id, texte, created_at)').order('created_at', { ascending: false })
+    supabase.from('contact_messages').select('*, reponses_messages (id, texte, created_at, de_admin)').order('dernier_echange', { ascending: false })
       .then(({ data }) => setMessages((data ?? []) as Msg[]))
   }, [])
   const maj = useActualisation('tout')
@@ -64,16 +64,13 @@ export function Messages() {
           </div>
           <p className="font-bold">{m.prenom} {m.nom}</p>
           <p className="text-sm text-gray-600">Le {dateCourte(m.created_at.slice(0, 10))} · Contact : <span className="break-all font-semibold">{m.contact}</span></p>
-          <p className="whitespace-pre-line rounded-xl bg-mauve-pale p-3">{m.message}</p>
-
-          {[...m.reponses_messages].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((r) => (
-            <div key={r.id} className="rounded-xl border-l-4 border-mauve bg-white p-3 ring-1 ring-mauve/10">
-              <p className="text-xs font-bold uppercase tracking-wider text-mauve mb-1">
-                Votre réponse dans l'application · {dateCourte(r.created_at.slice(0, 10))}
-              </p>
-              <p className="whitespace-pre-line text-sm">{r.texte}</p>
-            </div>
-          ))}
+          {/* Le fil de la conversation : la personne à gauche, vous à droite. */}
+          <div className="flex flex-col gap-2">
+            <Bulle de={`${m.prenom} ${m.nom}`} admin={false} texte={m.message} quand={m.created_at} />
+            {[...m.reponses_messages].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((r) => (
+              <Bulle key={r.id} de={r.de_admin ? 'Vous' : `${m.prenom} ${m.nom}`} admin={r.de_admin} texte={r.texte} quand={r.created_at} />
+            ))}
+          </div>
 
           {m.reponse && enReponse !== m.id && m.reponses_messages.length === 0 && (
             <div className="rounded-xl border-l-4 border-mauve bg-white p-3 ring-1 ring-mauve/10">
@@ -86,7 +83,7 @@ export function Messages() {
             ? <Reponse m={m} fermer={() => setEnReponse(null)} apres={() => { setEnReponse(null); charger() }} />
             : (
               <div className="flex flex-wrap gap-2">
-                <Bouton onClick={() => setEnReponse(m.id)}>{m.repondu_le ? 'Répondre à nouveau' : 'Répondre'}</Bouton>
+                <Bouton onClick={() => setEnReponse(m.id)}>{m.repondu_le || m.reponses_messages.length ? 'Répondre à nouveau' : 'Répondre'}</Bouton>
                 <Bouton variante="secondaire" onClick={() => marquer(m)}>{m.lu ? 'Marquer non lu' : 'Marquer lu'}</Bouton>
                 {aSupprimer === m.id ? (
                   <>
@@ -106,7 +103,8 @@ export function Messages() {
 
 // Zone de réponse : texte + bouton qui ouvre la messagerie (e-mail) ou les SMS du téléphone.
 function Reponse({ m, fermer, apres }: { m: Msg; fermer: () => void; apres: () => void }) {
-  const [texte, setTexte] = useState(`Bonjour ${m.prenom},\n\n\n\nSportivement,\nLa Boule du St Joseph`)
+  // Formule « Bonjour … Sportivement » seulement pour la première réponse de la conversation.
+  const [texte, setTexte] = useState(m.reponses_messages.some((r) => r.de_admin) ? '' : `Bonjour ${m.prenom},\n\n\n\nSportivement,\nLa Boule du St Joseph`)
   const parEmail = estEmail(m.contact)
   const tel = numero(m.contact)
   const parTelephone = !parEmail && tel.length >= 8
@@ -173,6 +171,18 @@ function Reponse({ m, fermer, apres }: { m: Msg; fermer: () => void; apres: () =
         {dansAppli && "« Répondre dans l'application » : la personne voit la réponse sur sa page Contact et reçoit une notification. "}
         {(parEmail || parTelephone) && <>{dansAppli ? "L'autre bouton" : 'Le bouton'} ouvre votre messagerie {parTelephone ? 'SMS' : 'e-mail'} avec la réponse déjà écrite : il ne reste qu'à appuyer sur « Envoyer ».</>}
       </p>
+    </div>
+  )
+}
+
+const heureFr = (iso: string) =>
+  new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(iso)).replace(':', 'h')
+
+function Bulle({ de, admin, texte, quand }: { de: string; admin: boolean; texte: string; quand: string }) {
+  return (
+    <div className={`max-w-[88%] flex flex-col gap-0.5 ${admin ? 'self-end items-end' : 'self-start'}`}>
+      <p className={`text-xs font-bold ${admin ? 'text-mauve' : 'text-gray-500'}`}>{de} · {dateCourte(quand.slice(0, 10))} à {heureFr(quand)}</p>
+      <p className={`whitespace-pre-line rounded-2xl px-3 py-2 text-sm ${admin ? 'rounded-br-md bg-mauve text-white' : 'rounded-bl-md bg-mauve-pale'}`}>{texte}</p>
     </div>
   )
 }

@@ -4,7 +4,7 @@
 -- =====================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(32);
 
 delete from public.profiles;
 delete from public.journal;
@@ -110,6 +110,16 @@ select throws_ok($$ insert into public.fermetures_boulodrome (jour_debut, jour_f
 select is((select count(*)::int from public.dernieres_connexions()), 0, 'Sociétaire : ne voit pas les connexions des autres');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a8","role":"authenticated"}';
 select is((select count(*)::int from public.dernieres_connexions()), 2, 'Admin : voit la dernière connexion de chaque compte');
+
+-- ---------- Conversation de contact ----------
+reset role;
+insert into public.contact_messages (id, nom, prenom, contact, message, created_at, dernier_echange) values
+  ('99000000-0000-0000-0000-000000000001', 'X', 'Y', 'x@y.fr', 'Question', now() - interval '1 day', now() - interval '1 day');
+insert into public.reponses_messages (message_id, texte) values ('99000000-0000-0000-0000-000000000001', 'Réponse');
+select ok((select de_admin from public.reponses_messages where message_id = '99000000-0000-0000-0000-000000000001'),
+  'Conversation : une réponse de l''admin est marquée comme telle');
+select ok((select dernier_echange > now() - interval '1 minute' from public.contact_messages where id = '99000000-0000-0000-0000-000000000001'),
+  'Conversation : la date du dernier échange suit la réponse');
 
 select * from finish();
 rollback;
