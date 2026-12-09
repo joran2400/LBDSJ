@@ -22,6 +22,7 @@ export function DemandeCompte() {
     setErreur(null)
     if (!f.nom.trim() || !f.prenom.trim()) return setErreur('Indiquez votre nom et votre prénom.')
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) return setErreur('L\'adresse e-mail n\'est pas valide.')
+    if (f.telephone.replace(/[^0-9]/g, '').length < 10) return setErreur('Indiquez votre numéro de téléphone.')
     if (f.mot_de_passe.length < 8) return setErreur('Le mot de passe doit faire au moins 8 caractères.')
     if (f.mot_de_passe !== f.confirmation) return setErreur('Les deux mots de passe ne sont pas identiques.')
     setEnvoi(true)
@@ -75,7 +76,7 @@ export function DemandeCompte() {
               <Champ libelle="Prénom" required autoComplete="given-name" value={f.prenom} onChange={maj('prenom')} />
             </div>
             <Champ libelle="Adresse e-mail" required type="email" inputMode="email" autoComplete="email" value={f.email} onChange={maj('email')} />
-            <Champ libelle="Téléphone" type="tel" autoComplete="tel" value={f.telephone} onChange={maj('telephone')} aide="Facultatif" />
+            <Champ libelle="Téléphone" required type="tel" inputMode="tel" autoComplete="tel" value={f.telephone} onChange={maj('telephone')} />
             <Champ libelle="Mot de passe" required type={voir ? 'text' : 'password'} autoComplete="new-password"
               value={f.mot_de_passe} onChange={maj('mot_de_passe')} aide="Au moins 8 caractères." />
             <Champ libelle="Confirmer le mot de passe" required type={voir ? 'text' : 'password'} autoComplete="new-password"

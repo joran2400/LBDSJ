@@ -51,11 +51,15 @@ const r1 = await demander({ nom: 'DEMANDE', prenom: 'Alice', email: emailA, tele
 verifier(!r1.erreur, 'Un sociétaire envoie une demande de compte')
 
 // 2) Mot de passe trop court refusé
-const r2 = await demander({ nom: 'X', prenom: 'Y', email: `court.${u}@test.fr`, mot_de_passe: '123' }, '10.0.0.2')
+const r2 = await demander({ nom: 'X', prenom: 'Y', email: `court.${u}@test.fr`, telephone: '0600000000', mot_de_passe: '123' }, '10.0.0.2')
 verifier(/8 caractères/.test(r2.erreur ?? ''), 'Mot de passe trop court : message clair')
 
+// 2 bis) Sans téléphone : refusé
+const r2b = await demander({ nom: 'X', prenom: 'Y', email: `tel.${u}@test.fr`, mot_de_passe: 'MonMotDePasse1' }, '10.0.0.9')
+verifier(/téléphone/.test(r2b.erreur ?? ''), 'Demande sans téléphone : refusée')
+
 // 3) Même e-mail : refusé
-const r3 = await demander({ nom: 'DEMANDE', prenom: 'Alice', email: emailA, mot_de_passe: 'MonMotDePasse1' }, '10.0.0.3')
+const r3 = await demander({ nom: 'DEMANDE', prenom: 'Alice', email: emailA, telephone: '0600000000', mot_de_passe: 'MonMotDePasse1' }, '10.0.0.3')
 verifier(/déjà un compte ou une demande/.test(r3.erreur ?? ''), 'Deuxième demande avec le même e-mail : refusée')
 
 // 4) Avant validation, la connexion est impossible
@@ -83,7 +87,7 @@ const { count: reste } = await serveur.from('demandes_compte').select('id', { co
 verifier(reste === 0, 'La demande validée disparaît de la liste')
 
 // 7) Un non-admin ne peut pas valider
-await demander({ nom: 'REFUS', prenom: 'Bob', email: emailB, mot_de_passe: 'AutreMotDePasse2' }, '10.0.0.4')
+await demander({ nom: 'REFUS', prenom: 'Bob', email: emailB, telephone: '0600000000', mot_de_passe: 'AutreMotDePasse2' }, '10.0.0.4')
 const { data: dB } = await serveur.from('demandes_compte').select('id, auth_user_id').eq('email', emailB).single()
 const nonAdmin = await fonction(cA, 'admin-comptes', { action: 'valider_demande', id: dB.id })
 verifier(/administrateur/.test(nonAdmin.erreur ?? ''), 'Un sociétaire ne peut pas valider une demande')

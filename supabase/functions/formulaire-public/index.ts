@@ -132,6 +132,7 @@ Deno.serve(async (req) => {
     const telephone = champ(d.telephone, 30)
     const motDePasse = typeof d.mot_de_passe === 'string' ? d.mot_de_passe : ''
     if (!estEmail(email)) return erreur("L'adresse e-mail n'est pas valide.")
+    if (telephone.replace(/[^0-9]/g, '').length < 10) return erreur('Indiquez votre numéro de téléphone.')
     if (motDePasse.length < 8) return erreur('Le mot de passe doit faire au moins 8 caractères.')
     if (motDePasse.length > 72) return erreur('Le mot de passe est trop long (72 caractères au maximum).')
 
