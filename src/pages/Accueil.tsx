@@ -87,7 +87,7 @@ export function Accueil() {
             Les rubriques grisées sont réservées aux membres.{' '}
             <Link to="/connexion" className="font-bold text-mauve underline">Se connecter</Link>
             {' · '}
-            <Link to="/demande-compte" className="font-bold text-mauve underline">Demander un compte</Link>
+            <Link to="/demande-compte" className="font-bold text-mauve underline">Demander un compte (si sociétaire)</Link>
           </p>
         )}
       </section>

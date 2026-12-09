@@ -5,6 +5,12 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+
+// Empreinte du fichier des notifications : quand il change, son adresse change aussi,
+// et les téléphones prennent forcément la nouvelle version (pas d'ancienne copie en cache).
+const versionNotifications = createHash('sha256').update(readFileSync('public/sw-notifications.js')).digest('hex').slice(0, 10)
 
 export default defineConfig({
   plugins: [
@@ -33,7 +39,7 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/index.html',
         // Réception des notifications (voir public/sw-notifications.js)
-        importScripts: ['sw-notifications.js'],
+        importScripts: [`sw-notifications.js?v=${versionNotifications}`],
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}'],
         runtimeCaching: [
           {

@@ -49,7 +49,7 @@ export function DemandeCompte() {
         <div className="flex items-center gap-3 mt-3">
           <img src="/logo.jpg" alt="" className="w-14 h-14 rounded-full bg-white object-contain ring-2 ring-white/40" />
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight">Demander un compte</h1>
+            <h1 className="text-2xl font-extrabold tracking-tight">Demander un compte sociétaire</h1>
             <p className="text-white/80 text-sm font-semibold">Pour les sociétaires du club</p>
           </div>
         </div>

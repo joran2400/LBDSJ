@@ -18,7 +18,7 @@ const E = {
   archives: { vers: '/archives', libelle: 'Archives du club', court: 'Archives', icone: (t: number) => <IconeArchives taille={t} /> },
   contact: { vers: '/contact', libelle: 'Contact', icone: (t: number) => <IconeMessage taille={t} /> },
   compte: { vers: '/compte', libelle: 'Mon compte', icone: (t: number) => <IconePersonne taille={t} /> },
-  demande: { vers: '/demande-compte', libelle: 'Demander un compte', court: 'Demander un compte', icone: (t: number) => <IconePersonne taille={t} /> },
+  demande: { vers: '/demande-compte', libelle: 'Demander un compte (si sociétaire)', court: 'Demander un compte (si sociétaire)', icone: (t: number) => <IconePersonne taille={t} /> },
   connexion: { vers: '/connexion', libelle: 'Se connecter', court: 'Connexion', icone: (t: number) => <IconePersonne taille={t} /> },
   admin: { vers: '/admin', libelle: 'Espace administrateur', court: 'Admin', icone: (t: number) => <IconeCle taille={t} /> },
 } satisfies Record<string, Entree>

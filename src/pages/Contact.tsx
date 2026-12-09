@@ -89,7 +89,7 @@ export function Contact() {
         </>
       ) : (
         <form onSubmit={envoyer} className="flex flex-col gap-4 relative" noValidate>
-          <p>Une question, une information à signaler ? Écrivez-nous.</p>
+          <p className="font-semibold text-mauve-nuit">Contacter le secrétariat de LBDSJ</p>
           <ChampPiege valeur={piege} onChange={setPiege} />
           <Champ libelle="Nom" required value={d.nom} onChange={(e) => maj({ nom: e.target.value })} autoComplete="family-name" />
           <Champ libelle="Prénom" required value={d.prenom} onChange={(e) => maj({ prenom: e.target.value })} autoComplete="given-name" />
