@@ -74,13 +74,15 @@ function Info({ titre, children, large = false }: { titre: string; children: Rea
 // ---------- Formulaire de liste d'attente ----------
 // Catégories acceptées sur la liste d'attente des 12 Heures.
 const CATEGORIES_12H = ['M3', 'M4', 'F2', 'F3', 'F4'] as const
+const CLE_INSCRIT = 'lbdsj-liste-attente-12h-inscrit'
 
 function ListeAttente() {
   const vide = { nom: '', prenom: '', categorie: '', adresse: '', telephone: '', societe: '', email: '' }
   const [d, setD] = useState(vide)
   const [piege, setPiege] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
-  const [succes, setSucces] = useState(false)
+  // Une seule inscription par téléphone : une fois inscrit, le formulaire n'est plus proposé.
+  const [succes, setSucces] = useState(() => localStorage.getItem(CLE_INSCRIT) === '1')
   const [envoi, setEnvoi] = useState(false)
   const maj = (champs: Partial<typeof vide>) => setD({ ...d, ...champs })
 
@@ -97,6 +99,7 @@ function ListeAttente() {
     setEnvoi(true)
     try {
       await envoyerFormulairePublic('liste_attente', d, piege)
+      localStorage.setItem(CLE_INSCRIT, '1')
       setSucces(true)
       setD(vide)
     } catch (err) {
@@ -122,10 +125,7 @@ function ListeAttente() {
         sur la liste d'attente. Les équipes concernées recevront alors un courrier pour finaliser leur inscription.
       </p>
       {succes ? (
-        <>
-          <Message type="succes">Merci ! Vous êtes sur la liste d'attente.</Message>
-          <Bouton variante="secondaire" className="self-start" onClick={() => setSucces(false)}>Inscrire une autre personne</Bouton>
-        </>
+        <Message type="succes">Merci ! Vous êtes sur la liste d'attente.</Message>
       ) : (
         <form onSubmit={envoyer} className="flex flex-col gap-3 relative" noValidate>
           <ChampPiege valeur={piege} onChange={setPiege} />
