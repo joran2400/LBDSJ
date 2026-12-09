@@ -8,11 +8,13 @@ import { useAuth } from '../auth/Auth'
 import { IconeChevron, IconeFermer, IconeMenu, IconeSortie } from './Icones'
 import { entreesBarre, sectionsMenu } from './menu'
 import { useEnLigne } from './useEnLigne'
+import { useAlertesAdmin } from '../lib/alertesAdmin'
 
 export function MiseEnPage() {
   const { role, profil } = useAuth()
   const enLigne = useEnLigne()
   const liens = entreesBarre(role)
+  const alertes = useAlertesAdmin()  // compteur rouge sur « Admin » (toujours 0 pour les autres)
   const { pathname } = useLocation()
   const [menuOuvert, setMenuOuvert] = useState(false)
   const fermerMenu = useCallback(() => setMenuOuvert(false), [])
@@ -57,6 +59,7 @@ export function MiseEnPage() {
                   }`}
               >
                 {l.icone(18)}{l.court ?? l.libelle}
+                {l.vers === '/admin' && <PastilleRouge n={alertes.total} />}
               </NavLink>
             ))}
           </nav>
@@ -96,10 +99,11 @@ export function MiseEnPage() {
               <NavLink to={l.vers} end={l.vers === '/'} className="group flex flex-col items-center gap-0.5 pt-2 pb-1.5 min-h-14">
                 {({ isActive }) => (
                   <>
-                    <span className={`grid place-items-center w-14 h-8 rounded-full transition-colors ${
+                    <span className={`relative grid place-items-center w-14 h-8 rounded-full transition-colors ${
                       isActive ? 'bg-mauve text-white' : 'text-mauve-fonce/70 group-hover:bg-mauve-clair'
                     }`}>
                       {l.icone(22)}
+                      {l.vers === '/admin' && <PastilleRouge n={alertes.total} flottante />}
                     </span>
                     <span className={`text-[11px] leading-tight text-center ${isActive ? 'font-bold text-mauve' : 'font-medium text-gray-600'}`}>
                       {l.court ?? l.libelle}
@@ -158,6 +162,7 @@ function BoutonRetour() {
 // ---------- Menu latéral (☰) ----------
 function MenuLateral({ fermer }: { fermer: () => void }) {
   const { role, profil, seDeconnecter } = useAuth()
+  const alertes = useAlertesAdmin()
   const naviguer = useNavigate()
   const panneau = useRef<HTMLDivElement>(null)
 
@@ -223,6 +228,7 @@ function MenuLateral({ fermer }: { fermer: () => void }) {
                     >
                       <span className="w-9 h-9 rounded-lg bg-mauve/10 text-mauve grid place-items-center shrink-0">{l.icone(20)}</span>
                       <span className="flex-1">{l.libelle}</span>
+                      {l.vers === '/admin' && <PastilleRouge n={alertes.total} />}
                       <IconeChevron taille={18} className="text-mauve/40" />
                     </NavLink>
                   </li>
@@ -246,5 +252,17 @@ function MenuLateral({ fermer }: { fermer: () => void }) {
         )}
       </div>
     </div>
+  )
+}
+
+// Pastille rouge avec le nombre de choses qui attendent l'administrateur.
+function PastilleRouge({ n, flottante = false }: { n: number; flottante?: boolean }) {
+  if (!n) return null
+  return (
+    <span aria-label={`${n} en attente`}
+      className={`min-w-5 h-5 px-1 rounded-full bg-erreur text-white text-[11px] font-bold grid place-items-center ring-2 ring-white ${
+        flottante ? 'absolute -top-1 right-1' : ''}`}>
+      {n > 99 ? '99+' : n}
+    </span>
   )
 }

@@ -3,6 +3,12 @@
 Tout se fait depuis le bouton **Admin** (dans la barre du bas sur téléphone, en haut sur ordinateur, et aussi dans le menu ☰).
 L'ordinateur est plus confortable pour les listes et les exports.
 
+## Ce qui vous attend (en rouge)
+Dès qu'un sociétaire **demande un compte**, que quelqu'un **s'inscrit sur la liste d'attente des 12 Heures**
+ou vous **écrit** : vous recevez une **notification**, et l'application l'affiche en **rouge** :
+pastille sur le bouton **Admin**, encadré **« À traiter »** sur l'accueil, tuiles rouges dans l'espace admin.
+Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou le message lu.
+
 ## Comptes des membres
 - **Qui s'est connecté ?** Chaque compte affiche sa **dernière connexion** (ou « Jamais connecté »)
   et « Mot de passe provisoire pas encore changé » si besoin.

@@ -6,9 +6,14 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
-export type Sujet = 'events' | 'actualite' | 'journal' | 'archives' | 'twelve_hours_page' | 'tout'
+export type Sujet = 'events' | 'actualite' | 'journal' | 'archives' | 'twelve_hours_page'
+  | 'contact_messages' | 'demandes_compte' | 'twelve_hours_waitlist' | 'tout'
 
-const TABLES_EN_DIRECT: Exclude<Sujet, 'tout'>[] = ['events', 'actualite', 'journal', 'archives', 'twelve_hours_page']
+// Les trois dernières ne sont lisibles (et donc reçues) que par l'administrateur.
+const TABLES_EN_DIRECT: Exclude<Sujet, 'tout'>[] = [
+  'events', 'actualite', 'journal', 'archives', 'twelve_hours_page',
+  'contact_messages', 'demandes_compte', 'twelve_hours_waitlist',
+]
 const ecouteurs = new Set<(s: Sujet) => void>()
 let demarre = false
 

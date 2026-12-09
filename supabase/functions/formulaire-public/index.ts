@@ -183,6 +183,12 @@ Deno.serve(async (req) => {
       nom, prenom, categorie, adresse, telephone, club: societe, email,
     })
     if (error) return erreur('L\'enregistrement a échoué. Réessayez plus tard.', 500)
+    // L'administrateur est prévenu sur son téléphone.
+    await notifier(base, 'admins', {
+      titre: "Liste d'attente des 12 Heures",
+      texte: `${prenom} ${nom} (${categorie}, ${societe}) s'est inscrit(e) sur la liste d'attente.`,
+      url: '/admin/liste-attente',
+    }).catch(() => 0)
   } else {
     const contact = champ(d.contact, 200)
     const message = champ(d.message, 3000)

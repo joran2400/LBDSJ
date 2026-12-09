@@ -10,6 +10,7 @@ import { BlocActualite } from '../components/BlocActualite'
 import { BandeauNotifications } from '../components/Notifications'
 import { Chargement, Message } from '../components/ui'
 import { dateLongue, heure } from '../lib/dates'
+import { useAlertesAdmin } from '../lib/alertesAdmin'
 import {
   COULEURS_RUBRIQUE, estPasse, etatInscriptions, libelleRubrique, trierParDate, useEvenements, useTypesEvenements, type Evenement,
 } from '../lib/evenements'
@@ -55,6 +56,8 @@ export function Accueil() {
       </section>
 
       {message && <Message type="succes">{message}</Message>}
+
+      {role === 'admin' && <AlertesAccueil />}
 
       <BandeauNotifications />
 
@@ -144,5 +147,35 @@ function ProchainEvenement({ e, etat }: { e: Evenement; etat: string | null }) {
       </div>
       <IconeChevron taille={20} className="text-mauve shrink-0" />
     </Link>
+  )
+}
+
+// Admin : ce qui attend, bien visible en rouge (demandes de compte, liste d'attente, messages).
+function AlertesAccueil() {
+  const { demandes, attente, messages, total } = useAlertesAdmin()
+  if (!total) return null
+  const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
+  const lignes = [
+    demandes > 0 && { vers: '/admin/comptes', texte: `${pluriel(demandes, 'demande')} de compte sociétaire à valider` },
+    attente > 0 && { vers: '/admin/liste-attente', texte: `${pluriel(attente, 'nouvelle inscription')} en liste d'attente (12 Heures)` },
+    messages > 0 && { vers: '/admin/messages', texte: `${pluriel(messages, 'message')} non lu${messages > 1 ? 's' : ''}` },
+  ].filter((x): x is { vers: string; texte: string } => !!x)
+  return (
+    <section aria-label="À traiter" className="rounded-2xl bg-red-50 ring-2 ring-erreur p-3 flex flex-col gap-1.5">
+      <h2 className="flex items-center gap-2 font-extrabold text-erreur">
+        <span className="min-w-6 h-6 px-1.5 rounded-full bg-erreur text-white text-xs grid place-items-center">{total}</span>
+        À traiter
+      </h2>
+      <ul className="flex flex-col gap-1">
+        {lignes.map((l) => (
+          <li key={l.vers}>
+            <Link to={l.vers} className="flex items-center justify-between gap-2 min-h-11 rounded-xl bg-white px-3 font-semibold text-gray-900 ring-1 ring-erreur/30">
+              {l.texte}
+              <span aria-hidden="true" className="text-erreur font-bold">›</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

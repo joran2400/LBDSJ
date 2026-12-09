@@ -4,20 +4,33 @@ import { Bouton, Carte, Chargement, Message, Titre } from '../../components/ui'
 import { dateCourte } from '../../lib/dates'
 import { telechargerCsv, telechargerExcel, type Feuille } from '../../lib/inscriptions'
 import { supabase } from '../../lib/supabase'
+import { useActualisation } from '../../lib/direct'
 
 type Personne = {
   id: string; nom: string; prenom: string; categorie: string | null; email: string | null
-  club: string | null; telephone: string | null; adresse: string | null; created_at: string
+  club: string | null; telephone: string | null; adresse: string | null; vue: boolean; created_at: string
 }
 
 export function ListeAttente() {
   const [liste, setListe] = useState<Personne[] | null>(null)
   const [aSupprimer, setASupprimer] = useState<string | null>(null)
+  // Inscriptions nouvelles à l'ouverture de la page : affichées « Nouveau » pendant cette visite.
+  const [nouvelles, setNouvelles] = useState<Set<string>>(new Set())
 
   const charger = useCallback(() => {
-    supabase.from('twelve_hours_waitlist').select('*').order('created_at').then(({ data }) => setListe((data ?? []) as Personne[]))
+    supabase.from('twelve_hours_waitlist').select('*').order('created_at').then(({ data }) => {
+      const l = (data ?? []) as Personne[]
+      setListe(l)
+      const pasVues = l.filter((p) => !p.vue).map((p) => p.id)
+      if (pasVues.length) {
+        setNouvelles((avant) => new Set([...avant, ...pasVues]))
+        // Vues par l'admin : le compteur rouge disparaît.
+        void supabase.from('twelve_hours_waitlist').update({ vue: true }).in('id', pasVues).then(() => undefined)
+      }
+    })
   }, [])
-  useEffect(charger, [charger])
+  const maj = useActualisation(['twelve_hours_waitlist'])
+  useEffect(charger, [charger, maj])
 
   if (!liste) return <Chargement />
 
@@ -47,7 +60,10 @@ export function ListeAttente() {
       <ol className="flex flex-col gap-2">
         {liste.map((p, i) => (
           <li key={p.id}>
-            <Carte className="flex flex-col gap-1">
+            <Carte className={`flex flex-col gap-1 ${nouvelles.has(p.id) ? "!ring-2 !ring-erreur" : ""}`}>
+              {nouvelles.has(p.id) && (
+                <span className="self-start rounded-full bg-erreur text-white text-xs font-bold px-2.5 py-0.5">Nouveau</span>
+              )}
               <p className="font-bold text-base">{i + 1}. {p.prenom} {p.nom}</p>
               {p.club && <p className="text-gray-700">Société : {p.club}</p>}
               {p.adresse && <p className="whitespace-pre-line">{p.adresse}</p>}

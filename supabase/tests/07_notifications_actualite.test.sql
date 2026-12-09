@@ -4,7 +4,7 @@
 -- =====================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(34);
 
 delete from public.profiles;
 delete from public.journal;
@@ -120,6 +120,21 @@ select ok((select de_admin from public.reponses_messages where message_id = '990
   'Conversation : une réponse de l''admin est marquée comme telle');
 select ok((select dernier_echange > now() - interval '1 minute' from public.contact_messages where id = '99000000-0000-0000-0000-000000000001'),
   'Conversation : la date du dernier échange suit la réponse');
+
+-- ---------- Liste d'attente : « vue » par l'admin seulement ----------
+insert into public.twelve_hours_waitlist (id, nom, prenom) values ('99000000-0000-0000-0000-000000000002', 'ATT', 'Z');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b8","role":"authenticated"}';
+update public.twelve_hours_waitlist set vue = true where id = '99000000-0000-0000-0000-000000000002';
+reset role;
+select ok(not (select vue from public.twelve_hours_waitlist where id = '99000000-0000-0000-0000-000000000002'),
+  'Liste d''attente : un sociétaire ne peut pas marquer une inscription comme vue');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a8","role":"authenticated"}';
+update public.twelve_hours_waitlist set vue = true where id = '99000000-0000-0000-0000-000000000002';
+reset role;
+select ok((select vue from public.twelve_hours_waitlist where id = '99000000-0000-0000-0000-000000000002'),
+  'Liste d''attente : l''admin marque une inscription comme vue');
 
 select * from finish();
 rollback;
