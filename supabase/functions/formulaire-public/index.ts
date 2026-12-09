@@ -175,10 +175,11 @@ Deno.serve(async (req) => {
     if (!adresse) return erreur('Indiquez votre adresse.')
     if (!telephone) return erreur('Indiquez votre numéro de téléphone portable.')
     if (!societe) return erreur('Indiquez votre société.')
-    if (email && !estEmail(email)) return erreur('L\'adresse e-mail n\'est pas valide.')
+    if (!email) return erreur('Indiquez votre adresse e-mail.')
+    if (!estEmail(email)) return erreur("L'adresse e-mail n'est pas valide.")
     // La société est rangée dans la colonne « club ».
     const { error } = await base.from('twelve_hours_waitlist').insert({
-      nom, prenom, categorie, adresse, telephone, club: societe, email: email || null,
+      nom, prenom, categorie, adresse, telephone, club: societe, email,
     })
     if (error) return erreur('L\'enregistrement a échoué. Réessayez plus tard.', 500)
   } else {

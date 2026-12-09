@@ -92,6 +92,8 @@ function ListeAttente() {
     if (!d.adresse.trim()) { setErreur('Indiquez votre adresse.'); return }
     if (!d.telephone.trim()) { setErreur('Indiquez votre numéro de téléphone portable.'); return }
     if (!d.societe.trim()) { setErreur('Indiquez votre société.'); return }
+    if (!d.email.trim()) { setErreur('Indiquez votre adresse e-mail.'); return }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())) { setErreur("L'adresse e-mail n'est pas valide."); return }
     setEnvoi(true)
     try {
       await envoyerFormulairePublic('liste_attente', d, piege)
@@ -144,7 +146,7 @@ function ListeAttente() {
             onChange={(e) => maj({ adresse: e.target.value })} autoComplete="street-address" placeholder="N°, rue, code postal, ville" />
           <Champ libelle="Téléphone portable" required type="tel" inputMode="tel" value={d.telephone} onChange={(e) => maj({ telephone: e.target.value })} autoComplete="tel" />
           <Champ libelle="Société" required value={d.societe} onChange={(e) => maj({ societe: e.target.value })} autoComplete="organization" />
-          <Champ libelle="E-mail (facultatif)" type="email" inputMode="email" value={d.email} onChange={(e) => maj({ email: e.target.value })} autoComplete="email" />
+          <Champ libelle="E-mail" required type="email" inputMode="email" value={d.email} onChange={(e) => maj({ email: e.target.value })} autoComplete="email" />
           {erreur && <Message type="erreur">{erreur}</Message>}
           <Bouton type="submit" pleineLargeur disabled={envoi}>{envoi ? 'Envoi…' : 'M\'inscrire sur la liste d\'attente'}</Bouton>
         </form>
