@@ -122,7 +122,7 @@ Tout le monde peut les lire, même sans compte.
   annoncer de partie ces jours-là. Bouton **Rouvrir** pour annuler la fermeture.
 - **Prêt de matériel** (onglet d'Occupation du boulodrome) : en bas, **Qui a accès au prêt de
   matériel ?** → cochez les licenciés ou sociétaires autorisés. Eux seuls (et vous) voient l'onglet.
-  Ils notent ce qui est prêté, combien, à qui (prénom et nom, ou « pour moi-même ») et la date.
+  Ils notent ce qui est prêté, combien, à qui et son club (ou « pour moi-même ») et la date.
   Tableau des **prêts en cours** : la case **Rendu** ne peut être cochée que par la personne qui a
   noté le prêt, ou par vous. Les prêts rendus restent consultables (« Matériel rendu »).
 

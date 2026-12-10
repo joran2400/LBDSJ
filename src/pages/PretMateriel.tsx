@@ -17,8 +17,8 @@ type Pret = {
   materiel: string
   quantite: number
   pour_nous: boolean
-  emprunteur_prenom: string | null
-  emprunteur_nom: string | null
+  emprunteur_prenom: string | null // « Prêté à » : nom de la personne
+  emprunteur_nom: string | null    // son club
   date_pret: string
   cree_par: string | null
   rendu: boolean
@@ -62,7 +62,7 @@ export function PretMateriel() {
 
   const aQui = (p: Pret) => (p.pour_nous
     ? `${nomMembre(p.cree_par)} (emprunt personnel)`
-    : [p.emprunteur_prenom, p.emprunteur_nom].filter(Boolean).join(' '))
+    : `${p.emprunteur_prenom ?? ''}${p.emprunteur_nom ? ` (${p.emprunteur_nom})` : ''}`)
   const peutRendre = (p: Pret) => admin || p.cree_par === profil?.id
 
   const marquerRendu = async (p: Pret, rendu: boolean) => {
@@ -194,12 +194,12 @@ function NouveauPret({ apres }: { apres: () => void }) {
     const q = Number(quantite)
     if (!materiel.trim()) { setErreur('Indiquez le matériel prêté.'); return }
     if (!Number.isInteger(q) || q < 1) { setErreur('Indiquez combien (au moins 1).'); return }
-    if (!pourNous && (!prenom.trim() || !nom.trim())) { setErreur('Indiquez le prénom et le nom de la personne.'); return }
+    if (!pourNous && (!prenom.trim() || !nom.trim())) { setErreur('Indiquez à qui le matériel est prêté et son club.'); return }
     if (!date) { setErreur('Indiquez la date du prêt.'); return }
     setEnvoi(true)
     const { error } = await supabase.from('prets_materiel').insert({
       materiel: materiel.trim(), quantite: q, pour_nous: pourNous, date_pret: date, cree_par: profil!.id,
-      emprunteur_prenom: pourNous ? null : prenom.trim(), emprunteur_nom: pourNous ? null : nom.trim().toUpperCase(),
+      emprunteur_prenom: pourNous ? null : prenom.trim(), emprunteur_nom: pourNous ? null : nom.trim(),
     })
     setEnvoi(false)
     if (error) { setErreur('Le prêt n\'a pas pu être enregistré. Réessayez.'); return }
@@ -221,8 +221,8 @@ function NouveauPret({ apres }: { apres: () => void }) {
         <CaseACocher libelle="Je l'emprunte pour moi-même" coche={pourNous} onChange={setPourNous} />
         {!pourNous && (
           <div className="grid grid-cols-2 gap-3">
-            <Champ libelle="Son prénom" required maxLength={100} value={prenom} onChange={(e) => setPrenom(e.target.value)} />
-            <Champ libelle="Son nom" required maxLength={100} value={nom} onChange={(e) => setNom(e.target.value)} />
+            <Champ libelle="Prêté à (nom)" required maxLength={100} value={prenom} onChange={(e) => setPrenom(e.target.value)} />
+            <Champ libelle="Club" required maxLength={100} value={nom} onChange={(e) => setNom(e.target.value)} />
           </div>
         )}
         <Champ libelle="Date du prêt" required type="date" value={date} onChange={(e) => setDate(e.target.value)} />
