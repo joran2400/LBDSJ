@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { Bouton, BoutonLien, Carte, Chargement, ChoixBoutons, Message, Titre } from '../../components/ui'
 import { dateCourte, dateLongue } from '../../lib/dates'
-import { estPasse, trierParDate, useEvenements, useTypesEvenements, type Evenement } from '../../lib/evenements'
+import { estPasse, formulesDe, trierParDate, useEvenements, useTypesEvenements, type Evenement } from '../../lib/evenements'
 import {
   COLONNES_INSCRIPTION, annulerInscription, feuillesExport, joueursTries, nomComplet, nomFichier,
   telechargerCsv, telechargerExcel, type Feuille, type Inscription,
@@ -86,7 +86,9 @@ export function AdminInscriptionsEvenement() {
   if (!e || !type) return <Message type="erreur">Cet événement n'existe plus.</Message>
 
   const liste = inscriptions ?? []
-  const feuilles = feuillesExport(type, liste)
+  const formules = formulesDe(type, types)
+  const feuilles = feuillesExport(type, liste, formules)
+  const libelleFormule = (code: string | null) => formules.find((f) => f.code === code)?.libelle
   const societaires = type.format === 'societaire'
   const nbJoueurs = societaires ? liste.filter((i) => i.joue).length : liste.reduce((s, i) => s + i.registration_players.length, 0)
   const totalRepas = liste.reduce((s, i) => s + i.nb_repas, 0)
@@ -137,6 +139,9 @@ export function AdminInscriptionsEvenement() {
           <>
             <p><strong>{liste.length}</strong> {type.joueurs_max === 1 ? 'joueur(s)' : 'équipe(s)'}</p>
             {type.joueurs_max !== 1 && <p><strong>{nbJoueurs}</strong> joueurs</p>}
+            {formules.map((f) => (
+              <p key={f.code}>{f.libelle} : <strong>{liste.filter((i) => i.type_code === f.code).length}</strong></p>
+            ))}
           </>
         )}
       </Carte>
@@ -164,7 +169,12 @@ export function AdminInscriptionsEvenement() {
 
         {!societaires && liste.map((i, n) => (
           <Carte key={i.id} className="flex flex-col gap-2">
-            <p className="font-bold text-mauve">{type.joueurs_max === 1 ? `Joueur ${n + 1}` : `Équipe ${n + 1}`}</p>
+            <p className="font-bold text-mauve">
+              {type.joueurs_max === 1 ? `Joueur ${n + 1}` : `Équipe ${n + 1}`}
+              {libelleFormule(i.type_code) && (
+                <span className="ml-2 inline-flex rounded-full bg-mauve text-white text-sm px-2.5 py-0.5 align-middle">{libelleFormule(i.type_code)}</span>
+              )}
+            </p>
             <ul className="flex flex-col gap-1">
               {joueursTries(i).map((j) => (
                 <li key={j.id}>

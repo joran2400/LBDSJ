@@ -18,6 +18,10 @@ export type TypeEvenement = {
   joueurs_max: number | null
   demande_categorie: boolean
   ordre: number
+  // Fédéraux : formules proposées à l'inscription (codes d'autres types, ex. Simple F3 / Simple F4).
+  formules: string[]
+  // Proposé à l'admin dans « Nouvel événement » (faux pour les formules).
+  choix_admin: boolean
 }
 
 export type Evenement = {
@@ -167,4 +171,9 @@ export function useEvenements(): { evenements: Evenement[] | null; erreur: strin
     return () => { actif = false }
   }, [maj])
   return { evenements, erreur }
+}
+
+// Formules d'inscription d'un type (vide si l'événement n'en propose pas).
+export function formulesDe(type: TypeEvenement, types: TypeEvenement[]): TypeEvenement[] {
+  return type.formules.map((c) => types.find((t) => t.code === c)).filter((t): t is TypeEvenement => !!t)
 }

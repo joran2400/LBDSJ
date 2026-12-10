@@ -79,7 +79,9 @@ export function CarteInscription({ inscription: i, evenement: e, apresAnnulation
       </Link>
       {!compacte && type?.format === 'equipe' && (
         <div className="rounded-xl bg-mauve-pale p-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-mauve mb-1">Équipe</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-mauve mb-1">
+            {i.type_code ? `Équipe · ${types?.find((t) => t.code === i.type_code)?.libelle ?? ''}` : 'Équipe'}
+          </p>
           <ul className="flex flex-col gap-0.5">
             {joueurs.map((j) => (
               <li key={j.id} className="text-sm">

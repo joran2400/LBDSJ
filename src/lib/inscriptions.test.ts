@@ -10,7 +10,7 @@ const membre = (nom: string): JoueurSaisi => ({ profile_id: nom, nom, prenom: 'P
 
 function inscription(id: string, joue: boolean, nb_repas: number, joueurs: [string, string | null][], date = '2027-01-01'): Inscription {
   return {
-    id, event_id: 'e', cree_par: null, joue, nb_repas, created_at: date + 'T10:00:00Z',
+    id, event_id: 'e', cree_par: null, joue, nb_repas, created_at: date + 'T10:00:00Z', type_code: null,
     registration_players: joueurs.map(([nom, profile_id], ordre) => ({
       id: id + ordre, registration_id: id, profile_id, nom, prenom: 'Jean', n_licence: 'L' + ordre, categorie: 'M4', ordre,
     })),
@@ -44,6 +44,17 @@ describe('exports', () => {
     expect(f[0].lignes.map((l) => [l[0], l[1], l[5]])).toEqual([
       [1, 'UN', 'LBDSJ'], [1, 'UNBIS', 'LBDSJ'], [2, 'DEUX', 'LBDSJ'], [2, 'EXT', 'Autre club'],
     ])
+  })
+  it('fédéraux : une feuille par catégorie choisie', () => {
+    const f3 = { ...double, code: 'fed_double', libelle: 'Double F3' }
+    const f4 = { ...double, code: 'fed_double_f4', libelle: 'Double F4' }
+    const f = feuillesExport({ ...double, formules: ['fed_double', 'fed_double_f4'] }, [
+      { ...inscription('a', true, 0, [['UN', 'p1'], ['DEUX', 'p2']]), type_code: 'fed_double_f4' },
+      { ...inscription('b', true, 0, [['TROIS', 'p3'], ['QUATRE', 'p4']]), type_code: 'fed_double' },
+    ], [f3, f4])
+    expect(f.map((x) => x.nom)).toEqual(['Double F3', 'Double F4'])
+    expect(f[0].lignes.map((l) => l[1])).toEqual(['TROIS', 'QUATRE'])
+    expect(f[1].lignes.map((l) => l[1])).toEqual(['UN', 'DEUX'])
   })
   it('concours sociétaires : onglets Joueurs et Repas avec le total des repas', () => {
     const f = feuillesExport(soupe, [

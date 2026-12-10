@@ -1,10 +1,13 @@
 // Partie « Inscriptions » du détail d'un événement :
 // bouton « S'inscrire » si la personne y a droit, nombre d'équipes (secteurs / fédéraux),
 // ou la raison pour laquelle on ne peut pas s'inscrire.
+// Fédéraux : un bouton par catégorie (ex. « Simple F3 » / « Simple F4 »).
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/Auth'
 import type { Evenement, TypeEvenement } from '../lib/evenements'
-import { estPasse } from '../lib/evenements'
+import { estPasse, formulesDe, useTypesEvenements } from '../lib/evenements'
+import { texteNbJoueurs } from '../lib/inscriptions'
+import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { BoutonLien, Carte, Message } from './ui'
 
@@ -12,6 +15,8 @@ export function BlocInscription({ evenement: e, type }: { evenement: Evenement; 
   const { role, profil } = useAuth()
   const [nbEquipes, setNbEquipes] = useState<number | null>(null)
   const [dejaInscrit, setDejaInscrit] = useState<boolean | null>(null)
+  const types = useTypesEvenements()
+  const formules = types ? formulesDe(type, types) : []
 
   useEffect(() => {
     if (role === 'invite' || type.format === 'aucune') return
@@ -36,7 +41,7 @@ export function BlocInscription({ evenement: e, type }: { evenement: Evenement; 
       {nbEquipes !== null && (
         <p className="text-base">
           <strong>{nbEquipes}</strong>{' '}
-          {type.format === 'equipe'
+          {type.format === 'equipe' && formules.length === 0
             ? (type.joueurs_max === 1 ? `joueur${nbEquipes > 1 ? 's' : ''} inscrit${nbEquipes > 1 ? 's' : ''}` : `équipe${nbEquipes > 1 ? 's' : ''} inscrite${nbEquipes > 1 ? 's' : ''}`)
             : `inscription${nbEquipes > 1 ? 's' : ''}`}
         </p>
@@ -54,7 +59,22 @@ export function BlocInscription({ evenement: e, type }: { evenement: Evenement; 
             </>
           )
           : ouvert
-            ? <BoutonLien to={`/evenement/${e.id}/inscription`} pleineLargeur>S'inscrire</BoutonLien>
+            ? formules.length > 0
+              ? (
+                <div className="flex flex-col gap-2">
+                  <p className="font-semibold">Choisissez votre catégorie pour vous inscrire&nbsp;:</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {formules.map((f) => (
+                      <Link key={f.code} to={`/evenement/${e.id}/inscription?formule=${f.code}`}
+                        className="flex flex-col items-center justify-center gap-0.5 min-h-16 rounded-2xl bg-mauve text-white px-3 py-2 text-center shadow-sm active:scale-[.98] transition">
+                        <span className="font-extrabold">S'inscrire en {f.libelle}</span>
+                        <span className="text-xs text-white/85">{texteNbJoueurs(f)}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )
+              : <BoutonLien to={`/evenement/${e.id}/inscription`} pleineLargeur>S'inscrire</BoutonLien>
             : !passe && <p>Les inscriptions sont fermées.</p>
       )}
 

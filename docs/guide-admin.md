@@ -35,6 +35,10 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
   **type**, puis titre, dates, heure, lieu, description.
 - Les **droits d'inscription viennent du type** (ex. secteurs : licenciés seulement ; quadrette :
   4 ou 5 joueurs). Il n'y a rien à régler.
+- **Fédéraux** : pas de catégorie à choisir. Types : **Fédéral simple**, **Fédéral double**,
+  **Quadrette / Triple féminin**, **Fédéral double mixte** et **Vétérans** (ces deux derniers :
+  sans inscription). C'est le **licencié qui choisit sa catégorie** en s'inscrivant :
+  Simple F3 ou F4, Double F3 ou F4, Quadrette M3 ou Triple féminin F3/F4.
 - **Inscriptions ouvertes** : à cocher pour ouvrir, décocher pour fermer. La **date limite**
   (facultative) ferme les inscriptions automatiquement.
 - **Besoin de bénévoles** : l'événement apparaît dans le Coin des bénévoles.
@@ -46,7 +50,8 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
   et **Repas** avec les totaux pour un concours sociétaires).
 - **+ Inscrire quelqu'un**, **Modifier**, **Désinscrire** : possible même quand c'est fermé.
 - **Télécharger (Excel)**, **CSV** ou **Imprimer** : une ligne par joueur avec le numéro d'équipe ;
-  pour un concours sociétaires, les listes Joueurs et Repas (avec le total des repas).
+  pour un concours sociétaires, les listes Joueurs et Repas (avec le total des repas) ;
+  pour un fédéral, **un onglet par catégorie** (ex. Simple F3 et Simple F4).
 - Les membres ne voient que le **nombre d'équipes** (secteurs, fédéraux) ; jamais les noms ;
   rien pour les concours sociétaires.
 

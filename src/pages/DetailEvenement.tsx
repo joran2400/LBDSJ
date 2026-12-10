@@ -9,8 +9,9 @@ import { IconeCalendrier, IconeLieu } from '../components/Icones'
 import { Bouton, BoutonLien, Carte, Chargement, Message, Titre } from '../components/ui'
 import { dateLongue, heure } from '../lib/dates'
 import {
-  degradeRubrique, estPasse, etatInscriptions, libelleRubrique, oublierEvenements, publicDuType, useEvenements, useTypesEvenements,
+  degradeRubrique, estPasse, etatInscriptions, formulesDe, libelleRubrique, oublierEvenements, publicDuType, useEvenements, useTypesEvenements,
 } from '../lib/evenements'
+import { texteNbJoueurs } from '../lib/inscriptions'
 import { supabase } from '../lib/supabase'
 
 export function DetailEvenement() {
@@ -84,7 +85,9 @@ export function DetailEvenement() {
         <dl>
           {ligne('Rubrique', libelleRubrique(e.rubrique))}
           {type && ligne('Inscription', publicDuType(type) ?? '')}
-          {type?.format === 'equipe' && type.joueurs_min && ligne('Joueurs par équipe',
+          {type && types && type.formules.length > 0 && ligne('Catégories',
+            formulesDe(type, types).map((f) => `${f.libelle} (${texteNbJoueurs(f)})`).join(' · '))}
+          {type?.format === 'equipe' && type.formules.length === 0 && type.joueurs_min && ligne('Joueurs par équipe',
             type.joueurs_min === type.joueurs_max ? `${type.joueurs_min}` : `${type.joueurs_min} ou ${type.joueurs_max}`)}
           {e.date_limite && ligne('Date limite', dateLongue(e.date_limite))}
         </dl>

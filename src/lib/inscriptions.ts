@@ -23,6 +23,7 @@ export type Inscription = {
   joue: boolean
   nb_repas: number
   created_at: string
+  type_code: string | null // formule choisie (fédéraux), ex. 'fed_simple_f4'
   registration_players: Joueur[]
   events?: Evenement
 }
@@ -80,9 +81,11 @@ function message(error: { message: string; code?: string }): string {
 
 // Enregistre une nouvelle inscription, ou modifie une inscription existante (si id fourni).
 export async function enregistrerInscription(params: {
-  id?: string; eventId: string; joueurs: JoueurSaisi[]; joue: boolean; nbRepas: number
+  id?: string; eventId: string; joueurs: JoueurSaisi[]; joue: boolean; nbRepas: number; formule?: string | null
 }): Promise<void> {
-  const args = { p_joueurs: versBase(params.joueurs), p_joue: params.joue, p_nb_repas: params.nbRepas }
+  const args = {
+    p_joueurs: versBase(params.joueurs), p_joue: params.joue, p_nb_repas: params.nbRepas, p_formule: params.formule ?? null,
+  }
   const { error } = params.id
     ? await supabase.rpc('modifier_inscription', { p_id: params.id, ...args })
     : await supabase.rpc('inscrire', { p_event: params.eventId, ...args })
@@ -128,8 +131,15 @@ const cat = (c: Categorie | null) => (c ? LIBELLE_CATEGORIE[c] : '')
 
 // Prépare les feuilles d'export d'un événement.
 //  - épreuves par équipes : une feuille « Inscrits », une ligne par joueur, colonne « Équipe » ;
-//  - concours sociétaires : feuilles « Joueurs » et « Repas » (avec le total des repas).
-export function feuillesExport(type: TypeEvenement, inscriptions: Inscription[]): Feuille[] {
+//  - concours sociétaires : feuilles « Joueurs » et « Repas » (avec le total des repas) ;
+//  - fédéraux avec catégories (formules) : une feuille « Inscrits » par catégorie (ex. « Simple F3 »).
+export function feuillesExport(type: TypeEvenement, inscriptions: Inscription[], formules: TypeEvenement[] = []): Feuille[] {
+  if (formules.length > 0) {
+    return formules.map((f) => ({
+      ...feuillesExport(f, inscriptions.filter((i) => i.type_code === f.code))[0],
+      nom: f.libelle.replace(/[\/?*[\]:]/g, '-'),
+    }))
+  }
   const triees = [...inscriptions].sort((a, b) => a.created_at.localeCompare(b.created_at))
 
   if (type.format === 'societaire') {

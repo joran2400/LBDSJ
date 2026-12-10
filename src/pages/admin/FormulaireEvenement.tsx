@@ -7,7 +7,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Bouton, CaseACocher, Champ, Chargement, ChoixBoutons, Message, Titre, ZoneTexte } from '../../components/ui'
 import {
-  COLONNES_EVENEMENT, RUBRIQUES, oublierEvenements, publicDuType, useTypesEvenements, type Evenement, type Rubrique,
+  COLONNES_EVENEMENT, RUBRIQUES, formulesDe, oublierEvenements, publicDuType, useTypesEvenements, type Evenement, type Rubrique,
 } from '../../lib/evenements'
 import { supabase } from '../../lib/supabase'
 import { OptionsPublication } from '../../components/Notifications'
@@ -66,13 +66,15 @@ export function FormulaireEvenement() {
     })
   }, [id, copie])
 
-  const typesDeLaRubrique = (types ?? []).filter((t) => t.rubrique === s.rubrique)
+  // Types proposés à l'admin (les formules des fédéraux — Simple F3… — ne le sont pas :
+  // c'est le licencié qui choisit sa catégorie en s'inscrivant).
+  const typesDeLaRubrique = (types ?? []).filter((t) => t.rubrique === s.rubrique && (t.choix_admin || t.code === s.type_code))
   const type = types?.find((t) => t.code === s.type_code)
 
   // Si la rubrique n'a qu'un seul type, il est choisi automatiquement.
   useEffect(() => {
     if (!types || type?.rubrique === s.rubrique) return
-    const liste = types.filter((t) => t.rubrique === s.rubrique)
+    const liste = types.filter((t) => t.rubrique === s.rubrique && t.choix_admin)
     setS((avant) => ({ ...avant, type_code: liste.length === 1 ? liste[0].code : '' }))
   }, [types, s.rubrique, type?.rubrique])
 
@@ -142,7 +144,14 @@ export function FormulaireEvenement() {
             options={typesDeLaRubrique.map((t) => ({ valeur: t.code, libelle: t.libelle }))}
             onChange={choisirType} />
         )}
-        {type && <Message type="info">{type.libelle} : {publicDuType(type)}</Message>}
+        {type && (
+          <Message type="info">
+            {type.libelle} : {publicDuType(type)}
+            {types && type.formules.length > 0 && (
+              <> Les licenciés choisiront leur catégorie en s'inscrivant : {formulesDe(type, types).map((f) => f.libelle).join(' ou ')}.</>
+            )}
+          </Message>
+        )}
 
         <Champ libelle="Titre" required value={s.titre} onChange={(e) => maj({ titre: e.target.value })} />
         <div className="grid sm:grid-cols-2 gap-4">

@@ -34,7 +34,7 @@ insert into public.events (type_code, rubrique, titre, date_debut, date_fin, heu
    null, true, null, false),
   ('sect_simple', 'secteurs', '[DÉMO] Secteur simple (fermé)', current_date + 25, null, '08:00', 'Tain-l''Hermitage',
    null, false, null, false),
-  ('fed_triple', 'federaux', '[DÉMO] Fédéral triple féminin', current_date + 30, null, '08:30', 'Annonay',
+  ('fed_evt_quadrette', 'federaux', '[DÉMO] Quadrette / Triple féminin', current_date + 30, null, '08:30', 'Annonay',
    null, true, null, false),
   ('cdf', 'championnats_france', '[DÉMO] Championnat de France quadrettes', current_date + 60, current_date + 62, null, 'Saint-Étienne',
    'Pas d''inscription dans l''application.', false, null, false),

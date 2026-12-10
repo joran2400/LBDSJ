@@ -24,7 +24,7 @@ insert into public.contact_messages (id, nom, prenom, contact, message) values
 select is((select libelle from public.event_types where code = 'sect_simple'), 'Simple M3', 'Secteur simple M3');
 select is((select libelle from public.event_types where code = 'sect_simple_m4'), 'Simple M4', 'Secteur simple M4 distinct');
 select is((select libelle from public.event_types where code = 'fed_double_f4'), 'Double F4', 'Fédéral double F4 distinct');
-select is((select libelle from public.event_types where code = 'fed_triple'), 'Triplette F3/F4', 'Triplette F3/F4 groupée');
+select is((select libelle from public.event_types where code = 'fed_triple'), 'Triple féminin F3/F4', 'Triple féminin F3/F4 (formule de la quadrette)');
 
 -- ---------- INVITÉ ----------
 set local role anon;

@@ -18,14 +18,15 @@ import { Bouton, CaseACocher, Carte, Champ, Liste, Message } from './ui'
 
 type Props = {
   evenement: Evenement
-  type: TypeEvenement
+  type: TypeEvenement           // règles de l'équipe (pour un fédéral : celles de la catégorie choisie)
+  formule?: string | null       // fédéraux : catégorie choisie (ex. 'fed_simple_f4')
   existante?: Inscription
   admin?: boolean
   apresEnregistrement: () => void
   annuler: () => void
 }
 
-export function FormulaireInscription({ evenement, type, existante, admin = false, apresEnregistrement, annuler }: Props) {
+export function FormulaireInscription({ evenement, type, formule = null, existante, admin = false, apresEnregistrement, annuler }: Props) {
   const { profil } = useAuth()
   const equipe = type.format === 'equipe'
   const max = type.joueurs_max ?? 1
@@ -72,7 +73,7 @@ export function FormulaireInscription({ evenement, type, existante, admin = fals
     }
     setEnvoi(true)
     try {
-      await enregistrerInscription({ id: existante?.id, eventId: evenement.id, joueurs, joue, nbRepas: equipe ? 0 : nbRepas })
+      await enregistrerInscription({ id: existante?.id, eventId: evenement.id, joueurs, joue, nbRepas: equipe ? 0 : nbRepas, formule })
       apresEnregistrement()
     } catch (err) {
       setErreur((err as Error).message)

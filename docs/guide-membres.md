@@ -30,6 +30,8 @@ Le logo du club apparaît sur l'écran d'accueil : il suffit de toucher l'icône
    J'ajoute mes coéquipiers : **Joueur du club** (je le choisis dans la liste) ou
    **Joueur d'un autre club** (n° de licence, nom, prénom, catégorie).
    Le nombre de joueurs demandé est rappelé (ex. « 4 ou 5 joueurs » pour une quadrette).
+   **Fédéraux** : je choisis d'abord ma catégorie (ex. **S'inscrire en Simple F3** ou
+   **S'inscrire en Simple F4** ; Quadrette M3 ou Triple féminin F3/F4).
 3. **Concours sociétaires** : je coche **Je joue** et/ou j'indique le **nombre de repas**
    (on peut prendre seulement le repas).
 4. **Valider l'inscription**. Elle apparaît dans **Mes inscriptions**, et aussi dans celles de
