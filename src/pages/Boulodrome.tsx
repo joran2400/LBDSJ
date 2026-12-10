@@ -1,9 +1,11 @@
 // Occupation du boulodrome : « Je vais jouer le jj/mm de hh à hh ».
 // Simple annonce, visible par les membres. Le créateur ou l'admin peut la modifier ou la supprimer.
 // L'admin peut aussi FERMER le boulodrome certains jours (on ne peut alors plus y annoncer de partie).
+// Onglet « Prêt de matériel » : seulement pour les personnes choisies par l'admin (voir PretMateriel).
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/Auth'
 import { Bouton, Carte, Champ, Chargement, Message, Titre } from '../components/ui'
+import { PretMateriel, usePeutGererMateriel } from './PretMateriel'
 import { aujourdhui, dateCourte, dateLongue, heure } from '../lib/dates'
 import { supabase } from '../lib/supabase'
 import { useActualisation } from '../lib/direct'
@@ -31,6 +33,8 @@ type Annonce = { id: string; profile_id: string; nom: string; prenom: string; jo
 
 export function Boulodrome() {
   const { profil, role } = useAuth()
+  const peutMateriel = usePeutGererMateriel()
+  const [onglet, setOnglet] = useState<'occupation' | 'materiel'>('occupation')
   const [annonces, setAnnonces] = useState<Annonce[] | null>(null)
   const [fermetures, setFermetures] = useState<Fermeture[]>([])
   const [enModif, setEnModif] = useState<Annonce | null>(null)
@@ -95,9 +99,31 @@ export function Boulodrome() {
   const parJour = new Map<string, Annonce[]>()
   for (const a of annonces ?? []) parJour.set(a.jour, [...(parJour.get(a.jour) ?? []), a])
 
+  const onglets = peutMateriel && (
+    <div role="tablist" className="grid grid-cols-2 gap-1.5 rounded-2xl bg-mauve-pale p-1">
+      {([['occupation', 'Occupation'], ['materiel', 'Prêt de matériel']] as const).map(([code, libelle]) => (
+        <button key={code} type="button" role="tab" aria-selected={onglet === code} onClick={() => setOnglet(code)}
+          className={`min-h-11 rounded-xl font-bold transition ${onglet === code ? 'bg-mauve text-white shadow' : 'text-mauve hover:bg-white'}`}>
+          {libelle}
+        </button>
+      ))}
+    </div>
+  )
+
+  if (peutMateriel && onglet === 'materiel') {
+    return (
+      <div className="flex flex-col gap-4 max-w-3xl">
+        <Titre>Occupation du boulodrome</Titre>
+        {onglets}
+        <PretMateriel />
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-4 max-w-2xl">
       <Titre>Occupation du boulodrome</Titre>
+      {onglets}
 
       {/* Jours de fermeture décidés par l'admin */}
       {fermetures.length > 0 && (

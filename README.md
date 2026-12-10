@@ -309,7 +309,7 @@ En local, les e-mails ne sont pas envoyés (pas de clé Resend) : les messages r
 | Commande | Ce qui est testé |
 |---|---|
 | `npm test` | règles et écrans côté application (Vitest) |
-| `npm run test:db` | **droits d'accès dans la base** (pgTAP, 156 tests) : invité, sociétaire, licencié, admin |
+| `npm run test:db` | **droits d'accès dans la base** (pgTAP, 170 tests) : invité, sociétaire, licencié, admin |
 | `node scripts/tester-comptes-local.mjs` | gestion des comptes de bout en bout (base **locale** uniquement) |
 | `node scripts/tester-formulaires-local.mjs` | contact et liste d'attente, anti-spam (base **locale** uniquement) |
 | `node scripts/tester-demandes-local.mjs` | demandes de compte sociétaire : blocage, validation, refus (base **locale** uniquement) |

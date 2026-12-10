@@ -120,6 +120,11 @@ Tout le monde peut les lire, même sans compte.
 - **Fermer le boulodrome** : Occupation du boulodrome → **🔒 Fermer le boulodrome…** → un jour ou plusieurs
   jours de suite, **toute la journée, le matin (avant 12h) ou l'après-midi (à partir de 12h)**, avec un motif si vous voulez. Les membres voient « Boulodrome fermé » et ne peuvent plus
   annoncer de partie ces jours-là. Bouton **Rouvrir** pour annuler la fermeture.
+- **Prêt de matériel** (onglet d'Occupation du boulodrome) : en bas, **Qui a accès au prêt de
+  matériel ?** → cochez les licenciés ou sociétaires autorisés. Eux seuls (et vous) voient l'onglet.
+  Ils notent ce qui est prêté, combien, à qui (prénom et nom, ou « pour moi-même ») et la date.
+  Tableau des **prêts en cours** : la case **Rendu** ne peut être cochée que par la personne qui a
+  noté le prêt, ou par vous. Les prêts rendus restent consultables (« Matériel rendu »).
 
 ## Changer une règle (nombre de joueurs, type réservé…)
 Dans Supabase → **Table Editor** → table **event_types** (une ligne par type). Demander de l'aide
