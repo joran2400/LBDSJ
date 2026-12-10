@@ -182,7 +182,7 @@ export function formulesDe(type: TypeEvenement, types: TypeEvenement[]): TypeEve
 const CATEGORIES_FORMULE: Record<string, string[]> = {
   fed_simple: ['F3'], fed_simple_f4: ['F4'],
   fed_double: ['F3'], fed_double_f4: ['F4'],
-  fed_quadrette_m3: ['M3'], fed_triple: ['F3', 'F4'],
+  fed_quadrette_m3: ['M3', 'M4'], fed_triple: ['F3', 'F4'],
 }
 
 // Formules proposées à un licencié : seulement celles de sa catégorie
