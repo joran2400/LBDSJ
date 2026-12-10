@@ -9,7 +9,7 @@ import { FormulaireInscription } from '../components/FormulaireInscription'
 import { useAuth } from '../auth/Auth'
 import { BoutonLien, Chargement, Message, Titre } from '../components/ui'
 import { dateLongue } from '../lib/dates'
-import { formulesDe, oublierEvenements, useEvenements, useTypesEvenements } from '../lib/evenements'
+import { formulesDe, formulesPermises, oublierEvenements, useEvenements, useTypesEvenements } from '../lib/evenements'
 import { COLONNES_INSCRIPTION, texteNbJoueurs, type Inscription } from '../lib/inscriptions'
 import { supabase } from '../lib/supabase'
 
@@ -55,7 +55,8 @@ export function PageInscription({ admin = false }: { admin?: boolean }) {
   const retour = admin ? `/admin/inscriptions/${evenement.id}` : existante ? '/mes-inscriptions' : `/evenement/${evenement.id}`
 
   // Fédéraux : la catégorie (formule) choisie donne les règles de l'équipe.
-  const formules = formulesDe(type, types)
+  // (un licencié ne voit que les catégories auxquelles il a droit ; l'admin les voit toutes)
+  const formules = admin || existante ? formulesDe(type, types) : formulesPermises(formulesDe(type, types), profil?.categorie)
   const codeFormule = existante?.type_code ?? parametres.get('formule')
   const formule = formules.find((f) => f.code === codeFormule) ?? null
   if (formules.length > 0 && !formule) {

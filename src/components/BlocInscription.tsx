@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/Auth'
 import type { Evenement, TypeEvenement } from '../lib/evenements'
-import { estPasse, formulesDe, useTypesEvenements } from '../lib/evenements'
+import { estPasse, formulesDe, formulesPermises, useTypesEvenements } from '../lib/evenements'
 import { texteNbJoueurs } from '../lib/inscriptions'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -16,7 +16,9 @@ export function BlocInscription({ evenement: e, type }: { evenement: Evenement; 
   const [nbEquipes, setNbEquipes] = useState<number | null>(null)
   const [dejaInscrit, setDejaInscrit] = useState<boolean | null>(null)
   const types = useTypesEvenements()
-  const formules = types ? formulesDe(type, types) : []
+  const toutesFormules = types ? formulesDe(type, types) : []
+  // Fédéraux : seulement les catégories auxquelles j'ai droit.
+  const formules = formulesPermises(toutesFormules, profil?.categorie)
 
   useEffect(() => {
     if (role === 'invite' || type.format === 'aucune') return
@@ -41,7 +43,7 @@ export function BlocInscription({ evenement: e, type }: { evenement: Evenement; 
       {nbEquipes !== null && (
         <p className="text-base">
           <strong>{nbEquipes}</strong>{' '}
-          {type.format === 'equipe' && formules.length === 0
+          {type.format === 'equipe' && toutesFormules.length === 0
             ? (type.joueurs_max === 1 ? `joueur${nbEquipes > 1 ? 's' : ''} inscrit${nbEquipes > 1 ? 's' : ''}` : `équipe${nbEquipes > 1 ? 's' : ''} inscrite${nbEquipes > 1 ? 's' : ''}`)
             : `inscription${nbEquipes > 1 ? 's' : ''}`}
         </p>
@@ -59,11 +61,13 @@ export function BlocInscription({ evenement: e, type }: { evenement: Evenement; 
             </>
           )
           : ouvert
-            ? formules.length > 0
+            ? toutesFormules.length > 0 && formules.length === 0
+              ? <Message type="info">Aucune catégorie de ce concours ne correspond à la vôtre ({profil?.categorie}).</Message>
+              : formules.length > 0
               ? (
                 <div className="flex flex-col gap-2">
-                  <p className="font-semibold">Choisissez votre catégorie pour vous inscrire&nbsp;:</p>
-                  <div className="grid grid-cols-2 gap-2">
+                  <p className="font-semibold">{formules.length > 1 ? 'Choisissez votre catégorie pour vous inscrire :' : 'Votre catégorie :'}</p>
+                  <div className={`grid gap-2 ${formules.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                     {formules.map((f) => (
                       <Link key={f.code} to={`/evenement/${e.id}/inscription?formule=${f.code}`}
                         className="flex flex-col items-center justify-center gap-0.5 min-h-16 rounded-2xl bg-mauve text-white px-3 py-2 text-center shadow-sm active:scale-[.98] transition">

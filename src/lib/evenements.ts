@@ -177,3 +177,17 @@ export function useEvenements(): { evenements: Evenement[] | null; erreur: strin
 export function formulesDe(type: TypeEvenement, types: TypeEvenement[]): TypeEvenement[] {
   return type.formules.map((c) => types.find((t) => t.code === c)).filter((t): t is TypeEvenement => !!t)
 }
+
+// Fédéraux : catégories qui ont le droit de s'inscrire dans chaque formule.
+const CATEGORIES_FORMULE: Record<string, string[]> = {
+  fed_simple: ['F3'], fed_simple_f4: ['F4'],
+  fed_double: ['F3'], fed_double_f4: ['F4'],
+  fed_quadrette_m3: ['M3'], fed_triple: ['F3', 'F4'],
+}
+
+// Formules proposées à un licencié : seulement celles de sa catégorie
+// (toutes si sa catégorie n'est pas renseignée).
+export function formulesPermises(formules: TypeEvenement[], categorie: string | null | undefined): TypeEvenement[] {
+  if (!categorie) return formules
+  return formules.filter((f) => !CATEGORIES_FORMULE[f.code] || CATEGORIES_FORMULE[f.code].includes(categorie))
+}
