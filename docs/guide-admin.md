@@ -64,6 +64,9 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
 Les messages du formulaire **Contact** arrivent par e-mail sur monneronnicolas@orange.fr
 (**vérifier le courrier indésirable** au début) et restent toujours visibles dans
 **Messages reçus** (marquer comme lu, supprimer).
+**Mot de passe oublié** : la demande (lien « Mot de passe oublié ? » de la page de connexion) arrive
+ici avec l'étiquette rouge **🔑 Mot de passe oublié** et une notification. Donnez un nouveau mot de passe
+provisoire (Comptes → le membre) et communiquez-le par e-mail.
 **Répondre dans l'application** : chaque message devient une **conversation**. La personne retrouve
 votre réponse sur sa page **Contact** (« Mes messages »), reçoit une notification, et peut vous répondre
 à son tour (vous êtes alors prévenu et le message repasse en « Nouveau »). Les conversations les plus

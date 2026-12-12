@@ -23,7 +23,7 @@ Hors périmètre : forum, notifications, classements/résultats.
 
 | Rôle | Description |
 |---|---|
-| Invité | Entre sans compte avec le bouton « Entrer en invité ». |
+| Invité | Entre sans compte avec le bouton « Entrer en visiteur ». |
 | Sociétaire | Membre de la société, non licencié. |
 | Licencié | Membre licencié (n° de licence). Droits d'un sociétaire + concours réservés aux licenciés. |
 | Administrateur | Un seul : Nicolas MONNERON. |
@@ -103,7 +103,7 @@ Page visible par tous. Formulaire de liste d'attente ouvert à tous : nom, prén
 
 ## Contact
 
-Pas de coordonnées affichées. Formulaire (nom, prénom, e-mail ou téléphone, message) envoyé à monneronnicolas@orange.fr et enregistré en base. Accessible à tous (anti-spam).
+Pas de coordonnées affichées. Formulaire (nom, prénom, e-mail, message) envoyé à monneronnicolas@orange.fr et enregistré en base. Accessible à tous (anti-spam).
 
 ## Espace administrateur
 

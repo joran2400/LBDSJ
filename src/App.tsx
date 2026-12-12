@@ -5,6 +5,7 @@ import { useAuth } from './auth/Auth'
 import { Chargement } from './components/ui'
 import { MiseEnPage } from './components/MiseEnPage'
 import { Connexion } from './pages/Connexion'
+import { MotDePasseOublie } from './pages/MotDePasseOublie'
 import { DemandeCompte } from './pages/DemandeCompte'
 import { ChangerMotDePasse } from './pages/ChangerMotDePasse'
 import { Accueil } from './pages/Accueil'
@@ -53,6 +54,7 @@ export default function App() {
     return (
       <Routes>
         <Route path="/demande-compte" element={<DemandeCompte />} />
+        <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
         <Route path="*" element={<Connexion />} />
       </Routes>
     )
@@ -79,6 +81,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/connexion" element={<Connexion />} />
+      <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
       <Route path="/demande-compte" element={<DemandeCompte />} />
       <Route element={<MiseEnPage />}>
         <Route path="/" element={<Accueil />} />

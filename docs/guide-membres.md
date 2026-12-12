@@ -10,10 +10,13 @@ Le logo du club apparaît sur l'écran d'accueil : il suffit de toucher l'icône
 ## Me connecter
 - Avec un compte : mon **e-mail** et le **mot de passe provisoire** donnés par l'administrateur.
   À la première connexion, je choisis **mon propre mot de passe** (au moins 8 caractères).
-- **Sociétaire sans compte** : lien **Demander un compte** sous « Entrer en invité ». Je choisis
+- L'œil 👁 dans la case du mot de passe permet de voir ce que je tape.
+- **Sociétaire sans compte** : **Créer mon compte sociétaire** (il faut être inscrit auprès du
+  secrétariat et à jour de sa cotisation annuelle ; pas d'inscription en ligne). Je choisis
   mon e-mail et mon mot de passe ; je pourrai me connecter dès que l'administrateur aura validé.
-- Sans compte : bouton **Entrer en invité** (calendriers, 12 Heures et contact seulement).
-- Mot de passe oublié ? Je le demande à l'administrateur par la page **Contact**.
+- Sans compte : bouton **Entrer en visiteur** (calendriers, 12 Heures et contact seulement).
+- **Mot de passe oublié ?** : lien sous le mot de passe → nom, prénom, e-mail du compte →
+  **Envoyer la demande**. L'administrateur me donne un nouveau mot de passe provisoire.
 
 ## Les boutons du bas de l'écran
 | Bouton | À quoi il sert |

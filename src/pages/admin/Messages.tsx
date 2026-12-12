@@ -58,6 +58,7 @@ export function Messages() {
       {messages.map((m) => (
         <Carte key={m.id} className={`flex flex-col gap-2 ${m.lu ? '' : '!ring-2 !ring-mauve/50'}`}>
           <div className="flex flex-wrap gap-1.5 empty:hidden">
+            {m.message.startsWith('🔑') && <Etiquette couleur="rouge">🔑 Mot de passe oublié</Etiquette>}
             {!m.lu && <Etiquette>Nouveau</Etiquette>}
             {m.repondu_le && <Etiquette>Répondu le {dateCourte(m.repondu_le.slice(0, 10))}</Etiquette>}
             {!m.email_envoye && <Etiquette couleur="gris">E-mail non envoyé</Etiquette>}

@@ -1,7 +1,9 @@
-// Écran de connexion : e-mail + mot de passe, ou « Entrer en invité ».
+// Écran de connexion : e-mail + mot de passe, ou « Entrer en visiteur ».
+// Tout tient sur un écran de téléphone, sans faire défiler.
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
+import { IconeOeil, IconeOeilBarre } from '../components/Icones'
 import { Bouton, Champ, Message } from '../components/ui'
 
 export function Connexion() {
@@ -27,7 +29,7 @@ export function Connexion() {
     else naviguer('/', { replace: true })
   }
 
-  const invite = () => {
+  const visiteur = () => {
     entrerEnInvite()
     naviguer('/', { replace: true })
   }
@@ -35,47 +37,65 @@ export function Connexion() {
   return (
     <div className="min-h-dvh flex flex-col bg-mauve-pale">
       {/* Bandeau mauve avec le logo */}
-      <div className="bg-gradient-to-b from-mauve-nuit via-mauve-fonce to-mauve text-white text-center px-4 pt-10 pb-16 rounded-b-[2.5rem]"
-        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 2.5rem)' }}>
-        <img src="/logo.jpg" alt="Logo de La Boule du St Joseph, Mauves"
-          className="w-28 h-28 mx-auto rounded-full bg-white object-contain ring-4 ring-white/30 shadow-xl" />
-        <h1 className="text-2xl font-extrabold tracking-tight mt-4">La Boule du St Joseph</h1>
-        <p className="text-white/80 text-sm font-semibold">Boule lyonnaise · Mauves</p>
+      <div className="bg-gradient-to-b from-mauve-nuit via-mauve-fonce to-mauve text-white px-4 pb-11 rounded-b-[2rem]"
+        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 1rem)' }}>
+        <div className="flex items-center justify-center gap-3">
+          <img src="/logo.jpg" alt="Logo de La Boule du St Joseph, Mauves"
+            className="w-16 h-16 rounded-full bg-white object-contain ring-4 ring-white/30 shadow-xl" />
+          <div>
+            <h1 className="text-xl font-extrabold tracking-tight leading-tight">La Boule du St Joseph</h1>
+            <p className="text-white/80 text-sm font-semibold">Boule lyonnaise · Mauves</p>
+          </div>
+        </div>
       </div>
 
-      <div className="w-full max-w-md mx-auto px-4 -mt-10 flex flex-col gap-4 pb-8">
-        <form onSubmit={valider} className="rounded-3xl bg-white p-5 shadow-xl shadow-mauve-nuit/10 ring-1 ring-mauve/10 flex flex-col gap-3.5" noValidate>
+      <div className="w-full max-w-md mx-auto px-4 -mt-8 flex flex-col gap-3 pb-4">
+        <form onSubmit={valider} className="rounded-3xl bg-white p-4 shadow-xl shadow-mauve-nuit/10 ring-1 ring-mauve/10 flex flex-col gap-3" noValidate>
           <h2 className="text-lg font-extrabold text-mauve-nuit">Connexion des membres</h2>
           {session && profil && !profil.actif && (
             <Message type="erreur">Ce compte est désactivé. Contactez l'administrateur.</Message>
           )}
           <Champ libelle="Adresse e-mail" type="email" autoComplete="email" inputMode="email"
             value={email} onChange={(e) => setEmail(e.target.value)} />
-          <Champ libelle="Mot de passe" type={voir ? 'text' : 'password'} autoComplete="current-password"
-            value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)} />
-          <button type="button" onClick={() => setVoir(!voir)} className="self-start min-h-11 -my-1 text-sm text-mauve font-semibold underline">
-            {voir ? 'Cacher le mot de passe' : 'Afficher le mot de passe'}
-          </button>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="mot-de-passe" className="font-semibold text-sm text-gray-800">Mot de passe</label>
+            <div className="relative">
+              <input id="mot-de-passe" type={voir ? 'text' : 'password'} autoComplete="current-password"
+                value={motDePasse} onChange={(e) => setMotDePasse(e.target.value)}
+                className="w-full min-h-11 pl-3.5 pr-12 py-2 rounded-xl border border-gray-300 bg-white focus:border-mauve focus:ring-2 focus:ring-mauve/20 focus:outline-none" />
+              <button type="button" onClick={() => setVoir(!voir)}
+                aria-label={voir ? 'Cacher le mot de passe' : 'Afficher le mot de passe'} aria-pressed={voir}
+                className="absolute inset-y-0 right-0 w-12 grid place-items-center text-gray-500 hover:text-mauve rounded-r-xl">
+                {voir ? <IconeOeilBarre taille={22} /> : <IconeOeil taille={22} />}
+              </button>
+            </div>
+            <Link to="/mot-de-passe-oublie" className="self-end min-h-9 flex items-center text-sm text-mauve font-semibold underline">
+              Mot de passe oublié ?
+            </Link>
+          </div>
           {erreur && <Message type="erreur">{erreur}</Message>}
           <Bouton type="submit" pleineLargeur disabled={envoi}>{envoi ? 'Connexion…' : 'Se connecter'}</Bouton>
-          <p className="text-sm text-gray-600">
-            Mot de passe oublié ? Demandez-en un nouveau à l'administrateur (page Contact).
-          </p>
         </form>
 
-        <div className="flex flex-col gap-3">
-          {/* Demande de compte sociétaire, bien visible */}
-          <Link to="/demande-compte"
-            className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-md shadow-mauve/10 ring-2 ring-mauve/30 hover:ring-mauve active:scale-[.99] transition">
-            <span className="w-12 h-12 shrink-0 rounded-xl bg-mauve text-white grid place-items-center text-2xl font-bold" aria-hidden="true">+</span>
-            <span className="flex-1 min-w-0">
-              <span className="block text-lg font-extrabold text-mauve-nuit leading-tight">Créer mon compte sociétaire</span>
-              <span className="block text-sm text-gray-600">Vous êtes sociétaire et n'avez pas encore de compte ? C'est ici.</span>
+        {/* Demande de compte sociétaire */}
+        <Link to="/demande-compte"
+          className="flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-md shadow-mauve/10 ring-2 ring-mauve/30 hover:ring-mauve active:scale-[.99] transition">
+          <span className="w-10 h-10 shrink-0 rounded-xl bg-mauve text-white grid place-items-center text-2xl font-bold" aria-hidden="true">+</span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-extrabold text-mauve-nuit leading-tight">Créer mon compte sociétaire</span>
+            <span className="block text-xs text-gray-600 leading-snug mt-0.5">
+              Pour être sociétaire, vous devez être inscrit auprès du secrétariat et à jour de votre cotisation annuelle.
+              Pas d'inscription en ligne.
             </span>
-            <span className="text-mauve text-2xl font-bold" aria-hidden="true">›</span>
-          </Link>
-          <Bouton variante="secondaire" pleineLargeur onClick={invite}>Entrer en invité</Bouton>
-        </div>
+          </span>
+          <span className="text-mauve text-2xl font-bold" aria-hidden="true">›</span>
+        </Link>
+
+        {/* Visiteur : grand bouton bien visible */}
+        <button type="button" onClick={visiteur}
+          className="w-full min-h-14 rounded-2xl bg-mauve-nuit text-white text-lg font-extrabold shadow-lg shadow-mauve-nuit/20 hover:bg-mauve-fonce active:scale-[.99] transition">
+          Entrer en visiteur
+        </button>
       </div>
     </div>
   )

@@ -192,7 +192,7 @@ Deno.serve(async (req) => {
   } else {
     const contact = champ(d.contact, 200)
     const message = champ(d.message, 3000)
-    if (!contact) return erreur('Indiquez un e-mail ou un téléphone pour la réponse.')
+    if (!estEmail(contact)) return erreur('Indiquez une adresse e-mail valide pour la réponse.')
     if (message.length < 2) return erreur('Écrivez votre message.')
 
     // Pour retrouver la réponse dans l'application : le compte (si connecté), le jeton du
@@ -233,7 +233,7 @@ Deno.serve(async (req) => {
       }
     }
     await notifier(base, 'admins', {
-      titre: `Message de ${prenom} ${nom}`,
+      titre: message.startsWith('🔑') ? `🔑 Mot de passe oublié : ${prenom} ${nom}` : `Message de ${prenom} ${nom}`,
       texte: message.length > 120 ? message.slice(0, 117) + '…' : message,
       url: '/admin/messages',
     }).catch(() => 0)

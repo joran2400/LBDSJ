@@ -259,7 +259,7 @@ se met à jour toute seule. Les calendriers restent consultables sans réseau.
 | « Configuration manquante » / page blanche | Vérifier les variables `VITE_…` dans Cloudflare (étape 8), puis **Retry deployment**. |
 | Les e-mails de contact n'arrivent pas | Regarder le courrier indésirable. Vérifier que le compte Resend a été créé avec **monneronnicolas@orange.fr**. Les messages restent visibles dans Admin → Messages reçus (mention « E-mail non envoyé »). |
 | Création de compte impossible (« Clé secrète du serveur introuvable ») | `npx supabase secrets set LBDSJ_CLE_SECRETE=VOTRE-CLE-SECRETE` puis redéployer les deux fonctions (étape 6). |
-| Un membre a oublié son mot de passe | Admin → Comptes → le membre → « Nouveau mot de passe provisoire ». |
+| Un membre a oublié son mot de passe | Sa demande arrive dans Messages (étiquette rouge « 🔑 Mot de passe oublié ») ; Admin → Comptes → le membre → « Nouveau mot de passe provisoire ». |
 | L'application affiche d'anciennes informations | Le téléphone est hors connexion (un bandeau l'indique). Les données se mettent à jour dès le retour du réseau. |
 | Supabase « paused » | Tableau de bord Supabase → **Restore project**. Vérifier l'étape 9. |
 

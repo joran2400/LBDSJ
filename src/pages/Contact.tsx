@@ -33,7 +33,7 @@ const heureFr = (iso: string) =>
 export function Contact() {
   const { profil } = useAuth()
   // Pour un membre connecté, nom / prénom / e-mail sont préremplis.
-  const depart = { nom: profil?.nom ?? '', prenom: profil?.prenom ?? '', contact: profil?.email ?? profil?.telephone ?? '', message: '' }
+  const depart = { nom: profil?.nom ?? '', prenom: profil?.prenom ?? '', contact: profil?.email ?? '', message: '' }
   const [d, setD] = useState(depart)
   const [piege, setPiege] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
@@ -56,7 +56,9 @@ export function Contact() {
     e.preventDefault()
     setErreur(null)
     if (!d.nom.trim() || !d.prenom.trim()) { setErreur('Indiquez votre nom et votre prénom.'); return }
-    if (!d.contact.trim()) { setErreur('Indiquez un e-mail ou un téléphone pour qu\'on puisse vous répondre.'); return }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.contact.trim())) {
+      setErreur('Indiquez une adresse e-mail valide pour qu\'on puisse vous répondre.'); return
+    }
     if (d.message.trim().length < 2) { setErreur('Écrivez votre message.'); return }
     setEnvoi(true)
     try {
@@ -93,7 +95,7 @@ export function Contact() {
           <ChampPiege valeur={piege} onChange={setPiege} />
           <Champ libelle="Nom" required value={d.nom} onChange={(e) => maj({ nom: e.target.value })} autoComplete="family-name" />
           <Champ libelle="Prénom" required value={d.prenom} onChange={(e) => maj({ prenom: e.target.value })} autoComplete="given-name" />
-          <Champ libelle="E-mail ou téléphone pour vous répondre" required value={d.contact}
+          <Champ libelle="E-mail pour vous répondre" required type="email" inputMode="email" autoComplete="email" value={d.contact}
             onChange={(e) => maj({ contact: e.target.value })} />
           <ZoneTexte libelle="Votre message" required rows={6} maxLength={3000} value={d.message}
             onChange={(e) => maj({ message: e.target.value })} />

@@ -19,7 +19,7 @@ describe('application', () => {
   it('affiche la connexion puis permet d\'entrer en invité', async () => {
     localStorage.clear()
     demarrer()
-    const bouton = await screen.findByRole('button', { name: 'Entrer en invité' })
+    const bouton = await screen.findByRole('button', { name: 'Entrer en visiteur' })
     expect(screen.getByRole('button', { name: 'Se connecter' })).toBeInTheDocument()
     fireEvent.click(bouton)
     expect(await screen.findByText('Mode invité')).toBeInTheDocument()
