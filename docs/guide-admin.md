@@ -125,9 +125,10 @@ Tout le monde peut les lire, même sans compte.
   annoncer de partie ces jours-là. Bouton **Rouvrir** pour annuler la fermeture.
 - **Prêt de matériel** (onglet d'Occupation du boulodrome) : en bas, **Qui a accès au prêt de
   matériel ?** → cochez les licenciés ou sociétaires autorisés. Eux seuls (et vous) voient l'onglet.
-  Ils notent ce qui est prêté, combien, à qui et son club (ou « pour moi-même ») et la date.
-  Tableau des **prêts en cours** : la case **Rendu** ne peut être cochée que par la personne qui a
-  noté le prêt, ou par vous. Les prêts rendus restent consultables (« Matériel rendu »).
+  Ils notent ce qui est prêté, combien, à qui (club facultatif) ou « pour moi-même », la date et,
+  si on veut, la date de retour prévue (en rouge si elle est dépassée).
+  Tableau des **prêts en cours** : le bouton **Rendu** (après confirmation) retire le prêt de la liste ;
+  seuls la personne qui a noté le prêt et vous pouvez le faire. Il n'y a pas d'historique.
 
 ## Changer une règle (nombre de joueurs, type réservé…)
 Dans Supabase → **Table Editor** → table **event_types** (une ligne par type). Demander de l'aide

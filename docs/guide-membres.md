@@ -53,8 +53,9 @@ Tout le monde voit qui vient jouer. Je peux modifier ou supprimer mes annonces.
 Les jours où le boulodrome est fermé sont affichés en haut (🔒) : on ne peut pas y annoncer de partie.
 
 **Prêt de matériel** (seulement si l'admin m'y a donné accès) : onglet **Prêt de matériel**.
-Je note ce que je prête, combien, à qui, son club et la date — ou je coche
-« Je l'emprunte pour moi-même ». Quand le matériel revient, je coche **Rendu** en face de mon prêt.
+Je note ce que je prête, combien, à qui (club facultatif) et la date, avec si je veux la date de
+retour prévue — ou je coche « Je l'emprunte pour moi-même ». Quand le matériel revient, je touche
+**Rendu** en face de mon prêt et je confirme : le prêt disparaît de la liste.
 
 ## Écrire au club
 **Contact** : j'écris mon message. La réponse du club apparaît sur la même page, dans **Mes messages**

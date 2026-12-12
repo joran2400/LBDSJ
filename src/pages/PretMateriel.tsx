@@ -1,8 +1,8 @@
 // Prêt de matériel : onglet de « Occupation du boulodrome ».
 // Visible seulement par les personnes choisies par l'admin (et l'admin).
 //  - noter un prêt : quoi, combien, à qui (personne extérieure, ou « pour nous-mêmes »), date ;
-//  - tableau des prêts en cours, avec une case « Rendu » (cochable par la personne
-//    qui a créé le prêt, ou par l'admin) ;
+//  - tableau des prêts en cours, avec un bouton « Rendu » (pour la personne qui a créé
+//    le prêt, ou l'admin) : après confirmation, le prêt est supprimé (pas d'historique) ;
 //  - admin : choix des personnes autorisées (liste à cocher).
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/Auth'
@@ -21,8 +21,7 @@ type Pret = {
   emprunteur_nom: string | null    // son club
   date_pret: string
   cree_par: string | null
-  rendu: boolean
-  rendu_le: string | null
+  date_retour_prevue: string | null
 }
 
 // Accès à l'onglet : la base répond (admin ou personne choisie).
@@ -41,7 +40,6 @@ export function PretMateriel() {
   const admin = role === 'admin'
   const [prets, setPrets] = useState<Pret[] | null>(null)
   const [membres, setMembres] = useState<MembreClub[]>([])
-  const [voirRendus, setVoirRendus] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
 
   const charger = useCallback(() => {
@@ -65,16 +63,15 @@ export function PretMateriel() {
     : `${p.emprunteur_prenom ?? ''}${p.emprunteur_nom ? ` (${p.emprunteur_nom})` : ''}`)
   const peutRendre = (p: Pret) => admin || p.cree_par === profil?.id
 
-  const marquerRendu = async (p: Pret, rendu: boolean) => {
+  // Matériel rendu : le prêt est supprimé (pas d'historique).
+  const rendre = async (p: Pret) => {
     setErreur(null)
-    setPrets((l) => l?.map((x) => (x.id === p.id ? { ...x, rendu } : x)) ?? null)
-    const { data, error } = await supabase.from('prets_materiel').update({ rendu }).eq('id', p.id).select('id')
+    const { data, error } = await supabase.from('prets_materiel').delete().eq('id', p.id).select('id')
     if (error || !data?.length) setErreur('Seule la personne qui a noté le prêt (ou l\'admin) peut dire qu\'il est rendu.')
     charger()
   }
 
-  const enCours = (prets ?? []).filter((p) => !p.rendu)
-  const rendus = (prets ?? []).filter((p) => p.rendu)
+  const enCours = prets ?? []
 
   return (
     <div className="flex flex-col gap-4">
@@ -86,22 +83,9 @@ export function PretMateriel() {
         <h2 className="text-lg font-extrabold text-mauve">Prêts en cours ({enCours.length})</h2>
         {prets && enCours.length === 0 && <p className="text-gray-700">Aucun matériel prêté en ce moment.</p>}
         {enCours.length > 0 && (
-          <TableauPrets prets={enCours} aQui={aQui} nomMembre={nomMembre} peutRendre={peutRendre} marquerRendu={marquerRendu} />
+          <TableauPrets prets={enCours} aQui={aQui} nomMembre={nomMembre} peutRendre={peutRendre} rendre={rendre} />
         )}
       </Carte>
-
-      {rendus.length > 0 && (
-        <Carte className="flex flex-col gap-3">
-          <button type="button" onClick={() => setVoirRendus((v) => !v)}
-            className="flex items-center justify-between min-h-11 text-left font-extrabold text-mauve">
-            <span>Matériel rendu ({rendus.length})</span>
-            <span aria-hidden>{voirRendus ? '▲' : '▼'}</span>
-          </button>
-          {voirRendus && (
-            <TableauPrets prets={rendus} aQui={aQui} nomMembre={nomMembre} peutRendre={peutRendre} marquerRendu={marquerRendu} />
-          )}
-        </Carte>
-      )}
 
       {admin && <Responsables membres={membres} />}
     </div>
@@ -111,21 +95,50 @@ export function PretMateriel() {
 // ---------------------------------------------------------------------
 // Tableau des prêts (lignes empilées sur téléphone, vrai tableau sur ordinateur)
 // ---------------------------------------------------------------------
-function TableauPrets({ prets, aQui, nomMembre, peutRendre, marquerRendu }: {
+function TableauPrets({ prets, aQui, nomMembre, peutRendre, rendre }: {
   prets: Pret[]
   aQui: (p: Pret) => string
   nomMembre: (id: string | null) => string
   peutRendre: (p: Pret) => boolean
-  marquerRendu: (p: Pret, rendu: boolean) => void
+  rendre: (p: Pret) => void
 }) {
-  const caseRendu = (p: Pret) => (
-    <label className={`inline-flex items-center gap-2 min-h-11 font-semibold ${peutRendre(p) ? 'cursor-pointer' : 'opacity-50'}`}
-      title={peutRendre(p) ? undefined : 'Seule la personne qui a noté le prêt (ou l\'admin) peut le cocher'}>
-      <input type="checkbox" className="size-6 accent-mauve" checked={p.rendu} disabled={!peutRendre(p)}
-        onChange={(e) => marquerRendu(p, e.target.checked)} />
-      Rendu
-    </label>
+  const [aConfirmer, setAConfirmer] = useState<string | null>(null)
+  const enRetard = (p: Pret) => !!p.date_retour_prevue && p.date_retour_prevue < aujourdhui()
+  const retour = (p: Pret) => p.date_retour_prevue && (
+    <span className={enRetard(p) ? 'text-erreur font-bold' : ''}>
+      {dateCourte(p.date_retour_prevue)}{enRetard(p) && ' (en retard)'}
+    </span>
   )
+
+  // Bouton « Rendu », puis confirmation (le prêt disparaît ensuite de la liste).
+  const boutonRendu = (p: Pret) => {
+    if (!peutRendre(p)) {
+      return (
+        <span className="inline-flex items-center min-h-11 px-3 text-sm font-semibold text-gray-400"
+          title="Seule la personne qui a noté le prêt (ou l'admin) peut le déclarer rendu">Rendu</span>
+      )
+    }
+    if (aConfirmer === p.id) {
+      return (
+        <span className="inline-flex flex-col items-stretch gap-1">
+          <span className="text-xs font-bold text-mauve-nuit text-center">Matériel rendu ?</span>
+          <span className="inline-flex gap-1">
+            <button type="button" onClick={() => { setAConfirmer(null); rendre(p) }}
+              className="min-h-10 px-3 rounded-full bg-mauve text-white text-sm font-bold">Oui</button>
+            <button type="button" onClick={() => setAConfirmer(null)}
+              className="min-h-10 px-3 rounded-full ring-1 ring-mauve/40 text-mauve text-sm font-bold">Non</button>
+          </span>
+        </span>
+      )
+    }
+    return (
+      <button type="button" onClick={() => setAConfirmer(p.id)}
+        className="min-h-11 px-4 rounded-full ring-2 ring-mauve text-mauve font-bold hover:bg-mauve hover:text-white transition">
+        Rendu
+      </button>
+    )
+  }
+
   return (
     <>
       {/* Téléphone */}
@@ -136,11 +149,12 @@ function TableauPrets({ prets, aQui, nomMembre, peutRendre, marquerRendu }: {
               <p className="font-bold">{p.quantite} × {p.materiel}</p>
               <p className="text-sm">à <strong>{aQui(p)}</strong></p>
               <p className="text-xs text-gray-600">
-                le {dateCourte(p.date_pret)} · noté par {nomMembre(p.cree_par)}
-                {p.rendu && p.rendu_le && ` · rendu le ${dateCourte(p.rendu_le.slice(0, 10))}`}
+                le {dateCourte(p.date_pret)}
+                {p.date_retour_prevue && <> · retour prévu le {retour(p)}</>}
+                {' · '}noté par {nomMembre(p.cree_par)}
               </p>
             </div>
-            {caseRendu(p)}
+            {boutonRendu(p)}
           </li>
         ))}
       </ul>
@@ -152,8 +166,9 @@ function TableauPrets({ prets, aQui, nomMembre, peutRendre, marquerRendu }: {
             <th className="py-2 pr-3 font-semibold">Quantité</th>
             <th className="py-2 pr-3 font-semibold">Prêté à</th>
             <th className="py-2 pr-3 font-semibold">Date du prêt</th>
+            <th className="py-2 pr-3 font-semibold">Retour prévu</th>
             <th className="py-2 pr-3 font-semibold">Noté par</th>
-            <th className="py-2 font-semibold">Rendu</th>
+            <th className="py-2 font-semibold"><span className="sr-only">Rendu</span></th>
           </tr>
         </thead>
         <tbody>
@@ -163,8 +178,9 @@ function TableauPrets({ prets, aQui, nomMembre, peutRendre, marquerRendu }: {
               <td className="py-2 pr-3">{p.quantite}</td>
               <td className="py-2 pr-3">{aQui(p)}</td>
               <td className="py-2 pr-3">{dateCourte(p.date_pret)}</td>
+              <td className="py-2 pr-3">{retour(p) || '—'}</td>
               <td className="py-2 pr-3">{nomMembre(p.cree_par)}</td>
-              <td className="py-1">{caseRendu(p)}</td>
+              <td className="py-1 text-right">{boutonRendu(p)}</td>
             </tr>
           ))}
         </tbody>
@@ -184,6 +200,7 @@ function NouveauPret({ apres }: { apres: () => void }) {
   const [prenom, setPrenom] = useState('')
   const [nom, setNom] = useState('')
   const [date, setDate] = useState(aujourdhui())
+  const [retour, setRetour] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
   const [succes, setSucces] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
@@ -194,17 +211,19 @@ function NouveauPret({ apres }: { apres: () => void }) {
     const q = Number(quantite)
     if (!materiel.trim()) { setErreur('Indiquez le matériel prêté.'); return }
     if (!Number.isInteger(q) || q < 1) { setErreur('Indiquez combien (au moins 1).'); return }
-    if (!pourNous && (!prenom.trim() || !nom.trim())) { setErreur('Indiquez à qui le matériel est prêté et son club.'); return }
+    if (!pourNous && !prenom.trim()) { setErreur('Indiquez à qui le matériel est prêté.'); return }
     if (!date) { setErreur('Indiquez la date du prêt.'); return }
+    if (retour && retour < date) { setErreur('Le retour prévu doit être après la date du prêt.'); return }
     setEnvoi(true)
     const { error } = await supabase.from('prets_materiel').insert({
       materiel: materiel.trim(), quantite: q, pour_nous: pourNous, date_pret: date, cree_par: profil!.id,
-      emprunteur_prenom: pourNous ? null : prenom.trim(), emprunteur_nom: pourNous ? null : nom.trim(),
+      emprunteur_prenom: pourNous ? null : prenom.trim(), emprunteur_nom: pourNous ? null : nom.trim() || null,
+      date_retour_prevue: retour || null,
     })
     setEnvoi(false)
     if (error) { setErreur('Le prêt n\'a pas pu être enregistré. Réessayez.'); return }
     setSucces('Prêt enregistré.')
-    setMateriel(''); setQuantite('1'); setPourNous(false); setPrenom(''); setNom(''); setDate(aujourdhui())
+    setMateriel(''); setQuantite('1'); setPourNous(false); setPrenom(''); setNom(''); setDate(aujourdhui()); setRetour('')
     apres()
   }
 
@@ -222,10 +241,14 @@ function NouveauPret({ apres }: { apres: () => void }) {
         {!pourNous && (
           <div className="grid grid-cols-2 gap-3">
             <Champ libelle="Prêté à (nom)" required maxLength={100} value={prenom} onChange={(e) => setPrenom(e.target.value)} />
-            <Champ libelle="Club" required maxLength={100} value={nom} onChange={(e) => setNom(e.target.value)} />
+            <Champ libelle="Club (facultatif)" maxLength={100} value={nom} onChange={(e) => setNom(e.target.value)} />
           </div>
         )}
-        <Champ libelle="Date du prêt" required type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        <div className="grid grid-cols-2 gap-3">
+          <Champ libelle="Date du prêt" required type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <Champ libelle="Retour prévu (facultatif)" type="date" min={date || undefined} value={retour}
+            onChange={(e) => setRetour(e.target.value)} />
+        </div>
         {erreur && <Message type="erreur">{erreur}</Message>}
         {succes && <Message type="succes">{succes}</Message>}
         <Bouton type="submit" disabled={envoi}>{envoi ? 'Enregistrement…' : 'Enregistrer le prêt'}</Bouton>
