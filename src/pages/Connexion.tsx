@@ -35,13 +35,13 @@ export function Connexion() {
   }
 
   return (
-    <div className="min-h-dvh flex flex-col bg-mauve-pale">
+    <div className="min-h-dvh flex flex-col bg-mauve-pale [--haut:1rem] [@media(min-height:760px)]:[--haut:3rem]">
       {/* Bandeau mauve avec le logo */}
-      <div className="bg-gradient-to-b from-mauve-nuit via-mauve-fonce to-mauve text-white px-4 pb-11 rounded-b-[2rem]"
-        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 1rem)' }}>
+      <div className="bg-gradient-to-b from-mauve-nuit via-mauve-fonce to-mauve text-white px-4 pb-11 [@media(min-height:760px)]:pb-16 rounded-b-[2rem]"
+        style={{ paddingTop: 'calc(env(safe-area-inset-top) + var(--haut))' }}>
         <div className="flex items-center justify-center gap-3">
           <img src="/logo.jpg" alt="Logo de La Boule du St Joseph, Mauves"
-            className="w-16 h-16 rounded-full bg-white object-contain ring-4 ring-white/30 shadow-xl" />
+            className="w-16 h-16 [@media(min-height:760px)]:w-24 [@media(min-height:760px)]:h-24 rounded-full bg-white object-contain ring-4 ring-white/30 shadow-xl" />
           <div>
             <h1 className="text-xl font-extrabold tracking-tight leading-tight">La Boule du St Joseph</h1>
             <p className="text-white/80 text-sm font-semibold">Boule lyonnaise · Mauves</p>
@@ -49,9 +49,11 @@ export function Connexion() {
         </div>
       </div>
 
-      <div className="w-full max-w-md mx-auto px-4 -mt-8 flex flex-col gap-3 pb-4">
-        <form onSubmit={valider} className="rounded-3xl bg-white p-4 shadow-xl shadow-mauve-nuit/10 ring-1 ring-mauve/10 flex flex-col gap-3" noValidate>
-          <h2 className="text-lg font-extrabold text-mauve-nuit">Connexion des membres</h2>
+      <div className="w-full max-w-md mx-auto px-4 -mt-8 flex flex-col gap-3 [@media(min-height:760px)]:gap-5 pb-4">
+        <form onSubmit={valider} className="rounded-3xl bg-white p-4 [@media(min-height:760px)]:p-5 shadow-xl shadow-mauve-nuit/10 ring-1 ring-mauve/10 flex flex-col gap-3 [@media(min-height:760px)]:gap-4" noValidate>
+          <h2 className="text-lg font-extrabold text-mauve-nuit leading-tight">
+            Connexion des membres <span className="block text-sm font-semibold text-gray-600">(licenciés et sociétaires)</span>
+          </h2>
           {session && profil && !profil.actif && (
             <Message type="erreur">Ce compte est désactivé. Contactez l'administrateur.</Message>
           )}
@@ -84,8 +86,8 @@ export function Connexion() {
           <span className="flex-1 min-w-0">
             <span className="block font-extrabold text-mauve-nuit leading-tight">Créer mon compte sociétaire</span>
             <span className="block text-xs text-gray-600 leading-snug mt-0.5">
-              Pour être sociétaire, vous devez être inscrit auprès du secrétariat et à jour de votre cotisation annuelle.
-              Pas d'inscription en ligne.
+              Pour pouvoir créer votre compte sociétaire, vous devez avoir adhéré auprès du secrétariat et être à jour
+              de votre cotisation annuelle. Vous ne pouvez pas faire cette démarche en ligne.
             </span>
           </span>
           <span className="text-mauve text-2xl font-bold" aria-hidden="true">›</span>
