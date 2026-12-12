@@ -214,7 +214,7 @@ function NouveauPret({ apres }: { apres: () => void }) {
         <h2 className="text-lg font-extrabold text-mauve">Noter un prêt</h2>
         <div className="grid grid-cols-[1fr_6rem] gap-3">
           <Champ libelle="Matériel prêté" required maxLength={200} value={materiel}
-            onChange={(e) => setMateriel(e.target.value)} placeholder="Ex. : jeu de boules, mètre…" />
+            onChange={(e) => setMateriel(e.target.value)} placeholder="Ex. : tables, chaises…" />
           <Champ libelle="Combien" required type="number" inputMode="numeric" min={1} max={1000} value={quantite}
             onChange={(e) => setQuantite(e.target.value)} />
         </div>
