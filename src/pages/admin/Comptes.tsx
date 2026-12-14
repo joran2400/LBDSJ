@@ -97,7 +97,8 @@ export function Comptes() {
                 <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold ${PASTILLE_ROLE[m.role]}`}>
                   {LIBELLE_ROLE[m.role]}
                 </span>
-                {m.categorie && <Etiquette>{LIBELLE_CATEGORIE[m.categorie]}</Etiquette>}
+                {m.categorie && <Etiquette>{LIBELLE_CATEGORIE[m.categorie]}{m.veteran ? ' · Vétéran' : ''}</Etiquette>}
+                {!m.categorie && m.veteran && <Etiquette>Vétéran</Etiquette>}
                 {!m.peut_se_connecter && <Etiquette couleur="gris">Sans connexion</Etiquette>}
                 {!m.actif && <Etiquette couleur="rouge">Désactivé</Etiquette>}
               </div>

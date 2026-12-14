@@ -25,7 +25,7 @@ export function Compte() {
           {ligne('Nom', `${profil.prenom} ${profil.nom}`)}
           {ligne('Statut', LIBELLE_ROLE[profil.role])}
           {profil.n_licence && ligne('N° de licence', profil.n_licence)}
-          {profil.categorie && ligne('Catégorie', LIBELLE_CATEGORIE[profil.categorie])}
+          {(profil.categorie || profil.veteran) && ligne('Division', [profil.categorie && LIBELLE_CATEGORIE[profil.categorie], profil.veteran && 'Vétéran'].filter(Boolean).join(' · '))}
           {ligne('E-mail', profil.email)}
           {ligne('Téléphone', profil.telephone)}
         </dl>

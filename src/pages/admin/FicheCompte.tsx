@@ -63,7 +63,15 @@ export function FicheCompte() {
     setEnvoi(true)
     try {
       const membre = { ...m, id: fiche?.id, categorie: m.categorie || null, mot_de_passe: besoinMdp ? m.mot_de_passe : undefined }
-      const resultat = await appelerFonction<Profil>('admin-comptes', { action: creation ? 'creer' : 'modifier', membre })
+      let resultat = await appelerFonction<Profil>('admin-comptes', { action: creation ? 'creer' : 'modifier', membre })
+      // Case Vétéran : enregistrée aussi directement (l'admin a le droit de modifier les fiches),
+      // pour qu'elle soit prise en compte quelle que soit la version de la fonction en ligne.
+      const veteran = m.role !== 'societaire' && m.veteran
+      if (resultat.veteran !== veteran) {
+        const { data, error } = await supabase.from('profiles').update({ veteran }).eq('id', resultat.id).select().single()
+        if (error || !data) throw new Error('La case Vétéran n’a pas pu être enregistrée. Réessayez.')
+        resultat = data as Profil
+      }
       if (estMoi) await rechargerProfil()
       if (creation) {
         naviguer(`/admin/comptes/${resultat.id}`, {
