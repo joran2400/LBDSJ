@@ -9,14 +9,14 @@ const double = { code: 'sect_double', format: 'equipe', joueurs_min: 2, joueurs_
 const soupe = { code: 'soc_soupe_lard', format: 'societaire', joueurs_min: null, joueurs_max: null, demande_categorie: false, ...regles } as unknown as TypeEvenement
 
 const membre = (nom: string, capitaine = nom === 'A'): JoueurSaisi =>
-  ({ profile_id: nom, nom, prenom: 'P', n_licence: '1', categorie: 'M3', veteran: false, capitaine })
+  ({ profile_id: nom, nom, prenom: 'P', n_licence: '1', categorie: 'M3', veteran: false, capitaine, club: '' })
 
 function inscription(id: string, joue: boolean, nb_repas: number, joueurs: [string, string | null][], date = '2027-01-01'): Inscription {
   return {
     id, event_id: 'e', cree_par: null, joue, nb_repas, created_at: date + 'T10:00:00Z', type_code: null,
     registration_players: joueurs.map(([nom, profile_id], ordre) => ({
       id: id + ordre, registration_id: id, profile_id, nom, prenom: 'Jean', n_licence: 'L' + ordre, categorie: 'M4', ordre,
-      capitaine: ordre === 0, veteran: false,
+      capitaine: ordre === 0, veteran: false, club: profile_id ? null : 'Club X',
     })),
   }
 }
@@ -33,7 +33,7 @@ describe('vérification de l\'équipe', () => {
     expect(verifierEquipe([membre('A'), { ...membre('B'), categorie: '' }], double)).toMatch(/division/)
   })
   it('demande la licence d\'un joueur d\'un autre club', () => {
-    expect(verifierEquipe([membre('A'), { profile_id: null, nom: 'X', prenom: 'Y', n_licence: '', categorie: 'M3', veteran: false, capitaine: false }], double)).toMatch(/licence/)
+    expect(verifierEquipe([membre('A'), { profile_id: null, nom: 'X', prenom: 'Y', n_licence: '', categorie: 'M3', veteran: false, capitaine: false, club: 'X' }], double)).toMatch(/licence/)
   })
 })
 
@@ -46,7 +46,7 @@ describe('exports', () => {
     expect(f).toHaveLength(1)
     expect(f[0].titres[0]).toBe('Équipe')
     expect(f[0].lignes.map((l) => [l[0], l[1], l[7]])).toEqual([
-      [1, 'UN', 'LBDSJ'], [1, 'UNBIS', 'LBDSJ'], [2, 'DEUX', 'LBDSJ'], [2, 'EXT', 'Autre club'],
+      [1, 'UN', 'LBDSJ'], [1, 'UNBIS', 'LBDSJ'], [2, 'DEUX', 'LBDSJ'], [2, 'EXT', 'Club X'],
     ])
   })
   it('fédéraux : une feuille par catégorie choisie', () => {

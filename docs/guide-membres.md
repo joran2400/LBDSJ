@@ -31,7 +31,7 @@ Le logo du club apparaît sur l'écran d'accueil : il suffit de toucher l'icône
 1. **Calendrier** → toucher le concours → **S'inscrire**.
 2. **Secteurs et fédéraux** (réservés aux licenciés) : je suis déjà dans l'équipe.
    J'ajoute mes coéquipiers : **Joueur du club** (je le choisis dans la liste) ou
-   **Joueur d'un autre club** (n° de licence, nom, prénom, division, vétéran).
+   **Joueur d'un autre club** (n° de licence, nom, prénom, club, division, vétéran).
    Le nombre de joueurs demandé est rappelé (ex. « 4 ou 5 joueurs » pour une quadrette),
    ainsi que les **divisions** acceptées (ex. « M3 et M4 · au moins un M3 »). Ma division est
    celle de ma fiche : si elle est fausse, je préviens l'administrateur.

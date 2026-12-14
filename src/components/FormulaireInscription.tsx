@@ -56,13 +56,13 @@ export function FormulaireInscription({ evenement, type, formule = null, existan
     if (existante) {
       return joueursTries(existante).map((j) => ({
         profile_id: j.profile_id, nom: j.nom, prenom: j.prenom ?? '', n_licence: j.n_licence ?? '', categorie: j.categorie ?? '',
-        veteran: j.veteran, capitaine: j.capitaine,
+        veteran: j.veteran, capitaine: j.capitaine, club: j.club ?? '',
       }))
     }
     if (!admin && profil) {
       return [{
         profile_id: profil.id, nom: profil.nom, prenom: profil.prenom, n_licence: profil.n_licence ?? '',
-        categorie: profil.categorie ?? '', veteran: profil.veteran, capitaine: true,
+        categorie: profil.categorie ?? '', veteran: profil.veteran, capitaine: true, club: '',
       }]
     }
     return []
@@ -132,7 +132,7 @@ export function FormulaireInscription({ evenement, type, formule = null, existan
                     {i + 1}. {nomComplet(j)} {estMoi(j) && <span className="text-mauve">(vous)</span>}
                   </p>
                   <p className="text-gray-700">
-                    {j.profile_id ? 'Membre du club' : 'Autre club'}
+                    {j.profile_id ? 'Membre du club' : (j.club || 'Autre club')}
                     {j.n_licence && ` · Licence ${j.n_licence}`}
                     {j.categorie && <> · <strong>{LIBELLE_CATEGORIE[j.categorie]}</strong></>}
                     {j.veteran && ' · Vétéran'}
@@ -245,7 +245,7 @@ function ChoixMembre({ membres, dejaChoisis, onChoisir, onFermer, licenciesSeule
             <button type="button"
               onClick={() => onChoisir({
                 profile_id: m.id, nom: m.nom, prenom: m.prenom, n_licence: m.n_licence ?? '', categorie: m.categorie ?? '',
-                veteran: m.veteran, capitaine: false,
+                veteran: m.veteran, capitaine: false, club: '',
               })}
               className="w-full text-left min-h-11 px-4 py-2 rounded-xl bg-white ring-1 ring-mauve/15 hover:ring-mauve/40">
               <span className="font-semibold">{m.nom} {m.prenom}</span>
@@ -266,14 +266,14 @@ function SaisieAutreClub({ divisions, veteransSeulement, onAjouter, onFermer }: 
 }) {
   const [j, setJ] = useState<JoueurSaisi>({
     profile_id: null, nom: '', prenom: '', n_licence: '', categorie: divisions.length === 1 ? divisions[0] : '',
-    veteran: false, capitaine: false,
+    veteran: false, capitaine: false, club: '',
   })
   const [erreur, setErreur] = useState<string | null>(null)
   const ok = () => {
-    if (!j.nom.trim() || !j.prenom.trim() || !j.n_licence.trim()) { setErreur('Indiquez le nom, le prénom et le n° de licence.'); return }
+    if (!j.nom.trim() || !j.prenom.trim() || !j.n_licence.trim() || !j.club.trim()) { setErreur('Indiquez le nom, le prénom, le n° de licence et le club.'); return }
     if (!j.categorie) { setErreur('Indiquez la division.'); return }
     if (veteransSeulement && !j.veteran) { setErreur('Ce concours est réservé aux vétérans.'); return }
-    onAjouter({ ...j, nom: j.nom.trim().toUpperCase(), prenom: j.prenom.trim() })
+    onAjouter({ ...j, nom: j.nom.trim().toUpperCase(), prenom: j.prenom.trim(), club: j.club.trim() })
   }
   return (
     <Carte className="flex flex-col gap-3">
@@ -281,6 +281,7 @@ function SaisieAutreClub({ divisions, veteransSeulement, onAjouter, onFermer }: 
       <Champ libelle="N° de licence" required value={j.n_licence} onChange={(e) => setJ({ ...j, n_licence: e.target.value })} />
       <Champ libelle="Nom" required value={j.nom} onChange={(e) => setJ({ ...j, nom: e.target.value })} />
       <Champ libelle="Prénom" required value={j.prenom} onChange={(e) => setJ({ ...j, prenom: e.target.value })} />
+      <Champ libelle="Club" required maxLength={100} value={j.club} onChange={(e) => setJ({ ...j, club: e.target.value })} />
       <Liste libelle="Division" required value={j.categorie}
         onChange={(e) => setJ({ ...j, categorie: e.target.value as Categorie | '' })}>
         {divisions.length > 1 && <option value="">— Choisir —</option>}

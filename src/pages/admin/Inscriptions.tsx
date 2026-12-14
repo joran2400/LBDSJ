@@ -187,7 +187,7 @@ export function AdminInscriptionsEvenement() {
                     {j.categorie && ` · ${LIBELLE_CATEGORIE[j.categorie]}`}
                     {j.veteran && ' · vétéran'}
                     {j.n_licence && ` · licence ${j.n_licence}`}
-                    {!j.profile_id && j.nom !== 'Membre supprimé' && ' · autre club'}
+                    {!j.profile_id && j.nom !== 'Membre supprimé' && ` · ${j.club || 'autre club'}`}
                   </span>
                 </li>
               ))}

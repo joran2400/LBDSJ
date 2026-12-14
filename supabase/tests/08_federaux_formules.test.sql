@@ -47,7 +47,7 @@ select throws_ok($$ select public.inscrire('91000000-0000-0000-0000-000000000002
   '[{"profile_id":"90000000-0000-0000-0000-0000000000c9"}]', true, 0, 'fed_double_f4') $$,
   'P0001', null, 'Double F4 avec un seul joueur : refusé (règles de la formule)');
 select lives_ok($$ select public.inscrire('91000000-0000-0000-0000-000000000002',
-  '[{"profile_id":"90000000-0000-0000-0000-0000000000c9","capitaine":true},{"nom":"B","prenom":"C","n_licence":"7","categorie":"F4"}]', true, 0, 'fed_double_f4') $$,
+  '[{"profile_id":"90000000-0000-0000-0000-0000000000c9","capitaine":true},{"nom":"B","prenom":"C","n_licence":"7","club":"Autre club","categorie":"F4"}]', true, 0, 'fed_double_f4') $$,
   'Inscription en Double F4 à deux acceptée');
 select throws_ok($$ select public.inscrire('91000000-0000-0000-0000-000000000003',
   '[{"profile_id":"90000000-0000-0000-0000-0000000000c9"}]') $$,

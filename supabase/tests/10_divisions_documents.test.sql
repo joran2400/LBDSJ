@@ -4,7 +4,7 @@
 -- =====================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(26);
 
 delete from public.events;
 delete from public.profiles;
@@ -41,25 +41,32 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000c110","r
 select lives_ok($$ select public.inscrire('e1100000-0000-0000-0000-000000000001',
   '[{"profile_id":"b1100000-0000-0000-0000-00000000c110"}]') $$, 'Simple M4 : un M4 est accepté');
 select throws_ok($$ select public.inscrire('e1100000-0000-0000-0000-000000000002',
-  '[{"profile_id":"b1100000-0000-0000-0000-00000000c110","capitaine":true},{"nom":"X","prenom":"Y","n_licence":"9","categorie":"M4"}]') $$,
+  '[{"profile_id":"b1100000-0000-0000-0000-00000000c110","capitaine":true},{"nom":"X","prenom":"Y","n_licence":"9","club":"Autre club","categorie":"M4"}]') $$,
   'P0001', 'Il faut au moins un joueur M3 dans l''équipe.', 'Double M3 : deux M4 refusés (il faut au moins un M3)');
 select throws_ok($$ select public.inscrire('e1100000-0000-0000-0000-000000000002',
-  '[{"profile_id":"b1100000-0000-0000-0000-00000000c110","capitaine":true},{"nom":"X","prenom":"Y","n_licence":"9","categorie":"F3"}]') $$,
+  '[{"profile_id":"b1100000-0000-0000-0000-00000000c110","capitaine":true},{"nom":"X","prenom":"Y","n_licence":"9","club":"Autre club","categorie":"F3"}]') $$,
   'P0001', null, 'Double M3 : un joueur extérieur F3 est refusé');
+
+-- ---------- Club d'un joueur extérieur ----------
+select throws_ok($$ select public.inscrire('e1100000-0000-0000-0000-000000000002',
+  '[{"profile_id":"b1100000-0000-0000-0000-00000000c110","capitaine":true},{"nom":"X","prenom":"Y","n_licence":"9","categorie":"M3"}]') $$,
+  'P0001', null, 'Joueur d''un autre club sans club : refusé');
 
 -- ---------- Capitaine ----------
 select throws_ok($$ select public.inscrire('e1100000-0000-0000-0000-000000000002',
-  '[{"profile_id":"b1100000-0000-0000-0000-00000000c110"},{"nom":"X","prenom":"Y","n_licence":"9","categorie":"M3"}]') $$,
+  '[{"profile_id":"b1100000-0000-0000-0000-00000000c110"},{"nom":"X","prenom":"Y","n_licence":"9","club":"Autre club","categorie":"M3"}]') $$,
   'P0001', 'Cochez le capitaine de l''équipe (un seul).', 'Sans capitaine : refusé');
 select throws_ok($$ select public.inscrire('e1100000-0000-0000-0000-000000000002',
-  '[{"profile_id":"b1100000-0000-0000-0000-00000000c110","capitaine":true},{"nom":"X","prenom":"Y","n_licence":"9","categorie":"M3","capitaine":true}]') $$,
+  '[{"profile_id":"b1100000-0000-0000-0000-00000000c110","capitaine":true},{"nom":"X","prenom":"Y","n_licence":"9","club":"Autre club","categorie":"M3","capitaine":true}]') $$,
   'P0001', null, 'Deux capitaines : refusé');
 select lives_ok($$ select public.inscrire('e1100000-0000-0000-0000-000000000002',
-  '[{"profile_id":"b1100000-0000-0000-0000-00000000c110","capitaine":true},{"nom":"X","prenom":"Y","n_licence":"9","categorie":"M3"}]', true, 2) $$,
+  '[{"profile_id":"b1100000-0000-0000-0000-00000000c110","capitaine":true},{"nom":"X","prenom":"Y","n_licence":"9","club":"Autre club","categorie":"M3"}]', true, 2) $$,
   'Double M3 : un M4 (capitaine) et un M3 extérieur, avec 2 repas : accepté');
 reset role;
 select is((select capitaine from public.registration_players where profile_id = 'b1100000-0000-0000-0000-00000000c110'
            and event_id = 'e1100000-0000-0000-0000-000000000002'), true, 'Le capitaine est enregistré');
+select is((select club from public.registration_players where event_id = 'e1100000-0000-0000-0000-000000000002' and profile_id is null), 'Autre club',
+  'Le club du joueur extérieur est enregistré');
 select is((select nb_repas from public.registrations where event_id = 'e1100000-0000-0000-0000-000000000002'), 2,
   'Repas du midi activé : le nombre de repas est enregistré');
 select is((select capitaine from public.registration_players where event_id = 'e1100000-0000-0000-0000-000000000001'), true,
@@ -69,7 +76,7 @@ select is((select capitaine from public.registration_players where event_id = 'e
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000d110","role":"authenticated"}';
 select lives_ok($$ select public.inscrire('e1100000-0000-0000-0000-000000000004',
-  '[{"profile_id":"b1100000-0000-0000-0000-00000000d110","capitaine":true},{"nom":"A","prenom":"B","n_licence":"8","categorie":"M4"}]', true, 3) $$,
+  '[{"profile_id":"b1100000-0000-0000-0000-00000000d110","capitaine":true},{"nom":"A","prenom":"B","n_licence":"8","club":"Autre club","categorie":"M4"}]', true, 3) $$,
   'Double M4 : un vétéran M4 peut jouer dans un concours non vétéran');
 reset role;
 select is((select nb_repas from public.registrations where event_id = 'e1100000-0000-0000-0000-000000000004'), 0,
@@ -80,11 +87,11 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000d110","role":"authenticated"}';
 select throws_ok($$ select public.inscrire('e1100000-0000-0000-0000-000000000003',
   '[{"profile_id":"b1100000-0000-0000-0000-00000000d110","capitaine":true},{"profile_id":"b1100000-0000-0000-0000-00000000c110"},
-    {"nom":"A","prenom":"B","n_licence":"8","categorie":"M4","veteran":true},{"nom":"C","prenom":"D","n_licence":"7","categorie":"M4","veteran":true}]') $$,
+    {"nom":"A","prenom":"B","n_licence":"8","club":"Autre club","categorie":"M4","veteran":true},{"nom":"C","prenom":"D","n_licence":"7","club":"Autre club","categorie":"M4","veteran":true}]') $$,
   'P0001', 'Max QUATRE n''est pas vétéran : ce concours est réservé aux vétérans.', 'Vétérans M4 : un non-vétéran est refusé');
 select lives_ok($$ select public.inscrire('e1100000-0000-0000-0000-000000000003',
-  '[{"profile_id":"b1100000-0000-0000-0000-00000000d110","capitaine":true},{"nom":"E","prenom":"F","n_licence":"6","categorie":"M4","veteran":true},
-    {"nom":"A","prenom":"B","n_licence":"8","categorie":"M4","veteran":true},{"nom":"C","prenom":"D","n_licence":"7","categorie":"M4","veteran":true}]') $$,
+  '[{"profile_id":"b1100000-0000-0000-0000-00000000d110","capitaine":true},{"nom":"E","prenom":"F","n_licence":"6","club":"Autre club","categorie":"M4","veteran":true},
+    {"nom":"A","prenom":"B","n_licence":"8","club":"Autre club","categorie":"M4","veteran":true},{"nom":"C","prenom":"D","n_licence":"7","club":"Autre club","categorie":"M4","veteran":true}]') $$,
   'Vétérans M4 : quatre vétérans M4 acceptés');
 reset role;
 select is((select count(*)::int from public.liste_membres() where veteran), 1, 'liste_membres : indique qui est vétéran');

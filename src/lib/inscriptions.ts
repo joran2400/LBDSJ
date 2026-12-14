@@ -15,6 +15,7 @@ export type Joueur = {
   ordre: number
   capitaine: boolean
   veteran: boolean
+  club: string | null   // joueur d'un autre club
 }
 
 // Une inscription avec ses joueurs (et parfois son événement).
@@ -49,6 +50,7 @@ export type JoueurSaisi = {
   n_licence: string
   categorie: Categorie | ''
   veteran: boolean    // membre du club : vient de sa fiche ; autre club : case à cocher
+  club: string        // joueur d'un autre club : son club
   capitaine: boolean
 }
 
@@ -75,7 +77,7 @@ function versBase(joueurs: JoueurSaisi[]) {
   return joueurs.map((j) => (j.profile_id
     ? { profile_id: j.profile_id, capitaine: j.capitaine }
     : { nom: j.nom.trim(), prenom: j.prenom.trim(), n_licence: j.n_licence.trim(), categorie: j.categorie || null,
-        veteran: j.veteran, capitaine: j.capitaine }))
+        veteran: j.veteran, capitaine: j.capitaine, club: j.club.trim() }))
 }
 
 // Message d'erreur lisible à partir d'une erreur de la base.
@@ -114,8 +116,8 @@ export function verifierEquipe(joueurs: JoueurSaisi[], type: TypeEvenement): str
       : `Il faut ${min} ou ${max} joueurs pour ce concours. Vous en avez indiqué ${joueurs.length}.`
   }
   for (const j of joueurs) {
-    if (!j.profile_id && (!j.nom.trim() || !j.prenom.trim() || !j.n_licence.trim())) {
-      return 'Pour un joueur d\'un autre club, indiquez son nom, son prénom et son n° de licence.'
+    if (!j.profile_id && (!j.nom.trim() || !j.prenom.trim() || !j.n_licence.trim() || !j.club.trim())) {
+      return 'Pour un joueur d\'un autre club, indiquez son nom, son prénom, son n° de licence et son club.'
     }
     if ((type.demande_categorie || type.categories_autorisees.length > 0) && !j.categorie) {
       return `Indiquez la division de ${nomComplet(j)}.`
@@ -182,7 +184,7 @@ export function feuillesExport(type: TypeEvenement, inscriptions: Inscription[],
     joueursTries(i).forEach((j, k) => {
       // Repas du midi : sur la ligne du premier joueur de l'équipe.
       lignes.push([n + 1, j.nom, j.prenom ?? '', j.n_licence ?? '', cat(j.categorie), j.veteran ? 'Oui' : '',
-        j.capitaine ? 'Oui' : '', j.profile_id ? 'LBDSJ' : 'Autre club', k === 0 && i.nb_repas ? i.nb_repas : ''])
+        j.capitaine ? 'Oui' : '', j.profile_id ? 'LBDSJ' : j.club || 'Autre club', k === 0 && i.nb_repas ? i.nb_repas : ''])
     })
   })
   return [{

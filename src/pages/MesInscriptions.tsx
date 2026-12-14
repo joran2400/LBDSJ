@@ -94,7 +94,7 @@ export function CarteInscription({ inscription: i, evenement: e, apresAnnulation
                 <span className="font-semibold">{nomComplet(j)}</span>
                 {j.profile_id === profil?.id && <span className="text-mauve font-semibold"> (vous)</span>}
                 {j.capitaine && joueurs.length > 1 && <span className="text-gray-600"> · capitaine</span>}
-                {!j.profile_id && j.nom !== 'Membre supprimé' && <span className="text-gray-600"> · autre club</span>}
+                {!j.profile_id && j.nom !== 'Membre supprimé' && <span className="text-gray-600"> · {j.club || 'autre club'}</span>}
               </li>
             ))}
           </ul>

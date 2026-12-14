@@ -42,7 +42,7 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b3","r
 
 select throws_ok(
   $$ select public.inscrire('40000000-0000-0000-0000-000000000001',
-       '[{"profile_id":"30000000-0000-0000-0000-0000000000b3"},{"nom":"X","prenom":"Y","n_licence":"9","categorie":"M3"}]') $$,
+       '[{"profile_id":"30000000-0000-0000-0000-0000000000b3"},{"nom":"X","prenom":"Y","n_licence":"9","club":"Autre club","categorie":"M3"}]') $$,
   'P0001', 'Ce concours est réservé aux licenciés.', 'Sociétaire : ne peut pas s''inscrire à un secteur');
 
 select throws_ok(
@@ -66,7 +66,7 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000c3","r
 
 select throws_ok(
   $$ select public.inscrire('40000000-0000-0000-0000-000000000002',
-       '[{"profile_id":"30000000-0000-0000-0000-0000000000c3"},{"profile_id":"30000000-0000-0000-0000-0000000000e3"},{"nom":"EXT","prenom":"Jean","n_licence":"99"}]') $$,
+       '[{"profile_id":"30000000-0000-0000-0000-0000000000c3"},{"profile_id":"30000000-0000-0000-0000-0000000000e3"},{"nom":"EXT","prenom":"Jean","n_licence":"99","club":"Autre club"}]') $$,
   'P0001', 'Il faut 4 ou 5 joueurs pour ce concours (vous compris). Vous en avez indiqué 3.',
   'Quadrette à 3 joueurs : refusée avec un message clair');
 
@@ -90,13 +90,13 @@ select throws_ok(
 
 select throws_ok(
   $$ select public.inscrire('40000000-0000-0000-0000-000000000001',
-       '[{"profile_id":"30000000-0000-0000-0000-0000000000c3","capitaine":true},{"nom":"EXT","prenom":"Jean","n_licence":"99"}]') $$,
+       '[{"profile_id":"30000000-0000-0000-0000-0000000000c3","capitaine":true},{"nom":"EXT","prenom":"Jean","n_licence":"99","club":"Autre club"}]') $$,
   'P0001', 'Indiquez la division de Jean EXT.', 'Double : la division est demandée');
 
 -- Inscription valide : Louis (M3, capitaine) + Marcel (M4, fiche sans connexion) + un joueur d'un autre club (M4).
 select lives_ok(
   $$ select public.inscrire('40000000-0000-0000-0000-000000000001',
-       '[{"profile_id":"30000000-0000-0000-0000-0000000000c3","capitaine":true},{"profile_id":"30000000-0000-0000-0000-0000000000e3"},{"nom":"EXT","prenom":"Jean","n_licence":"99","categorie":"M4"}]') $$,
+       '[{"profile_id":"30000000-0000-0000-0000-0000000000c3","capitaine":true},{"profile_id":"30000000-0000-0000-0000-0000000000e3"},{"nom":"EXT","prenom":"Jean","n_licence":"99","club":"Autre club","categorie":"M4"}]') $$,
   'Double à 3 avec un membre sans connexion et un joueur d''un autre club : accepté');
 
 select is((select categorie::text from public.registration_players where profile_id = '30000000-0000-0000-0000-0000000000e3'), 'M4',
