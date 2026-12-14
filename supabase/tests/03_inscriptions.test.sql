@@ -72,7 +72,7 @@ select throws_ok(
 
 select throws_ok(
   $$ select public.inscrire('40000000-0000-0000-0000-000000000001',
-       '[{"profile_id":"30000000-0000-0000-0000-0000000000d3"},{"profile_id":"30000000-0000-0000-0000-0000000000e3"}]') $$,
+       '[{"profile_id":"30000000-0000-0000-0000-0000000000d3","capitaine":true},{"profile_id":"30000000-0000-0000-0000-0000000000e3"}]') $$,
   'P0001', 'Vous devez faire partie de l''équipe que vous inscrivez.', 'Un licencié doit faire partie de son équipe');
 
 select throws_ok(
@@ -90,13 +90,13 @@ select throws_ok(
 
 select throws_ok(
   $$ select public.inscrire('40000000-0000-0000-0000-000000000001',
-       '[{"profile_id":"30000000-0000-0000-0000-0000000000c3"},{"nom":"EXT","prenom":"Jean","n_licence":"99"}]') $$,
-  'P0001', 'Indiquez la catégorie de Jean EXT.', 'Double : la catégorie est demandée');
+       '[{"profile_id":"30000000-0000-0000-0000-0000000000c3","capitaine":true},{"nom":"EXT","prenom":"Jean","n_licence":"99"}]') $$,
+  'P0001', 'Indiquez la division de Jean EXT.', 'Double : la division est demandée');
 
--- Inscription valide : Louis + Marcel (fiche sans connexion) + un joueur d'un autre club. Catégorie mixte : aucun contrôle.
+-- Inscription valide : Louis (M3, capitaine) + Marcel (M4, fiche sans connexion) + un joueur d'un autre club (M4).
 select lives_ok(
   $$ select public.inscrire('40000000-0000-0000-0000-000000000001',
-       '[{"profile_id":"30000000-0000-0000-0000-0000000000c3"},{"profile_id":"30000000-0000-0000-0000-0000000000e3"},{"nom":"EXT","prenom":"Jean","n_licence":"99","categorie":"F4"}]') $$,
+       '[{"profile_id":"30000000-0000-0000-0000-0000000000c3","capitaine":true},{"profile_id":"30000000-0000-0000-0000-0000000000e3"},{"nom":"EXT","prenom":"Jean","n_licence":"99","categorie":"M4"}]') $$,
   'Double à 3 avec un membre sans connexion et un joueur d''un autre club : accepté');
 
 select is((select categorie::text from public.registration_players where profile_id = '30000000-0000-0000-0000-0000000000e3'), 'M4',
@@ -115,7 +115,7 @@ select is(public.nb_equipes('40000000-0000-0000-0000-000000000001'), 1, 'Autre l
 
 select throws_ok(
   $$ select public.inscrire('40000000-0000-0000-0000-000000000001',
-       '[{"profile_id":"30000000-0000-0000-0000-0000000000d3"},{"profile_id":"30000000-0000-0000-0000-0000000000e3"}]') $$,
+       '[{"profile_id":"30000000-0000-0000-0000-0000000000e3","capitaine":true},{"profile_id":"30000000-0000-0000-0000-0000000000d3"}]') $$,
   'P0001', 'Marcel SANSMAIL est déjà inscrit(e) à ce concours.', 'Un membre ne peut pas être inscrit deux fois au même concours');
 
 select throws_ok(
@@ -152,7 +152,7 @@ select is((select count(*)::int from public.registration_players where profile_i
 select is(public.nb_equipes('40000000-0000-0000-0000-000000000003'), 1, 'Admin : voit le nombre d''un concours sociétaires');
 
 select lives_ok(
-  $$ select public.inscrire('40000000-0000-0000-0000-000000000004', '[{"profile_id":"30000000-0000-0000-0000-0000000000d3","categorie":"F3"}]') $$,
+  $$ select public.inscrire('40000000-0000-0000-0000-000000000004', '[{"profile_id":"30000000-0000-0000-0000-0000000000c3"}]') $$,
   'Admin : inscrit n''importe qui, même quand c''est fermé');
 
 select lives_ok(

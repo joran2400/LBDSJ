@@ -24,7 +24,8 @@ function configurer(): boolean {
 //   'admins'         : les téléphones des administrateurs
 //   { compte: id }   : les téléphones d'un compte précis
 //   { endpoint }     : un téléphone précis
-export type Destinataires = 'tous' | 'admins' | { compte: string } | { endpoint: string }
+// roles : seulement les comptes de ces rôles (ex. ['licencie'] pour un document réservé aux licenciés).
+export type Destinataires = 'tous' | 'admins' | { compte: string } | { endpoint: string } | { roles: string[] }
 
 export async function notifier(base: SupabaseClient, qui: Destinataires, n: Notification): Promise<number> {
   if (!configurer()) return 0
@@ -33,6 +34,12 @@ export async function notifier(base: SupabaseClient, qui: Destinataires, n: Noti
     const { data: admins } = await base.from('profiles').select('auth_user_id')
       .eq('role', 'admin').eq('actif', true).not('auth_user_id', 'is', null)
     const ids = (admins ?? []).map((a) => a.auth_user_id)
+    if (!ids.length) return 0
+    requete = requete.in('auth_user_id', ids)
+  } else if (qui !== 'tous' && 'roles' in qui) {
+    const { data: membres } = await base.from('profiles').select('auth_user_id')
+      .in('role', qui.roles).eq('actif', true).not('auth_user_id', 'is', null)
+    const ids = (membres ?? []).map((m) => m.auth_user_id)
     if (!ids.length) return 0
     requete = requete.in('auth_user_id', ids)
   } else if (qui !== 'tous' && 'compte' in qui) {

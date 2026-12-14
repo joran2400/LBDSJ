@@ -11,7 +11,7 @@ import { Bouton, CaseACocher, Carte, Champ, Chargement, ChoixBoutons, Liste, Mes
 
 const VIDE: MembreSaisi = {
   nom: '', prenom: '', email: '', telephone: '', role: 'societaire',
-  n_licence: '', categorie: '', peut_se_connecter: true, mot_de_passe: '',
+  n_licence: '', categorie: '', veteran: false, peut_se_connecter: true, mot_de_passe: '',
 }
 
 export function FicheCompte() {
@@ -42,7 +42,7 @@ export function FicheCompte() {
         setFiche(p)
         setM({
           nom: p.nom, prenom: p.prenom, email: p.email ?? '', telephone: p.telephone ?? '',
-          role: p.role, n_licence: p.n_licence ?? '', categorie: p.categorie ?? '',
+          role: p.role, n_licence: p.n_licence ?? '', categorie: p.categorie === 'Veteran' ? '' : p.categorie ?? '', veteran: p.veteran,
           peut_se_connecter: p.peut_se_connecter, mot_de_passe: '',
         })
       }
@@ -122,6 +122,11 @@ export function FicheCompte() {
               <option value="">— Choisir —</option>
               {CATEGORIES.map((c) => <option key={c} value={c}>{LIBELLE_CATEGORIE[c]}</option>)}
             </Liste>
+            {fiche?.categorie === 'Veteran' && (
+              <Message type="info">Ancienne catégorie « Vétéran » : la case Vétéran est cochée, choisissez maintenant sa division (M3, M4…).</Message>
+            )}
+            <CaseACocher libelle="Vétéran" coche={m.veteran} onChange={(v) => maj({ veteran: v })}
+              aide="Cumulable avec la division : permet de s'inscrire aux concours vétérans." />
           </>
         )}
 

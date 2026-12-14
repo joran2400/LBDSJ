@@ -139,6 +139,7 @@ export function AdminInscriptionsEvenement() {
           <>
             <p><strong>{liste.length}</strong> {type.joueurs_max === 1 ? 'joueur(s)' : 'équipe(s)'}</p>
             {type.joueurs_max !== 1 && <p><strong>{nbJoueurs}</strong> joueurs</p>}
+            {(e.repas_midi || totalRepas > 0) && <p><strong>{totalRepas}</strong> repas du midi</p>}
             {formules.map((f) => (
               <p key={f.code}>{f.libelle} : <strong>{liste.filter((i) => i.type_code === f.code).length}</strong></p>
             ))}
@@ -179,15 +180,21 @@ export function AdminInscriptionsEvenement() {
               {joueursTries(i).map((j) => (
                 <li key={j.id}>
                   <span className="font-semibold">{nomComplet(j)}</span>
+                  {j.capitaine && i.registration_players.length > 1 && (
+                    <span className="ml-1.5 inline-flex rounded-full bg-mauve-clair text-mauve-fonce text-xs font-bold px-2 py-0.5 align-middle">Capitaine</span>
+                  )}
                   <span className="text-gray-700">
                     {j.categorie && ` · ${LIBELLE_CATEGORIE[j.categorie]}`}
+                    {j.veteran && ' · vétéran'}
                     {j.n_licence && ` · licence ${j.n_licence}`}
                     {!j.profile_id && j.nom !== 'Membre supprimé' && ' · autre club'}
                   </span>
                 </li>
               ))}
             </ul>
-            <p className="text-gray-700">Inscrit le {dateCourte(i.created_at.slice(0, 10))}</p>
+            <p className="text-gray-700">
+              Inscrit le {dateCourte(i.created_at.slice(0, 10))}{i.nb_repas > 0 && ` · ${i.nb_repas} repas du midi`}
+            </p>
             {actions(i)}
           </Carte>
         ))}

@@ -15,7 +15,7 @@ import { supabase } from '../lib/supabase'
 type Pret = {
   id: string
   materiel: string
-  quantite: number
+  quantite: number | null
   pour_nous: boolean
   emprunteur_prenom: string | null // « Prêté à » : nom de la personne
   emprunteur_nom: string | null    // son club
@@ -146,7 +146,7 @@ function TableauPrets({ prets, aQui, nomMembre, peutRendre, rendre }: {
         {prets.map((p) => (
           <li key={p.id} className="py-2.5 flex items-center gap-3">
             <div className="flex-1 min-w-0">
-              <p className="font-bold">{p.quantite} × {p.materiel}</p>
+              <p className="font-bold">{p.quantite ? `${p.quantite} × ` : ''}{p.materiel}</p>
               <p className="text-sm">à <strong>{aQui(p)}</strong></p>
               <p className="text-xs text-gray-600">
                 le {dateCourte(p.date_pret)}
@@ -175,7 +175,7 @@ function TableauPrets({ prets, aQui, nomMembre, peutRendre, rendre }: {
           {prets.map((p) => (
             <tr key={p.id} className="border-b border-mauve/10 last:border-0">
               <td className="py-2 pr-3 font-bold">{p.materiel}</td>
-              <td className="py-2 pr-3">{p.quantite}</td>
+              <td className="py-2 pr-3">{p.quantite ?? '—'}</td>
               <td className="py-2 pr-3">{aQui(p)}</td>
               <td className="py-2 pr-3">{dateCourte(p.date_pret)}</td>
               <td className="py-2 pr-3">{retour(p) || '—'}</td>
@@ -195,7 +195,7 @@ function TableauPrets({ prets, aQui, nomMembre, peutRendre, rendre }: {
 function NouveauPret({ apres }: { apres: () => void }) {
   const { profil } = useAuth()
   const [materiel, setMateriel] = useState('')
-  const [quantite, setQuantite] = useState('1')
+  const [quantite, setQuantite] = useState('')
   const [pourNous, setPourNous] = useState(false)
   const [prenom, setPrenom] = useState('')
   const [nom, setNom] = useState('')
@@ -208,9 +208,9 @@ function NouveauPret({ apres }: { apres: () => void }) {
   const enregistrer = async (e: FormEvent) => {
     e.preventDefault()
     setErreur(null); setSucces(null)
-    const q = Number(quantite)
+    const q = quantite.trim() ? Number(quantite) : null
     if (!materiel.trim()) { setErreur('Indiquez le matériel prêté.'); return }
-    if (!Number.isInteger(q) || q < 1) { setErreur('Indiquez combien (au moins 1).'); return }
+    if (q !== null && (!Number.isInteger(q) || q < 1 || q > 1000)) { setErreur('Le nombre doit être un nombre entier (au moins 1).'); return }
     if (!pourNous && !prenom.trim()) { setErreur('Indiquez à qui le matériel est prêté.'); return }
     if (!date) { setErreur('Indiquez la date du prêt.'); return }
     if (retour && retour < date) { setErreur('Le retour prévu doit être après la date du prêt.'); return }
@@ -223,7 +223,7 @@ function NouveauPret({ apres }: { apres: () => void }) {
     setEnvoi(false)
     if (error) { setErreur('Le prêt n\'a pas pu être enregistré. Réessayez.'); return }
     setSucces('Prêt enregistré.')
-    setMateriel(''); setQuantite('1'); setPourNous(false); setPrenom(''); setNom(''); setDate(aujourdhui()); setRetour('')
+    setMateriel(''); setQuantite(''); setPourNous(false); setPrenom(''); setNom(''); setDate(aujourdhui()); setRetour('')
     apres()
   }
 
@@ -234,7 +234,7 @@ function NouveauPret({ apres }: { apres: () => void }) {
         <div className="grid grid-cols-[1fr_6rem] gap-3">
           <Champ libelle="Matériel prêté" required maxLength={200} value={materiel}
             onChange={(e) => setMateriel(e.target.value)} placeholder="Ex. : tables, chaises…" />
-          <Champ libelle="Combien" required type="number" inputMode="numeric" min={1} max={1000} value={quantite}
+          <Champ libelle="Combien (facultatif)" type="number" inputMode="numeric" min={1} max={1000} value={quantite}
             onChange={(e) => setQuantite(e.target.value)} />
         </div>
         <CaseACocher libelle="Je l'emprunte pour moi-même" coche={pourNous} onChange={setPourNous} />

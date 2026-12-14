@@ -11,6 +11,7 @@ export type MembreSaisi = {
   role: Role
   n_licence: string
   categorie: Categorie | ''
+  veteran: boolean
   peut_se_connecter: boolean
   mot_de_passe: string
 }
@@ -51,11 +52,17 @@ export function lireRole(t: string): Role {
   return simplifier(t).startsWith('licenc') ? 'licencie' : 'societaire'
 }
 
+// Division : « M3 », « m4 », « M4 vétéran »… (la mention vétéran est lue à part).
 export function lireCategorie(t: string): Categorie | '' {
   const s = simplifier(t)
-  if (s.startsWith('vet')) return 'Veteran'
-  const c = CATEGORIES.find((x) => x.toLowerCase() === s)
+  const c = CATEGORIES.find((x) => new RegExp(`(^|[^a-z0-9])${x.toLowerCase()}($|[^a-z0-9])`).test(s))
   return c ?? ''
+}
+
+// Vétéran : colonne « veteran » (oui, x, 1…) ou mention « vétéran » dans la catégorie.
+export function lireVeteran(colonne: string, categorie: string): boolean {
+  const v = simplifier(colonne)
+  return ['oui', 'o', 'x', '1', 'vrai', 'yes'].includes(v) || v.startsWith('vet') || simplifier(categorie).includes('vet')
 }
 
 // Découpe un texte CSV (séparateur ";" ou ",", guillemets acceptés).
@@ -82,7 +89,7 @@ export function decouperCsv(texte: string): string[][] {
 }
 
 // Colonnes attendues dans le fichier d'import (la première ligne du fichier).
-export const COLONNES_IMPORT = ['nom', 'prenom', 'email', 'telephone', 'role', 'n_licence', 'categorie', 'mot_de_passe']
+export const COLONNES_IMPORT = ['nom', 'prenom', 'email', 'telephone', 'role', 'n_licence', 'categorie', 'veteran', 'mot_de_passe']
 
 // Transforme le texte CSV en liste de membres. Le mot de passe est généré s'il manque.
 export function lireImportCsv(texte: string): { membres: MembreSaisi[]; erreur: string | null } {
@@ -104,6 +111,7 @@ export function lireImportCsv(texte: string): { membres: MembreSaisi[]; erreur: 
       role: lireRole(val(l, 'role')),
       n_licence: val(l, 'n_licence'),
       categorie: lireCategorie(val(l, 'categorie')),
+      veteran: lireRole(val(l, 'role')) === 'licencie' && lireVeteran(val(l, 'veteran'), val(l, 'categorie')),
       peut_se_connecter: email !== '',
       mot_de_passe: email ? val(l, 'mot_de_passe') || genererMotDePasse() : '',
     }

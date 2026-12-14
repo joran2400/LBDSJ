@@ -1,6 +1,7 @@
 // Types de données partagés dans l'application.
 
 export type Role = 'societaire' | 'licencie' | 'admin'
+// « Veteran » : ancienne valeur (avant la case Vétéran) ; elle n'est plus proposée.
 export type Categorie = 'M3' | 'M4' | 'F3' | 'F4' | 'Veteran'
 
 // Fiche d'un membre (table "profiles").
@@ -12,6 +13,7 @@ export type Profil = {
   prenom: string
   n_licence: string | null
   categorie: Categorie | null
+  veteran: boolean
   telephone: string | null
   role: Role
   peut_se_connecter: boolean
@@ -19,10 +21,11 @@ export type Profil = {
   doit_changer_mdp: boolean
 }
 
-export const CATEGORIES: Categorie[] = ['M3', 'M4', 'F3', 'F4', 'Veteran']
+// Divisions proposées (la qualité de vétéran est une case à part, cumulable).
+export const CATEGORIES: Categorie[] = ['M3', 'M4', 'F3', 'F4']
 
 export const LIBELLE_CATEGORIE: Record<Categorie, string> = {
-  M3: 'M3', M4: 'M4', F3: 'F3', F4: 'F4', Veteran: 'Vétéran',
+  M3: 'M3', M4: 'M4', F3: 'F3', F4: 'F4', Veteran: 'À préciser',
 }
 
 export const LIBELLE_ROLE: Record<Role, string> = {

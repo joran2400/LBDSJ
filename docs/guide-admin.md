@@ -19,7 +19,10 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
   Il ne peut **pas** se connecter tant que vous n'avez pas touché **Valider**. **Refuser** efface
   tout. Les **licenciés**, eux, sont toujours créés par vous (ci-dessous).
 - **+ Nouveau membre** : prénom, nom, statut (**Sociétaire** ou **Licencié** — n° de licence
-  et catégorie obligatoires pour un licencié), téléphone.
+  et division M3, M4, F3 ou F4 obligatoires pour un licencié), case **Vétéran** (cumulable avec
+  la division), téléphone. La **division de la fiche** est celle utilisée pour les inscriptions :
+  le membre ne peut pas la changer en s'inscrivant. Une ancienne fiche « Vétéran » affiche
+  « À préciser » : cochez Vétéran (déjà fait) et choisissez sa division.
   - **Peut se connecter** coché : e-mail + **mot de passe provisoire** (proposé automatiquement).
     Le communiquer au membre : il le changera à sa première connexion.
   - Décoché : **fiche sans connexion** (membre sans e-mail). Il peut quand même être mis dans
@@ -28,7 +31,7 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
   **désactiver** (ne peut plus se connecter, tout est conservé) ou **supprimer** (définitif :
   il devient « Membre supprimé » dans ses inscriptions).
 - **Importer un fichier (CSV)** : créer beaucoup de membres d'un coup. La liste des colonnes est
-  indiquée à l'écran. Imprimer ensuite la liste des mots de passe provisoires.
+  indiquée à l'écran (colonne « veteran » : oui ou vide). Imprimer ensuite la liste des mots de passe provisoires.
 
 ## Événements
 - **Événements → + Nouvel événement** (ou depuis le calendrier) : choisir la **rubrique** puis le
@@ -36,11 +39,33 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
 - Les **droits d'inscription viennent du type** (ex. secteurs : licenciés seulement ; quadrette :
   4 ou 5 joueurs). Il n'y a rien à régler.
 - **Fédéraux** : pas de catégorie à choisir. Types : **Fédéral simple**, **Fédéral double**,
-  **Quadrette / Triple féminin**, **Fédéral double mixte** et **Vétérans** (ces deux derniers :
-  sans inscription). C'est le **licencié qui choisit sa catégorie** en s'inscrivant :
+  **Quadrette / Triple féminin**, **Fédéral double mixte** (sans inscription) et **Vétérans
+  (toutes divisions)**. C'est le **licencié qui choisit sa catégorie** en s'inscrivant :
   Simple F3 ou F4, Double F3 ou F4, Quadrette M3 ou Triple féminin F3/F4.
+- **Divisions** : chaque concours n'accepte que certaines divisions (rappelées sur la fiche
+  de l'événement), vérifiées à l'inscription :
+
+  | Concours | Qui peut jouer |
+  |---|---|
+  | Secteur simple M3 / simple M4 | M3 / M4 uniquement |
+  | Secteur double M3 | M3 et M4, avec au moins un M3 |
+  | Secteur double M4, quadrette M4 | M4 uniquement |
+  | Secteur vétérans M4 | M4 vétérans |
+  | Secteur double mixte | M3, F3, M4, F4 |
+  | Fédéral simple F3 / F4, double F4 | F3 / F4 / F4 uniquement |
+  | Fédéral double F3 | F3 et F4, avec au moins un F3 |
+  | Quadrette M3 | M3 et M4, avec au moins un M3 |
+  | Triple féminin | F3 et F4 |
+  | Fédéral vétérans | vétérans M3 et M4, avec au moins un M3 (4 ou 5 joueurs) |
+
+  Un vétéran peut aussi jouer dans les concours qui ne sont pas réservés aux vétérans.
+  Dans une équipe, le **capitaine** est obligatoire.
+- **Demander le nombre de repas du midi** (secteurs) : chaque équipe indique son nombre de repas
+  (remboursé seulement si le joueur a joué le matin). Le total apparaît dans les inscrits et les exports.
 - **Inscriptions ouvertes** : à cocher pour ouvrir, décocher pour fermer. La **date limite**
-  (facultative) ferme les inscriptions automatiquement.
+  (facultative) ferme les inscriptions automatiquement. Quand vous ouvrez ou fermez les
+  inscriptions d'un événement existant, la case **🔔 Prévenir : « Inscriptions ouvertes / fermées »**
+  envoie une notification aux membres qui peuvent s'inscrire.
 - **Besoin de bénévoles** : l'événement apparaît dans le Coin des bénévoles.
 - Dans le détail d'un événement : **Modifier**, **Dupliquer** (pratique d'une année sur l'autre :
   penser à changer la date) ou **Supprimer**.
@@ -51,7 +76,8 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
 - **+ Inscrire quelqu'un**, **Modifier**, **Désinscrire** : possible même quand c'est fermé.
 - **Télécharger (Excel)**, **CSV** ou **Imprimer** : une ligne par joueur avec le numéro d'équipe ;
   pour un concours sociétaires, les listes Joueurs et Repas (avec le total des repas) ;
-  pour un fédéral, **un onglet par catégorie** (ex. Simple F3 et Simple F4).
+  pour un fédéral, **un onglet par catégorie** (ex. Simple F3 et Simple F4). Colonnes Division,
+  Vétéran, Capitaine et Repas du midi (équipe).
 - Les membres ne voient que le **nombre d'équipes** (secteurs, fédéraux) ; jamais les noms ;
   rien pour les concours sociétaires.
 
@@ -95,7 +121,9 @@ nouvel article ou nouvelles photos, affiche / tirage / informations des 12 Heure
 - Pour les recevoir vous-même : Menu → **Mon compte** → **Activer les notifications** (vous serez prévenu
   des messages reçus et des demandes de compte).
 - En créant un événement ou un article, la case **🔔 Prévenir par notification** (cochée par défaut)
-  prévient tous les téléphones abonnés.
+  prévient tous les téléphones abonnés. La même case existe pour un **document** (envoyée seulement
+  à ceux qui peuvent le voir), une **fermeture du boulodrome** (licenciés et sociétaires) et la page
+  **12 Heures** (décochée par défaut, à cocher pour une vraie nouveauté).
 - Quand vous validez une demande de compte, la personne est prévenue (si elle l'a demandé).
 - Sur iPhone, les notifications ne marchent que si l'application est installée sur l'écran d'accueil.
 - **Tester** (Mon compte) : une notification d'essai arrive 10 secondes plus tard ; fermez l'application
@@ -129,6 +157,14 @@ Tout le monde peut les lire, même sans compte.
   si on veut, la date de retour prévue (en rouge si elle est dépassée).
   Tableau des **prêts en cours** : le bouton **Rendu** (après confirmation) retire le prêt de la liste ;
   seuls la personne qui a noté le prêt et vous pouvez le faire. Il n'y a pas d'historique.
+
+## Documents
+- **Menu → Documents** : les documents du club (RIB, règlement des remboursements…). Ils ne
+  s'ouvrent que dans l'application, réservés aux comptes choisis : invisibles pour les visiteurs.
+- **Ajouter un document** : PDF ou image (20 Mo au plus), titre, **Visible par** (les deux,
+  licenciés ou sociétaires), case **Règlement des remboursements de frais** (il s'ouvre alors avec
+  le bouton de « Mes inscriptions », réservé aux licenciés) et case de notification.
+- **Supprimer** : le fichier est effacé.
 
 ## Changer une règle (nombre de joueurs, type réservé…)
 Dans Supabase → **Table Editor** → table **event_types** (une ligne par type). Demander de l'aide

@@ -31,8 +31,14 @@ Le logo du club apparaît sur l'écran d'accueil : il suffit de toucher l'icône
 1. **Calendrier** → toucher le concours → **S'inscrire**.
 2. **Secteurs et fédéraux** (réservés aux licenciés) : je suis déjà dans l'équipe.
    J'ajoute mes coéquipiers : **Joueur du club** (je le choisis dans la liste) ou
-   **Joueur d'un autre club** (n° de licence, nom, prénom, catégorie).
-   Le nombre de joueurs demandé est rappelé (ex. « 4 ou 5 joueurs » pour une quadrette).
+   **Joueur d'un autre club** (n° de licence, nom, prénom, division, vétéran).
+   Le nombre de joueurs demandé est rappelé (ex. « 4 ou 5 joueurs » pour une quadrette),
+   ainsi que les **divisions** acceptées (ex. « M3 et M4 · au moins un M3 »). Ma division est
+   celle de ma fiche : si elle est fausse, je préviens l'administrateur.
+   Seuls les membres du club qui peuvent jouer dans ce concours me sont proposés.
+   Je coche le **capitaine** de l'équipe (obligatoire).
+   Si l'administrateur l'a prévu, j'indique le **nombre de repas du midi** de l'équipe
+   (remboursé seulement si le joueur a joué le matin).
    **Fédéraux** : seules les inscriptions de ma catégorie me sont proposées (ex. **S'inscrire en Simple F3** ou
    **S'inscrire en Simple F4** ; Quadrette M3 ou Triple féminin F3/F4).
 3. **Concours sociétaires** : je coche **Je joue** et/ou j'indique le **nombre de repas**
@@ -42,6 +48,12 @@ Le logo du club apparaît sur l'écran d'accueil : il suffit de toucher l'icône
 
 Je peux **modifier** ou **annuler** une inscription que j'ai faite tant que les inscriptions
 sont ouvertes. Après la date limite, je contacte l'administrateur.
+
+**Licenciés** : le bouton **Règlement des remboursements de frais** (en haut de « Mes inscriptions »)
+affiche le règlement dans l'application.
+
+## Documents
+**Menu → Documents** : les documents du club qui me concernent (RIB du club…), à lire dans l'application.
 
 ## Coin des bénévoles
 **Menu → Coin des bénévoles** : pour chaque événement qui a besoin d'aide, je peux toucher
@@ -53,7 +65,7 @@ Tout le monde voit qui vient jouer. Je peux modifier ou supprimer mes annonces.
 Les jours où le boulodrome est fermé sont affichés en haut (🔒) : on ne peut pas y annoncer de partie.
 
 **Prêt de matériel** (seulement si l'admin m'y a donné accès) : onglet **Prêt de matériel**.
-Je note ce que je prête, combien, à qui (club facultatif) et la date, avec si je veux la date de
+Je note ce que je prête, combien (facultatif), à qui (club facultatif) et la date, avec si je veux la date de
 retour prévue — ou je coche « Je l'emprunte pour moi-même ». Quand le matériel revient, je touche
 **Rendu** en face de mon prêt et je confirme : le prêt disparaît de la liste.
 

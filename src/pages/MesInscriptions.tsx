@@ -14,6 +14,7 @@ export function MesInscriptions() {
   const message = (useLocation().state as { message?: string } | null)?.message
   const { inscriptions, erreur, recharger } = useMesInscriptions()
   const { evenements } = useEvenements()
+  const { role } = useAuth()
   const [voirPassees, setVoirPassees] = useState(false)
 
   if (erreur) return <Message type="erreur">{erreur}</Message>
@@ -30,6 +31,11 @@ export function MesInscriptions() {
   return (
     <div className="flex flex-col gap-4 max-w-2xl">
       <Titre>Mes inscriptions</Titre>
+      {(role === 'licencie' || role === 'admin') && (
+        <div className="self-start"><BoutonLien to="/documents/remboursements" variante="secondaire">
+          📄 Règlement des remboursements de frais
+        </BoutonLien></div>
+      )}
       {message && <Message type="succes">{message}</Message>}
       {aVenir.length === 0 && (
         <Message type="info">Vous n'êtes inscrit à aucun concours à venir. Les inscriptions se font depuis le calendrier.</Message>
@@ -87,10 +93,12 @@ export function CarteInscription({ inscription: i, evenement: e, apresAnnulation
               <li key={j.id} className="text-sm">
                 <span className="font-semibold">{nomComplet(j)}</span>
                 {j.profile_id === profil?.id && <span className="text-mauve font-semibold"> (vous)</span>}
+                {j.capitaine && joueurs.length > 1 && <span className="text-gray-600"> · capitaine</span>}
                 {!j.profile_id && j.nom !== 'Membre supprimé' && <span className="text-gray-600"> · autre club</span>}
               </li>
             ))}
           </ul>
+          {i.nb_repas > 0 && <p className="text-sm mt-1">{i.nb_repas} repas du midi</p>}
         </div>
       )}
       {type?.format === 'societaire' && (

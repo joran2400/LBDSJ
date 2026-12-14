@@ -52,7 +52,8 @@ export function ImportComptes() {
         <p className="font-mono bg-mauve-clair rounded-lg p-2 break-all">{COLONNES_IMPORT.join(';')}</p>
         <ul className="list-disc ml-6 mt-2">
           <li>« role » : sociétaire ou licencié ;</li>
-          <li>« categorie » : M3, M4, F3, F4 ou Vétéran (obligatoire pour un licencié) ;</li>
+          <li>« categorie » : M3, M4, F3 ou F4 (obligatoire pour un licencié) ;</li>
+          <li>« veteran » : oui si le licencié est vétéran (sinon laisser vide) ;</li>
           <li>sans e-mail, la personne est créée <strong>sans connexion</strong> ;</li>
           <li>sans mot de passe, un mot de passe provisoire est créé automatiquement.</li>
         </ul>
@@ -82,7 +83,7 @@ export function ImportComptes() {
                 {membres.map((m, i) => (
                   <tr key={i} className="border-b border-mauve-clair align-top">
                     <td className="p-2">{m.nom} {m.prenom}</td>
-                    <td className="p-2">{LIBELLE_ROLE[m.role]}{m.categorie && ` (${LIBELLE_CATEGORIE[m.categorie]})`}</td>
+                    <td className="p-2">{LIBELLE_ROLE[m.role]}{m.categorie && ` (${LIBELLE_CATEGORIE[m.categorie]}${m.veteran ? ', vétéran' : ''})`}</td>
                     <td className="p-2 break-all">{m.email || 'sans connexion'}</td>
                     <td className="p-2 font-mono">{m.mot_de_passe}</td>
                     <td className={`p-2 font-semibold ${problemes[i] ? 'text-erreur' : 'text-succes'}`}>{problemes[i] ?? 'OK'}</td>

@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import {
   IconeAccueil, IconeArchives, IconeBoules, IconeCalendrier, IconeCle, IconeHorloge, IconeListe, IconeMain, IconeMessage,
-  IconePersonne,
+  IconeDocument, IconePersonne,
 } from './Icones'
 
 export type Entree = { vers: string; libelle: string; court?: string; icone: (taille: number) => ReactNode }
@@ -16,6 +16,7 @@ const E = {
   benevoles: { vers: '/benevoles', libelle: 'Coin des bénévoles', icone: (t: number) => <IconeMain taille={t} /> },
   boulodrome: { vers: '/boulodrome', libelle: 'Occupation du boulodrome', icone: (t: number) => <IconeBoules taille={t} /> },
   archives: { vers: '/archives', libelle: 'Archives du club', court: 'Archives', icone: (t: number) => <IconeArchives taille={t} /> },
+  documents: { vers: '/documents', libelle: 'Documents', icone: (t: number) => <IconeDocument taille={t} /> },
   contact: { vers: '/contact', libelle: 'Contact', icone: (t: number) => <IconeMessage taille={t} /> },
   compte: { vers: '/compte', libelle: 'Mon compte', icone: (t: number) => <IconePersonne taille={t} /> },
   demande: { vers: '/demande-compte', libelle: 'Demander un compte (si sociétaire)', court: 'Demander un compte (si sociétaire)', icone: (t: number) => <IconePersonne taille={t} /> },
@@ -48,7 +49,7 @@ export function sectionsMenu(role: string): { titre: string; entrees: Entree[] }
   }
   const sections = [
     { titre: 'Le club', entrees: [E.accueil, E.calendrier, E.douze, E.archives] },
-    { titre: 'Pour moi', entrees: [E.inscriptions, E.benevoles, E.boulodrome] },
+    { titre: 'Pour moi', entrees: [E.inscriptions, E.benevoles, E.boulodrome, E.documents] },
     { titre: 'Contact et compte', entrees: [E.contact, E.compte] },
   ]
   if (role === 'admin') sections.push({ titre: 'Administration', entrees: [E.admin] })

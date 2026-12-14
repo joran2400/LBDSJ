@@ -41,6 +41,8 @@ export default defineConfig({
         // Réception des notifications (voir public/sw-notifications.js)
         importScripts: [`sw-notifications.js?v=${versionNotifications}`],
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}'],
+        // Lecteur PDF (Documents) : chargé seulement à l'ouverture d'un document, pas gardé d'avance.
+        globIgnores: ['**/pdf-*.js', '**/pdf.worker*'],
         runtimeCaching: [
           {
             // Lectures publiques (événements, types, page 12 Heures) :

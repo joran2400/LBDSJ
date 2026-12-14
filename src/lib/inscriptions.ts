@@ -1,6 +1,6 @@
 // Inscriptions : types de données, appels à la base, et préparation des exports.
 import { supabase } from './supabase'
-import type { Evenement, TypeEvenement } from './evenements'
+import { peutJouer, type Evenement, type TypeEvenement } from './evenements'
 import { LIBELLE_CATEGORIE, type Categorie, type Role } from './types'
 
 // Un joueur d'une inscription (table registration_players).
@@ -13,6 +13,8 @@ export type Joueur = {
   n_licence: string | null
   categorie: Categorie | null
   ordre: number
+  capitaine: boolean
+  veteran: boolean
 }
 
 // Une inscription avec ses joueurs (et parfois son événement).
@@ -36,6 +38,7 @@ export type MembreClub = {
   categorie: Categorie | null
   n_licence: string | null
   role: Role
+  veteran: boolean
 }
 
 // Un joueur en cours de saisie dans le formulaire.
@@ -45,6 +48,8 @@ export type JoueurSaisi = {
   prenom: string
   n_licence: string
   categorie: Categorie | ''
+  veteran: boolean    // membre du club : vient de sa fiche ; autre club : case à cocher
+  capitaine: boolean
 }
 
 export const COLONNES_INSCRIPTION = '*, registration_players(*)'
@@ -66,9 +71,11 @@ export async function chargerMembres(): Promise<MembreClub[]> {
 
 // Transforme les joueurs saisis en données attendues par la base.
 function versBase(joueurs: JoueurSaisi[]) {
+  // La division et la qualité de vétéran d'un membre du club viennent de sa fiche (la base les relit).
   return joueurs.map((j) => (j.profile_id
-    ? { profile_id: j.profile_id, categorie: j.categorie || null }
-    : { nom: j.nom.trim(), prenom: j.prenom.trim(), n_licence: j.n_licence.trim(), categorie: j.categorie || null }))
+    ? { profile_id: j.profile_id, capitaine: j.capitaine }
+    : { nom: j.nom.trim(), prenom: j.prenom.trim(), n_licence: j.n_licence.trim(), categorie: j.categorie || null,
+        veteran: j.veteran, capitaine: j.capitaine }))
 }
 
 // Message d'erreur lisible à partir d'une erreur de la base.
@@ -110,8 +117,19 @@ export function verifierEquipe(joueurs: JoueurSaisi[], type: TypeEvenement): str
     if (!j.profile_id && (!j.nom.trim() || !j.prenom.trim() || !j.n_licence.trim())) {
       return 'Pour un joueur d\'un autre club, indiquez son nom, son prénom et son n° de licence.'
     }
-    if (type.demande_categorie && !j.categorie) return `Indiquez la catégorie de ${nomComplet(j)}.`
+    if ((type.demande_categorie || type.categories_autorisees.length > 0) && !j.categorie) {
+      return `Indiquez la division de ${nomComplet(j)}.`
+    }
+    if (!peutJouer(type, j)) {
+      return type.veterans_seulement && !j.veteran
+        ? `${nomComplet(j)} n'est pas vétéran : ce concours est réservé aux vétérans.`
+        : `${nomComplet(j)} (${j.categorie}) ne peut pas jouer dans ce concours : réservé aux ${type.categories_autorisees.join(', ')}.`
+    }
   }
+  if (type.categorie_requise && !joueurs.some((j) => j.categorie === type.categorie_requise)) {
+    return `Il faut au moins un joueur ${type.categorie_requise} dans l'équipe.`
+  }
+  if (joueurs.length > 1 && joueurs.filter((j) => j.capitaine).length !== 1) return "Cochez le capitaine de l'équipe."
   return null
 }
 
@@ -161,11 +179,17 @@ export function feuillesExport(type: TypeEvenement, inscriptions: Inscription[],
 
   const lignes: (string | number)[][] = []
   triees.forEach((i, n) => {
-    for (const j of joueursTries(i)) {
-      lignes.push([n + 1, j.nom, j.prenom ?? '', j.n_licence ?? '', cat(j.categorie), j.profile_id ? 'LBDSJ' : 'Autre club'])
-    }
+    joueursTries(i).forEach((j, k) => {
+      // Repas du midi : sur la ligne du premier joueur de l'équipe.
+      lignes.push([n + 1, j.nom, j.prenom ?? '', j.n_licence ?? '', cat(j.categorie), j.veteran ? 'Oui' : '',
+        j.capitaine ? 'Oui' : '', j.profile_id ? 'LBDSJ' : 'Autre club', k === 0 && i.nb_repas ? i.nb_repas : ''])
+    })
   })
-  return [{ nom: 'Inscrits', titres: ['Équipe', 'Nom', 'Prénom', 'N° de licence', 'Catégorie', 'Club'], lignes }]
+  return [{
+    nom: 'Inscrits',
+    titres: ['Équipe', 'Nom', 'Prénom', 'N° de licence', 'Division', 'Vétéran', 'Capitaine', 'Club', 'Repas du midi (équipe)'],
+    lignes,
+  }]
 }
 
 // Nom de fichier simple : "2027-03-14 Secteur quadrette"

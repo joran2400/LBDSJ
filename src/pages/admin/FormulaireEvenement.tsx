@@ -7,10 +7,11 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Bouton, CaseACocher, Champ, Chargement, ChoixBoutons, Message, Titre, ZoneTexte } from '../../components/ui'
 import {
-  COLONNES_EVENEMENT, RUBRIQUES, formulesDe, oublierEvenements, publicDuType, useTypesEvenements, type Evenement, type Rubrique,
+  COLONNES_EVENEMENT, RUBRIQUES, formulesDe, texteDivisions, oublierEvenements, publicDuType, useTypesEvenements, type Evenement, type Rubrique,
 } from '../../lib/evenements'
 import { supabase } from '../../lib/supabase'
 import { OptionsPublication } from '../../components/Notifications'
+import { prevenirInscriptions } from '../../lib/notifications'
 import { apresPublication } from '../../lib/actualite'
 
 type Saisie = {
@@ -25,6 +26,7 @@ type Saisie = {
   inscriptions_ouvertes: boolean
   date_limite: string
   besoin_benevoles: boolean
+  repas_midi: boolean
 }
 
 function depuisEvenement(e: Evenement): Saisie {
@@ -32,7 +34,7 @@ function depuisEvenement(e: Evenement): Saisie {
     rubrique: e.rubrique, type_code: e.type_code, titre: e.titre, date_debut: e.date_debut,
     date_fin: e.date_fin ?? '', heure: e.heure?.slice(0, 5) ?? '', lieu: e.lieu ?? '',
     description: e.description ?? '', inscriptions_ouvertes: e.inscriptions_ouvertes,
-    date_limite: e.date_limite ?? '', besoin_benevoles: e.besoin_benevoles,
+    date_limite: e.date_limite ?? '', besoin_benevoles: e.besoin_benevoles, repas_midi: e.repas_midi,
   }
 }
 
@@ -47,8 +49,11 @@ export function FormulaireEvenement() {
   const rubriqueDemandee = (RUBRIQUES.find((r) => r.code === params.get('rubrique'))?.code ?? 'secteurs') as Rubrique
   const [s, setS] = useState<Saisie>({
     rubrique: rubriqueDemandee, type_code: '', titre: '', date_debut: '', date_fin: '', heure: '', lieu: '',
-    description: '', inscriptions_ouvertes: false, date_limite: '', besoin_benevoles: false,
+    description: '', inscriptions_ouvertes: false, date_limite: '', besoin_benevoles: false, repas_midi: false,
   })
+  // Inscriptions ouvertes à l'ouverture du formulaire (pour prévenir quand l'admin les ouvre / ferme).
+  const [ouvertesAuDepart, setOuvertesAuDepart] = useState<boolean | null>(null)
+  const [prevenirInscr, setPrevenirInscr] = useState(true)
   const [chargement, setChargement] = useState(modification || !!copie)
   const [introuvable, setIntrouvable] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -60,7 +65,10 @@ export function FormulaireEvenement() {
     const source = id ?? copie
     if (!source) return
     supabase.from('events').select(COLONNES_EVENEMENT).eq('id', source).maybeSingle().then(({ data }) => {
-      if (data) setS(depuisEvenement(data as Evenement))
+      if (data) {
+        setS(depuisEvenement(data as Evenement))
+        if (id) setOuvertesAuDepart((data as Evenement).inscriptions_ouvertes)
+      }
       else setIntrouvable(true)
       setChargement(false)
     })
@@ -99,6 +107,7 @@ export function FormulaireEvenement() {
     }
 
     const sansInscription = type?.format === 'aucune'
+    const changementInscr = modification && ouvertesAuDepart !== null && !sansInscription && s.inscriptions_ouvertes !== ouvertesAuDepart
     const donnees = {
       type_code: s.type_code,
       rubrique: s.rubrique,
@@ -111,6 +120,7 @@ export function FormulaireEvenement() {
       inscriptions_ouvertes: sansInscription ? false : s.inscriptions_ouvertes,
       date_limite: sansInscription ? null : s.date_limite || null,
       besoin_benevoles: s.besoin_benevoles,
+      repas_midi: !sansInscription && s.rubrique === 'secteurs' && s.repas_midi,
     }
 
     setEnvoi(true)
@@ -120,7 +130,11 @@ export function FormulaireEvenement() {
     const { data, error } = await requete
     if (error || !data) { setEnvoi(false); setErreur('L\'enregistrement a échoué. Vérifiez votre connexion et réessayez.'); return }
     // Création (ou duplication) : notification et / ou mise à la une, au choix de l'admin.
-    const avertissement = modification ? null : await apresPublication('evenement', data.id, publication)
+    let avertissement = modification ? null : await apresPublication('evenement', data.id, publication)
+    // Inscriptions ouvertes / fermées par l'admin : notification « Inscriptions ouvertes : … ».
+    if (changementInscr && prevenirInscr) {
+      try { await prevenirInscriptions(data.id) } catch { avertissement = "Enregistré, mais la notification n'a pas fonctionné." }
+    }
     setEnvoi(false)
     oublierEvenements()
     naviguer(`/evenement/${data.id}`, { replace: true, state: avertissement ? { avertissement } : undefined })
@@ -150,6 +164,7 @@ export function FormulaireEvenement() {
             {types && type.formules.length > 0 && (
               <> Les licenciés choisiront leur catégorie en s'inscrivant : {formulesDe(type, types).map((f) => f.libelle).join(' ou ')}.</>
             )}
+            {texteDivisions(type) && <> Divisions : {texteDivisions(type)}.</>}
           </Message>
         )}
 
@@ -173,6 +188,16 @@ export function FormulaireEvenement() {
               max={s.date_fin || s.date_debut || undefined}
               aide="Après cette date, les inscriptions se ferment toutes seules."
               onChange={(e) => maj({ date_limite: e.target.value })} />
+            {modification && ouvertesAuDepart !== null && s.inscriptions_ouvertes !== ouvertesAuDepart && (
+              <CaseACocher libelle={`🔔 Prévenir : « Inscriptions ${s.inscriptions_ouvertes ? 'ouvertes' : 'fermées'} »`}
+                coche={prevenirInscr} onChange={setPrevenirInscr}
+                aide="Notification envoyée aux membres qui peuvent s'inscrire à ce concours." />
+            )}
+            {s.rubrique === 'secteurs' && type.format === 'equipe' && (
+              <CaseACocher libelle="Demander le nombre de repas du midi" coche={s.repas_midi}
+                onChange={(v) => maj({ repas_midi: v })}
+                aide="Chaque équipe indique son nombre de repas (remboursé seulement si le joueur a joué le matin)." />
+            )}
           </fieldset>
         )}
 

@@ -47,7 +47,7 @@ Tests obligatoires : un invité ne peut rien lire/écrire de non public ; un soc
 
 ## Comptes
 
-Champs : e-mail, mot de passe provisoire, nom, prénom, n° de licence et catégorie (M3, M4, F3, F4, Vétéran) — obligatoires pour un licencié, absents pour un sociétaire —, téléphone, rôle. Mot de passe provisoire à changer obligatoirement à la première connexion. Connexion e-mail + mot de passe. Comptes gérés uniquement par l'admin. Fiches « sans connexion » possibles (auth_user_id nullable). Création/suppression via Edge Function (clé service_role jamais dans le front). Suppression : données personnelles effacées, inscriptions passées anonymisées. Script `create-first-admin`.
+Champs : e-mail, mot de passe provisoire, nom, prénom, n° de licence et division (M3, M4, F3, F4) — obligatoires pour un licencié, absents pour un sociétaire —, case Vétéran (cumulable), téléphone, rôle. Mot de passe provisoire à changer obligatoirement à la première connexion. Connexion e-mail + mot de passe. Comptes gérés uniquement par l'admin. Fiches « sans connexion » possibles (auth_user_id nullable). Création/suppression via Edge Function (clé service_role jamais dans le front). Suppression : données personnelles effacées, inscriptions passées anonymisées. Script `create-first-admin`.
 
 ## Événements et types
 
@@ -59,18 +59,24 @@ Réservés aux licenciés :
 | Secteurs | Double M3/M4 | 2 ou 3 | nom/prénom – catégorie – équipe |
 | Secteurs | Double mixte M3/F3 – M4/F4 | 2 ou 3 | nom/prénom – catégorie – équipe |
 | Secteurs | Quadrette M4 | 4 ou 5 | nom/prénom – équipe |
-| Secteurs | Vétérans | 4 ou 5 | nom/prénom – catégorie – équipe |
+| Secteurs | Vétérans M4 | 4 ou 5 | nom/prénom – catégorie – équipe |
 | Fédéraux | Simple F3/F4 | 1 | nom/prénom – catégorie |
 | Fédéraux | Double F3/F4 | 2 ou 3 | nom/prénom – catégorie – équipe |
 | Fédéraux | Triple féminin F3/F4 | 3 ou 4 | nom/prénom – catégorie – équipe |
+| Fédéraux | Quadrette M3 | 4 ou 5 | nom/prénom – catégorie – équipe |
+| Fédéraux | Vétérans (toutes divisions) | 4 ou 5 | nom/prénom – catégorie – équipe |
 
-Aucun contrôle de catégorie : seulement le rôle et le nombre de joueurs.
+Contrôle des divisions (colonnes `categories_autorisees`, `categorie_requise`, `veterans_seulement` de `event_types`) : la division d'un membre du club vient de sa fiche (non modifiable à l'inscription) ; pour un joueur d'un autre club, seules les divisions autorisées sont proposées. Simple M3 : M3 · Simple M4, Double M4, Quadrette M4 : M4 · Double M3 : M3/M4 avec au moins un M3 · Vétérans M4 : M4 vétérans · Double mixte : M3, F3, M4, F4 · Simple F3 : F3 · Simple F4, Double F4 : F4 · Double F3 : F3/F4 avec au moins un F3 · Quadrette M3 : M3/M4 avec au moins un M3 · Triple féminin : F3/F4 · Fédéral vétérans : vétérans M3/M4 avec au moins un M3. Les vétérans peuvent aussi jouer dans les concours non vétérans. Capitaine obligatoire (un seul) dans une équipe de plusieurs joueurs. Secteurs : option admin « repas du midi » (nombre de repas de l'équipe, remboursé seulement si le joueur a joué le matin).
 
 Ouverts aux licenciés et sociétaires (Concours sociétaires) : But d'honneur, Soupe au lard, Mauves / Plats — « je joue » et/ou nombre de repas.
 
 Sans inscription : Championnats de France, Concours officiels.
 
-Champs : titre, rubrique, type, date de début, date de fin (facultative), heure, lieu, description, inscriptions ouvertes oui/non, date limite (facultative, fermeture automatique), « besoin de bénévoles ».
+Champs : titre, rubrique, type, date de début, date de fin (facultative), heure, lieu, description, inscriptions ouvertes oui/non, date limite (facultative, fermeture automatique), « besoin de bénévoles », repas du midi (secteurs).
+
+## Documents
+
+Rubrique « Documents » (menu ☰ > Pour moi, pas sur l'accueil) : documents du club dans un stockage privé (`documents`), visibles par les licenciés, les sociétaires ou les deux au choix de l'admin (RLS sur la table et sur les fichiers). Lecture dans l'application (pdf.js), sans bouton de téléchargement. Le document marqué « règlement des remboursements » s'ouvre depuis « Mes inscriptions » (licenciés). Notification facultative à l'ajout.
 
 ## Calendriers
 

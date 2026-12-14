@@ -29,12 +29,14 @@ type Membre = {
   prenom?: string
   n_licence?: string | null
   categorie?: string | null
+  veteran?: boolean
   telephone?: string | null
   role?: 'societaire' | 'licencie' | 'admin'
   peut_se_connecter?: boolean
 }
 
-const CATEGORIES = ['M3', 'M4', 'F3', 'F4', 'Veteran']
+// Divisions (la qualité de vétéran est une case à part).
+const CATEGORIES = ['M3', 'M4', 'F3', 'F4']
 const DUREE_BLOCAGE = '876000h' // environ 100 ans = compte bloqué
 
 // Nettoie un texte : espaces retirés, vide => null.
@@ -74,7 +76,10 @@ function preparer(m: Membre, creation: boolean): { erreur: string } | { donnees:
   }
 
   return {
-    donnees: { nom, prenom, n_licence, categorie, role, peut_se_connecter, email, telephone: texte(m.telephone) },
+    donnees: {
+      nom, prenom, n_licence, categorie, role, peut_se_connecter, email, telephone: texte(m.telephone),
+      veteran: role !== 'societaire' && m.veteran === true,
+    },
   }
 }
 

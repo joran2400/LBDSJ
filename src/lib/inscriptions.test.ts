@@ -1,18 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { feuillesExport, verifierEquipe, versCsv, type Inscription, type JoueurSaisi } from './inscriptions'
 import type { TypeEvenement } from './evenements'
+import type { Categorie } from './types'
 
-const quadrette = { code: 'sect_quadrette', format: 'equipe', joueurs_min: 4, joueurs_max: 5, demande_categorie: false } as TypeEvenement
-const double = { code: 'sect_double', format: 'equipe', joueurs_min: 2, joueurs_max: 3, demande_categorie: true } as TypeEvenement
-const soupe = { code: 'soc_soupe_lard', format: 'societaire', joueurs_min: null, joueurs_max: null, demande_categorie: false } as TypeEvenement
+const regles = { categories_autorisees: [] as Categorie[], categorie_requise: null, veterans_seulement: false }
+const quadrette = { code: 'sect_quadrette', format: 'equipe', joueurs_min: 4, joueurs_max: 5, demande_categorie: false, ...regles } as unknown as TypeEvenement
+const double = { code: 'sect_double', format: 'equipe', joueurs_min: 2, joueurs_max: 3, demande_categorie: true, ...regles } as unknown as TypeEvenement
+const soupe = { code: 'soc_soupe_lard', format: 'societaire', joueurs_min: null, joueurs_max: null, demande_categorie: false, ...regles } as unknown as TypeEvenement
 
-const membre = (nom: string): JoueurSaisi => ({ profile_id: nom, nom, prenom: 'P', n_licence: '1', categorie: 'M3' })
+const membre = (nom: string, capitaine = nom === 'A'): JoueurSaisi =>
+  ({ profile_id: nom, nom, prenom: 'P', n_licence: '1', categorie: 'M3', veteran: false, capitaine })
 
 function inscription(id: string, joue: boolean, nb_repas: number, joueurs: [string, string | null][], date = '2027-01-01'): Inscription {
   return {
     id, event_id: 'e', cree_par: null, joue, nb_repas, created_at: date + 'T10:00:00Z', type_code: null,
     registration_players: joueurs.map(([nom, profile_id], ordre) => ({
       id: id + ordre, registration_id: id, profile_id, nom, prenom: 'Jean', n_licence: 'L' + ordre, categorie: 'M4', ordre,
+      capitaine: ordre === 0, veteran: false,
     })),
   }
 }
@@ -23,13 +27,13 @@ describe('vérification de l\'équipe', () => {
       .toBe('Il faut 4 ou 5 joueurs pour ce concours. Vous en avez indiqué 3.')
   })
   it('accepte une quadrette à 5 joueurs', () => {
-    expect(verifierEquipe(['A', 'B', 'C', 'D', 'E'].map(membre), quadrette)).toBeNull()
+    expect(verifierEquipe(['A', 'B', 'C', 'D', 'E'].map((n) => membre(n)), quadrette)).toBeNull()
   })
   it('demande la catégorie quand le type l\'exige', () => {
-    expect(verifierEquipe([membre('A'), { ...membre('B'), categorie: '' }], double)).toMatch(/catégorie/)
+    expect(verifierEquipe([membre('A'), { ...membre('B'), categorie: '' }], double)).toMatch(/division/)
   })
   it('demande la licence d\'un joueur d\'un autre club', () => {
-    expect(verifierEquipe([membre('A'), { profile_id: null, nom: 'X', prenom: 'Y', n_licence: '', categorie: 'M3' }], double)).toMatch(/licence/)
+    expect(verifierEquipe([membre('A'), { profile_id: null, nom: 'X', prenom: 'Y', n_licence: '', categorie: 'M3', veteran: false, capitaine: false }], double)).toMatch(/licence/)
   })
 })
 
@@ -41,7 +45,7 @@ describe('exports', () => {
     ])
     expect(f).toHaveLength(1)
     expect(f[0].titres[0]).toBe('Équipe')
-    expect(f[0].lignes.map((l) => [l[0], l[1], l[5]])).toEqual([
+    expect(f[0].lignes.map((l) => [l[0], l[1], l[7]])).toEqual([
       [1, 'UN', 'LBDSJ'], [1, 'UNBIS', 'LBDSJ'], [2, 'DEUX', 'LBDSJ'], [2, 'EXT', 'Autre club'],
     ])
   })
@@ -70,5 +74,28 @@ describe('exports', () => {
     const csv = versCsv({ nom: 'x', titres: ['Nom', 'Prénom'], lignes: [['DUPONT', 'Jean; Paul']] })
     expect(csv.startsWith('﻿')).toBe(true)
     expect(csv).toContain('Nom;Prénom\r\nDUPONT;"Jean; Paul"')
+  })
+})
+
+describe('divisions, vétérans et capitaine', () => {
+  const t = (p: Partial<TypeEvenement>) => ({ ...double, ...p }) as unknown as TypeEvenement
+  const j = (nom: string, categorie: JoueurSaisi['categorie'], p: Partial<JoueurSaisi> = {}): JoueurSaisi =>
+    ({ ...membre(nom), categorie, ...p })
+  it('refuse une division non autorisée', () => {
+    expect(verifierEquipe([j('A', 'M3'), j('B', 'F3')], t({ categories_autorisees: ['M3', 'M4'] }))).toMatch(/réservé aux M3, M4/)
+  })
+  it('exige au moins un M3', () => {
+    expect(verifierEquipe([j('A', 'M4'), j('B', 'M4')], t({ categories_autorisees: ['M3', 'M4'], categorie_requise: 'M3' })))
+      .toBe('Il faut au moins un joueur M3 dans l\'équipe.')
+    expect(verifierEquipe([j('A', 'M4'), j('B', 'M3')], t({ categories_autorisees: ['M3', 'M4'], categorie_requise: 'M3' }))).toBeNull()
+  })
+  it('réservé aux vétérans', () => {
+    const vet = t({ categories_autorisees: ['M4'], veterans_seulement: true })
+    expect(verifierEquipe([j('A', 'M4', { veteran: true }), j('B', 'M4')], vet)).toMatch(/pas vétéran/)
+    expect(verifierEquipe([j('A', 'M4', { veteran: true }), j('B', 'M4', { veteran: true })], vet)).toBeNull()
+  })
+  it('exige un capitaine (un seul)', () => {
+    expect(verifierEquipe([j('A', 'M3', { capitaine: false }), j('B', 'M3')], double)).toMatch(/capitaine/)
+    expect(verifierEquipe([j('A', 'M3'), j('B', 'M3', { capitaine: true })], double)).toMatch(/capitaine/)
   })
 })

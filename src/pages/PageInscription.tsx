@@ -56,7 +56,7 @@ export function PageInscription({ admin = false }: { admin?: boolean }) {
 
   // Fédéraux : la catégorie (formule) choisie donne les règles de l'équipe.
   // (un licencié ne voit que les catégories auxquelles il a droit ; l'admin les voit toutes)
-  const formules = admin || existante ? formulesDe(type, types) : formulesPermises(formulesDe(type, types), profil?.categorie)
+  const formules = admin || existante ? formulesDe(type, types) : formulesPermises(formulesDe(type, types), profil ?? null)
   const codeFormule = existante?.type_code ?? parametres.get('formule')
   const formule = formules.find((f) => f.code === codeFormule) ?? null
   if (formules.length > 0 && !formule) {

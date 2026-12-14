@@ -101,6 +101,19 @@ export async function prevenirTousLesAbonnes(type: 'evenement' | 'archive', id: 
   return r.envoyes
 }
 
+// Admin : inscriptions d'un concours ouvertes ou fermées (prévient ceux qui peuvent s'inscrire).
+export async function prevenirInscriptions(id: string): Promise<number> {
+  const r = await appelerFonction<{ envoyes: number }>('notifications', { action: 'envoyer', type: 'inscriptions', id })
+  return r.envoyes
+}
+
+// Admin : notification d'un autre ajout (document, fermeture du boulodrome, 12 Heures…).
+export type Public = 'tous' | 'membres' | 'licencies' | 'societaires'
+export async function prevenirLibre(n: { titre: string; texte?: string; url: string; pour: Public }): Promise<number> {
+  const r = await appelerFonction<{ envoyes: number }>('notifications', { action: 'envoyer', type: 'libre', ...n })
+  return r.envoyes
+}
+
 export function useEtatNotifications() {
   const [etat, setEtat] = useState<EtatNotifications | null>(null)
   const actualiser = useCallback(() => { void etatNotifications().then(setEtat) }, [])

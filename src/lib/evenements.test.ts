@@ -3,7 +3,7 @@ import { aLieuLe, casesDuMois, estPasse, etatInscriptions, nomDuMois, trierParDa
 
 const ev = (p: Partial<Evenement>): Evenement => ({
   id: '1', type_code: 'sect_simple', rubrique: 'secteurs', titre: 'T', date_debut: '2027-03-14', date_fin: null,
-  heure: null, lieu: null, description: null, inscriptions_ouvertes: true, date_limite: null, besoin_benevoles: false, ...p,
+  heure: null, lieu: null, description: null, inscriptions_ouvertes: true, date_limite: null, besoin_benevoles: false, repas_midi: false, ...p,
 })
 const typeEquipe = { code: 'sect_simple', format: 'equipe' } as TypeEvenement
 const typeAucune = { code: 'cdf', format: 'aucune' } as TypeEvenement

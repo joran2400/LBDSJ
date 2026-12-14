@@ -15,6 +15,7 @@ import { DouzeHeures } from './pages/DouzeHeures'
 import { Contact } from './pages/Contact'
 import { Benevoles } from './pages/Benevoles'
 import { Boulodrome } from './pages/Boulodrome'
+import { Documents, VoirDocument } from './pages/Documents'
 import { Admin12Heures } from './pages/admin/Admin12Heures'
 import { ListeAttente } from './pages/admin/ListeAttente'
 import { Messages } from './pages/admin/Messages'
@@ -102,6 +103,8 @@ export default function App() {
         <Route path="/evenement/:id/inscription" element={<Protege acces="membres"><PageInscription /></Protege>} />
         <Route path="/benevoles" element={<Protege acces="membres"><Benevoles /></Protege>} />
         <Route path="/boulodrome" element={<Protege acces="membres"><Boulodrome /></Protege>} />
+        <Route path="/documents" element={<Protege acces="membres"><Documents /></Protege>} />
+        <Route path="/documents/:id" element={<Protege acces="membres"><VoirDocument /></Protege>} />
 
         <Route path="/admin" element={<Protege acces="admin"><AdminAccueil /></Protege>} />
         <Route path="/admin/comptes" element={<Protege acces="admin"><Comptes /></Protege>} />

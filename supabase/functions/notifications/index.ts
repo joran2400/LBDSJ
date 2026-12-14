@@ -5,7 +5,8 @@
 //   cle         : donne la clé publique (pour que le téléphone s'abonne)
 //   abonner     : enregistre l'abonnement de ce téléphone (relié au compte si connecté)
 //   desabonner  : retire l'abonnement de ce téléphone
-//   envoyer     : (admin) prévient tout le monde d'un nouvel événement ou d'un nouvel article
+//   envoyer     : (admin) prévient d'un ajout : type « evenement », « archive », « inscriptions »
+//                 (inscriptions ouvertes / fermées) ou « libre » (titre, texte, lien, destinataires)
 //   reponse     : (admin) prévient l'auteur d'un message que l'administrateur lui a répondu
 //   tester      : envoie une notification d'essai à ce téléphone, 10 secondes plus tard
 //                 (le temps de fermer l'application pour vérifier qu'elle arrive)
@@ -79,12 +80,12 @@ Deno.serve(async (req) => {
         return reponse({ envoyes })
       }
       if (corps.type === 'evenement') {
-        const { data: e } = await base.from('events').select('id, titre, date_debut, heure, lieu').eq('id', id).maybeSingle()
+        const { data: e } = await base.from('events').select('id, titre, date_debut, heure, lieu, inscriptions_ouvertes').eq('id', id).maybeSingle()
         if (!e) return erreur('Événement introuvable.', 404)
         const quand = dateFr(e.date_debut) + (e.heure ? ` à ${String(e.heure).slice(0, 5).replace(':', 'h')}` : '')
         const n = await notifier(base, 'tous', {
           titre: `Nouveau au calendrier : ${e.titre}`,
-          texte: `Le ${quand}${e.lieu ? ` · ${e.lieu}` : ''}`,
+          texte: `Le ${quand}${e.lieu ? ` · ${e.lieu}` : ''}${e.inscriptions_ouvertes ? ' · Inscriptions ouvertes' : ''}`,
           url: `/evenement/${e.id}`,
         })
         return reponse({ envoyes: n })
@@ -93,6 +94,32 @@ Deno.serve(async (req) => {
         const { data: a } = await base.from('archives').select('id, titre').eq('id', id).maybeSingle()
         if (!a) return erreur('Article introuvable.', 404)
         const n = await notifier(base, 'tous', { titre: 'Nouvel article du club', texte: a.titre, url: `/archives/${a.id}` })
+        return reponse({ envoyes: n })
+      }
+      if (corps.type === 'inscriptions') {
+        // Inscriptions ouvertes / fermées : seulement ceux qui peuvent s'inscrire.
+        const { data: e } = await base.from('events').select('id, titre, inscriptions_ouvertes, type_code').eq('id', id).maybeSingle()
+        if (!e) return erreur('Événement introuvable.', 404)
+        const { data: t } = await base.from('event_types').select('reserve_licencies').eq('code', e.type_code).maybeSingle()
+        const roles = t?.reserve_licencies ? ['licencie', 'admin'] : ['licencie', 'societaire', 'admin']
+        const n = await notifier(base, { roles }, {
+          titre: e.inscriptions_ouvertes ? `Inscriptions ouvertes : ${e.titre}` : `Inscriptions fermées : ${e.titre}`,
+          texte: e.inscriptions_ouvertes ? 'Vous pouvez vous inscrire dans l’application.' : 'Les inscriptions à ce concours sont closes.',
+          url: `/evenement/${e.id}`,
+        })
+        return reponse({ envoyes: n })
+      }
+      if (corps.type === 'libre') {
+        // Tout autre ajout de l'admin (document, fermeture du boulodrome, 12 Heures…).
+        const texte = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+        const titre = texte(corps.titre, 120)
+        const url = texte(corps.url, 200)
+        if (!titre || !url.startsWith('/')) return erreur('Notification incomplète.')
+        const pour = corps.pour === 'licencies' ? { roles: ['licencie', 'admin'] }
+          : corps.pour === 'societaires' ? { roles: ['societaire', 'admin'] }
+          : corps.pour === 'membres' ? { roles: ['licencie', 'societaire', 'admin'] }
+          : 'tous' as const
+        const n = await notifier(base, pour, { titre, texte: texte(corps.texte, 200), url })
         return reponse({ envoyes: n })
       }
       return erreur('Type inconnu.')

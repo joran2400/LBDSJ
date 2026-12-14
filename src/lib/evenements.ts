@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { useActualisation } from './direct'
 import { aujourdhui } from './dates'
+import type { Categorie } from './types'
 
 export type Rubrique = 'secteurs' | 'federaux' | 'championnats_france' | 'concours_officiels' | 'concours_societaires'
 export type FormatInscription = 'equipe' | 'societaire' | 'aucune'
@@ -22,6 +23,10 @@ export type TypeEvenement = {
   formules: string[]
   // Proposé à l'admin dans « Nouvel événement » (faux pour les formules).
   choix_admin: boolean
+  // Divisions qui peuvent jouer (vide = pas de règle), division obligatoire dans l'équipe, vétérans seulement.
+  categories_autorisees: Categorie[]
+  categorie_requise: Categorie | null
+  veterans_seulement: boolean
 }
 
 export type Evenement = {
@@ -37,6 +42,7 @@ export type Evenement = {
   inscriptions_ouvertes: boolean
   date_limite: string | null
   besoin_benevoles: boolean
+  repas_midi: boolean               // secteurs : nombre de repas du midi demandé à l'inscription
   inscriptions_possibles?: boolean // calculé par la base
 }
 
@@ -178,16 +184,27 @@ export function formulesDe(type: TypeEvenement, types: TypeEvenement[]): TypeEve
   return type.formules.map((c) => types.find((t) => t.code === c)).filter((t): t is TypeEvenement => !!t)
 }
 
-// Fédéraux : catégories qui ont le droit de s'inscrire dans chaque formule.
-const CATEGORIES_FORMULE: Record<string, string[]> = {
-  fed_simple: ['F3'], fed_simple_f4: ['F4'],
-  fed_double: ['F3'], fed_double_f4: ['F4'],
-  fed_quadrette_m3: ['M3', 'M4'], fed_triple: ['F3', 'F4'],
+// Un joueur (division de sa fiche + case vétéran) peut-il jouer dans ce concours ou cette formule ?
+export function peutJouer(t: TypeEvenement, j: { categorie: string | null | undefined; veteran?: boolean }): boolean {
+  if (t.categories_autorisees.length > 0 && !(j.categorie && (t.categories_autorisees as string[]).includes(j.categorie))) return false
+  if (t.veterans_seulement && !j.veteran) return false
+  return true
 }
 
-// Formules proposées à un licencié : seulement celles de sa catégorie
-// (toutes si sa catégorie n'est pas renseignée).
-export function formulesPermises(formules: TypeEvenement[], categorie: string | null | undefined): TypeEvenement[] {
-  if (!categorie) return formules
-  return formules.filter((f) => !CATEGORIES_FORMULE[f.code] || CATEGORIES_FORMULE[f.code].includes(categorie))
+// Texte de la règle : « Réservé aux M3 et M4, avec au moins un M3 · vétérans seulement ».
+export function texteDivisions(t: TypeEvenement): string | null {
+  const morceaux: string[] = []
+  if (t.categories_autorisees.length) {
+    morceaux.push(t.categories_autorisees.length === 1 ? `${t.categories_autorisees[0]} uniquement`
+      : t.categories_autorisees.join(', ').replace(/, ([^,]*)$/, ' et $1'))
+  }
+  if (t.categorie_requise) morceaux.push(`au moins un ${t.categorie_requise} dans l'équipe`)
+  if (t.veterans_seulement) morceaux.push('vétérans uniquement')
+  return morceaux.length ? morceaux.join(' · ') : null
+}
+
+// Formules proposées à un licencié : seulement celles auxquelles il a droit (division, vétéran).
+export function formulesPermises(formules: TypeEvenement[], moi: { categorie: string | null | undefined; veteran?: boolean } | null): TypeEvenement[] {
+  if (!moi) return formules
+  return formules.filter((f) => peutJouer(f, moi))
 }

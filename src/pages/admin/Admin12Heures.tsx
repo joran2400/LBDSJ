@@ -2,7 +2,8 @@
 // repas, tirage, et blocs de texte libres (titre + texte) à ajouter / supprimer.
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bouton, Carte, Champ, Chargement, Message, Titre, ZoneTexte } from '../../components/ui'
+import { Bouton, CaseACocher, Carte, Champ, Chargement, Message, Titre, ZoneTexte } from '../../components/ui'
+import { prevenirLibre } from '../../lib/notifications'
 import { urlAffiche, usePage12h, type Bloc, type Page12h } from '../../lib/douzeHeures'
 import { supabase } from '../../lib/supabase'
 
@@ -14,6 +15,7 @@ export function Admin12Heures() {
   const [erreur, setErreur] = useState<string | null>(null)
   const [succes, setSucces] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
+  const [prevenir, setPrevenir] = useState(false)
 
   useEffect(() => { if (page) setP(page) }, [page])
 
@@ -59,7 +61,14 @@ export function Admin12Heures() {
       if (error) throw new Error('L\'enregistrement a échoué. Réessayez.')
       setP({ ...p, affiche_path: affiche })
       setFichier(null)
-      setSucces('Page enregistrée.')
+      let texte = 'Page enregistrée.'
+      if (prevenir) {
+        try {
+          await prevenirLibre({ titre: '12 Heures Boulistes', texte: 'Nouvelles informations sur la page des 12 Heures.', url: '/12-heures', pour: 'tous' })
+        } catch { texte = 'Page enregistrée, mais la notification n’a pas fonctionné.' }
+        setPrevenir(false)
+      }
+      setSucces(texte)
     } catch (err) {
       setErreur((err as Error).message)
     }
@@ -124,6 +133,8 @@ export function Admin12Heures() {
           + Ajouter un bloc
         </Bouton>
 
+        <CaseACocher libelle="🔔 Prévenir par notification" coche={prevenir} onChange={setPrevenir}
+          aide="Envoyée à tous les téléphones qui ont activé les notifications." />
         {erreur && <Message type="erreur">{erreur}</Message>}
         {succes && <Message type="succes">{succes}</Message>}
         <Bouton type="submit" pleineLargeur disabled={envoi}>{envoi ? 'Enregistrement…' : 'Enregistrer la page'}</Bouton>

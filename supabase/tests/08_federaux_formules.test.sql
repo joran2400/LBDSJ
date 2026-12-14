@@ -28,7 +28,7 @@ select is((select formules from public.event_types where code = 'fed_evt_quadret
   'Quadrette / Triple féminin : choix Quadrette M3 ou Triple féminin');
 select is((select count(*)::int from public.event_types where rubrique = 'federaux' and choix_admin), 5,
   'Admin : 5 types fédéraux proposés, sans catégorie');
-select is((select format::text from public.event_types where code = 'fed_evt_veterans'), 'aucune', 'Vétérans : sans inscription');
+select is((select veterans_seulement from public.event_types where code = 'fed_evt_veterans'), true, 'Fédéral vétérans : avec inscription, réservé aux vétérans');
 
 -- ---------- Licencié ----------
 set local role authenticated;
@@ -47,7 +47,7 @@ select throws_ok($$ select public.inscrire('91000000-0000-0000-0000-000000000002
   '[{"profile_id":"90000000-0000-0000-0000-0000000000c9"}]', true, 0, 'fed_double_f4') $$,
   'P0001', null, 'Double F4 avec un seul joueur : refusé (règles de la formule)');
 select lives_ok($$ select public.inscrire('91000000-0000-0000-0000-000000000002',
-  '[{"profile_id":"90000000-0000-0000-0000-0000000000c9"},{"nom":"B","prenom":"C","n_licence":"7","categorie":"F4"}]', true, 0, 'fed_double_f4') $$,
+  '[{"profile_id":"90000000-0000-0000-0000-0000000000c9","capitaine":true},{"nom":"B","prenom":"C","n_licence":"7","categorie":"F4"}]', true, 0, 'fed_double_f4') $$,
   'Inscription en Double F4 à deux acceptée');
 select throws_ok($$ select public.inscrire('91000000-0000-0000-0000-000000000003',
   '[{"profile_id":"90000000-0000-0000-0000-0000000000c9"}]') $$,

@@ -4,7 +4,7 @@ import { aujourdhui, dateCourte, dateLongue, heure } from './dates'
 
 const base: MembreSaisi = {
   nom: 'DUPONT', prenom: 'Jean', email: 'jean@test.fr', telephone: '', role: 'societaire',
-  n_licence: '', categorie: '', peut_se_connecter: true, mot_de_passe: 'Boule1234a',
+  n_licence: '', categorie: '', veteran: false, peut_se_connecter: true, mot_de_passe: 'Boule1234a',
 }
 
 describe('vérification d\'une fiche membre', () => {
@@ -31,12 +31,12 @@ describe('mot de passe provisoire', () => {
 describe('import CSV', () => {
   it('lit un fichier avec point-virgule, accents et fiche sans e-mail', () => {
     const csv = 'Nom;Prénom;email;telephone;Rôle;n_licence;Catégorie\n' +
-      'MARTIN;Paul;paul@test.fr;0600000000;Licencié;0712;Vétéran\n' +
+      'MARTIN;Paul;paul@test.fr;0600000000;Licencié;0712;M4 Vétéran\n' +
       'DURAND;"Marie, Louise";;;sociétaire;;'
     const { membres, erreur } = lireImportCsv(csv)
     expect(erreur).toBeNull()
     expect(membres).toHaveLength(2)
-    expect(membres[0]).toMatchObject({ role: 'licencie', categorie: 'Veteran', peut_se_connecter: true })
+    expect(membres[0]).toMatchObject({ role: 'licencie', categorie: 'M4', veteran: true, peut_se_connecter: true })
     expect(membres[0].mot_de_passe.length).toBeGreaterThanOrEqual(8)
     expect(membres[1]).toMatchObject({ prenom: 'Marie, Louise', peut_se_connecter: false, mot_de_passe: '' })
   })

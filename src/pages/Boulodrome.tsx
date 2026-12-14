@@ -4,7 +4,8 @@
 // Onglet « Prêt de matériel » : seulement pour les personnes choisies par l'admin (voir PretMateriel).
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/Auth'
-import { Bouton, Carte, Champ, Chargement, Message, Titre } from '../components/ui'
+import { Bouton, CaseACocher, Carte, Champ, Chargement, Message, Titre } from '../components/ui'
+import { prevenirLibre } from '../lib/notifications'
 import { PretMateriel, usePeutGererMateriel } from './PretMateriel'
 import { aujourdhui, dateCourte, dateLongue, heure } from '../lib/dates'
 import { supabase } from '../lib/supabase'
@@ -208,6 +209,7 @@ function FermerBoulodrome({ apres }: { apres: () => void }) {
   const [au, setAu] = useState('')
   const [motif, setMotif] = useState('')
   const [moment, setMoment] = useState<Moment>('journee')
+  const [prevenir, setPrevenir] = useState(true)
   const [erreur, setErreur] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
 
@@ -220,8 +222,15 @@ function FermerBoulodrome({ apres }: { apres: () => void }) {
     setEnvoi(true)
     const { error } = await supabase.from('fermetures_boulodrome')
       .insert({ jour_debut: du, jour_fin: fin, moment, motif: motif.trim() || null })
+    if (error) { setEnvoi(false); setErreur("L'enregistrement a échoué. Réessayez."); return }
+    if (prevenir) {
+      const quand = fin !== du ? `du ${dateCourte(du)} au ${dateCourte(fin)}` : `le ${dateCourte(du)}`
+      await prevenirLibre({
+        titre: 'Boulodrome fermé', url: '/boulodrome', pour: 'membres',
+        texte: `Fermé ${quand}${moment !== 'journee' ? ` (${detailMoment(moment)})` : ''}${motif.trim() ? ` : ${motif.trim()}` : ''}`,
+      }).catch(() => undefined)
+    }
     setEnvoi(false)
-    if (error) { setErreur("L'enregistrement a échoué. Réessayez."); return }
     setOuvert(false); setAu(''); setMotif(''); setMoment('journee')
     apres()
   }
@@ -254,6 +263,8 @@ function FermerBoulodrome({ apres }: { apres: () => void }) {
         </fieldset>
         <Champ libelle="Motif (facultatif)" maxLength={200} value={motif} onChange={(e) => setMotif(e.target.value)}
           placeholder="Ex. : travaux, concours extérieur…" />
+        <CaseACocher libelle="🔔 Prévenir par notification" coche={prevenir} onChange={setPrevenir}
+          aide="Envoyée aux licenciés et sociétaires qui ont activé les notifications." />
         {erreur && <Message type="erreur">{erreur}</Message>}
         <div className="flex flex-wrap gap-2">
           <Bouton type="submit" disabled={envoi}>{envoi ? 'Enregistrement…' : 'Fermer ces jours-là'}</Bouton>

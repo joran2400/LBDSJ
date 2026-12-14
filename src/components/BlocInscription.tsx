@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/Auth'
 import type { Evenement, TypeEvenement } from '../lib/evenements'
-import { estPasse, formulesDe, formulesPermises, useTypesEvenements } from '../lib/evenements'
+import { estPasse, formulesDe, formulesPermises, peutJouer, texteDivisions, useTypesEvenements } from '../lib/evenements'
 import { texteNbJoueurs } from '../lib/inscriptions'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -18,7 +18,7 @@ export function BlocInscription({ evenement: e, type }: { evenement: Evenement; 
   const types = useTypesEvenements()
   const toutesFormules = types ? formulesDe(type, types) : []
   // Fédéraux : seulement les catégories auxquelles j'ai droit.
-  const formules = formulesPermises(toutesFormules, profil?.categorie)
+  const formules = formulesPermises(toutesFormules, profil ?? null)
 
   useEffect(() => {
     if (role === 'invite' || type.format === 'aucune') return
@@ -35,6 +35,10 @@ export function BlocInscription({ evenement: e, type }: { evenement: Evenement; 
   const passe = estPasse(e)
   const droit = role === 'admin' || role === 'licencie' || (role === 'societaire' && !type.reserve_licencies)
   const ouvert = !!e.inscriptions_possibles
+  // Concours sans formule : ma division (et vétéran) me permet-elle de jouer ?
+  const regle = toutesFormules.length === 0 ? texteDivisions(type) : null
+  const maDivisionOk = toutesFormules.length > 0 || !profil || peutJouer(type, profil)
+  const maDivision = `${profil?.categorie ?? 'division non renseignée'}${profil?.veteran ? ', vétéran' : ''}`
 
   return (
     <Carte className="flex flex-col gap-3">
@@ -49,6 +53,8 @@ export function BlocInscription({ evenement: e, type }: { evenement: Evenement; 
         </p>
       )}
 
+      {regle && <p className="text-gray-700">Divisions : <strong>{regle}</strong></p>}
+
       {role === 'invite' && !passe && <p>Connectez-vous avec votre compte du club pour vous inscrire.</p>}
       {role === 'societaire' && type.reserve_licencies && <Message type="info">Ce concours est réservé aux licenciés.</Message>}
 
@@ -62,7 +68,9 @@ export function BlocInscription({ evenement: e, type }: { evenement: Evenement; 
           )
           : ouvert
             ? toutesFormules.length > 0 && formules.length === 0
-              ? <Message type="info">Aucune catégorie de ce concours ne correspond à la vôtre ({profil?.categorie}).</Message>
+              ? <Message type="info">Aucune catégorie de ce concours ne correspond à la vôtre ({maDivision}).</Message>
+              : !maDivisionOk
+              ? <Message type="info">Ce concours n'est pas ouvert à votre division ({maDivision}).</Message>
               : formules.length > 0
               ? (
                 <div className="flex flex-col gap-2">
