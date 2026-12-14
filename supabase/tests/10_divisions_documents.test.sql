@@ -98,6 +98,7 @@ select lives_ok($$ insert into public.prets_materiel (materiel, emprunteur_preno
 
 -- ---------- Documents ----------
 reset role;
+delete from public.documents; -- (les fichiers sans fiche restent invisibles)
 insert into public.documents (titre, chemin, type_mime, visible_licencies, visible_societaires, cle) values
   ('RIB', 'rib.pdf', 'application/pdf', true, true, null),
   ('Remboursements', 'remb.pdf', 'application/pdf', true, false, 'remboursements');
