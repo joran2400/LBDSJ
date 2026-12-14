@@ -231,10 +231,10 @@ function NouveauPret({ apres }: { apres: () => void }) {
     <Carte>
       <form onSubmit={enregistrer} className="flex flex-col gap-3" noValidate>
         <h2 className="text-lg font-extrabold text-mauve">Noter un prêt</h2>
-        <div className="grid grid-cols-[1fr_6rem] gap-3">
+        <div className="grid grid-cols-[1fr_6rem] items-end gap-3">
           <Champ libelle="Matériel prêté" required maxLength={200} value={materiel}
             onChange={(e) => setMateriel(e.target.value)} placeholder="Ex. : tables, chaises…" />
-          <Champ libelle="Combien (facultatif)" type="number" inputMode="numeric" min={1} max={1000} value={quantite}
+          <Champ libelle="Combien" type="number" inputMode="numeric" min={1} max={1000} value={quantite} placeholder="facultatif"
             onChange={(e) => setQuantite(e.target.value)} />
         </div>
         <CaseACocher libelle="Je l'emprunte pour moi-même" coche={pourNous} onChange={setPourNous} />
