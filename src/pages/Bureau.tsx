@@ -1,6 +1,6 @@
 // Discussion du bureau (à la manière d'un groupe WhatsApp) : messages et photos, en direct.
 // Réservée aux personnes choisies par l'admin. Messages effacés au bout de 30 jours.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { ChoixInvites } from '../components/ChoixInvites'
@@ -89,6 +89,16 @@ export function Bureau() {
   }, [acces, dernier?.id])
 
   const nomDe = (id: string) => (id === profil?.id ? 'Vous' : groupe?.find((g) => g.profile_id === id)?.prenom ?? 'Ancien membre')
+
+  // Palette ouverte : toucher ailleurs la referme.
+  useEffect(() => {
+    if (!choisi) return
+    const ailleurs = (e: PointerEvent) => {
+      if (!(e.target as Element).closest('[data-message="ouvert"]')) setChoisi(null)
+    }
+    document.addEventListener('pointerdown', ailleurs)
+    return () => document.removeEventListener('pointerdown', ailleurs)
+  }, [choisi])
 
   const photos = useMemo(() => (messages ?? []).filter((m) => m.photo).flatMap((m) => [m.photo!, m.photo!.replace(/\.jpg$/, '-mini.jpg')]), [messages])
   const urls = usePhotosBureau(photos)
@@ -179,6 +189,46 @@ export function Bureau() {
   )
 }
 
+// Appui long (environ une demi-seconde) sur un message : ouvre les réactions et la suppression.
+// Un simple toucher ne fait rien (sauf sur une photo, qui s'agrandit) ; faire défiler annule l'appui.
+function useAppuiLong(action: () => void) {
+  const minuteur = useRef<number | undefined>(undefined)
+  const depart = useRef<{ x: number; y: number } | null>(null)
+  const [appuye, setAppuye] = useState(false)
+  const declenche = useRef(false) // l'appui long a eu lieu : on ignore le « toucher » qui suit
+  const annuler = () => { window.clearTimeout(minuteur.current); depart.current = null; setAppuye(false) }
+  useEffect(() => () => window.clearTimeout(minuteur.current), [])
+  const gestes = {
+    onPointerDown: (e: ReactPointerEvent) => {
+      if (e.button !== 0) return
+      depart.current = { x: e.clientX, y: e.clientY }
+      declenche.current = false
+      setAppuye(true)
+      window.clearTimeout(minuteur.current)
+      minuteur.current = window.setTimeout(() => {
+        depart.current = null
+        declenche.current = true
+        setAppuye(false)
+        navigator.vibrate?.(30)
+        action()
+      }, 450)
+    },
+    onPointerMove: (e: ReactPointerEvent) => {
+      const d = depart.current
+      if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) annuler()
+    },
+    onPointerUp: annuler,
+    onPointerCancel: annuler,
+    onPointerLeave: annuler,
+    onClickCapture: (e: ReactMouseEvent) => {
+      if (declenche.current) { e.preventDefault(); e.stopPropagation(); declenche.current = false }
+    },
+    // Pas de menu « Copier / Enregistrer l'image » du téléphone pendant l'appui.
+    onContextMenu: (e: ReactMouseEvent) => e.preventDefault(),
+  }
+  return { appuye, gestes }
+}
+
 function Bulle({ m, moi, nom, urlMini, ouvrirPhoto, choisi, choisir, peutEffacer, effacer, reactions, monId, nomDe, reagir }: {
   m: MessageBureau; moi: boolean; nom: boolean; urlMini?: string; ouvrirPhoto: () => void
   choisi: boolean; choisir: () => void; peutEffacer: boolean; effacer: () => Promise<void>
@@ -186,11 +236,12 @@ function Bulle({ m, moi, nom, urlMini, ouvrirPhoto, choisi, choisir, peutEffacer
 }) {
   const [erreur, setErreur] = useState(false)
   const [confirmer, setConfirmer] = useState(false)
+  const { appuye, gestes } = useAppuiLong(choisir)
   // Réactions regroupées par émoticône, dans l'ordre de la palette.
   const groupes = EMOJIS.map((e) => ({ e, qui: reactions.filter((r) => r.emoji === e) })).filter((g) => g.qui.length)
   const mienne = reactions.find((r) => r.profile_id === monId)?.emoji
   return (
-    <li className={`flex flex-col ${moi ? 'items-end' : 'items-start'} ${nom ? 'mt-1.5' : ''}`}>
+    <li data-message={choisi ? 'ouvert' : undefined} className={`flex flex-col ${moi ? 'items-end' : 'items-start'} ${nom ? 'mt-1.5' : ''}`}>
       {/* Palette d'émoticônes (et suppression), en touchant le message */}
       {choisi && (
         <div className={`flex items-center gap-0.5 mb-1 rounded-full bg-white shadow-lg ring-1 ring-mauve/15 px-1.5 py-1 anim-fondu`}
@@ -211,9 +262,10 @@ function Bulle({ m, moi, nom, urlMini, ouvrirPhoto, choisi, choisir, peutEffacer
           )}
         </div>
       )}
-      <div role="button" tabIndex={0} onClick={choisir} onKeyDown={(e) => { if (e.key === 'Enter') choisir() }}
-        aria-label="Réagir à ce message"
-        className={`max-w-[85%] rounded-2xl px-3 py-1.5 shadow-sm cursor-pointer select-none ${moi
+      <div role="button" tabIndex={0} {...gestes} onKeyDown={(e) => { if (e.key === 'Enter') choisir() }}
+        aria-label="Rester appuyé pour réagir ou supprimer"
+        style={{ WebkitTouchCallout: 'none' }}
+        className={`max-w-[85%] rounded-2xl px-3 py-1.5 shadow-sm select-none transition-transform duration-300 ${appuye ? 'scale-[.96]' : ''} ${moi
           ? 'bg-mauve text-white rounded-br-md'
           : 'bg-white text-gray-900 ring-1 ring-mauve/10 rounded-bl-md'} ${choisi ? 'ring-2 ring-mauve-fonce' : ''}`}>
         {nom && !moi && <p className="text-xs font-bold text-mauve mb-0.5">{m.auteur_nom}</p>}
