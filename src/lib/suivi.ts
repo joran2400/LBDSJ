@@ -38,6 +38,8 @@ export function useSuiviOuverture(profilId: string | null | undefined, pret: boo
     void supabase.rpc('noter_visite', { p_appareil: appareil() }).then(({ error }) => {
       if (!error) localStorage.setItem(CLE_DERNIERE, cle)
     })
-    void relierAbonnement()
+    // Seulement pour un compte connecté : si une session venait à se perdre, le téléphone
+    // reste relié au compte et continue de recevoir ses notifications.
+    if (profilId) void relierAbonnement()
   }, [profilId, pret])
 }

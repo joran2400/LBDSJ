@@ -64,6 +64,10 @@ export function ArticleArchive() {
         <h1 id="titre-page" tabIndex={-1} className="text-[1.7rem] leading-tight font-extrabold tracking-tight text-mauve-nuit focus:outline-none">
           {a.titre}
         </h1>
+        <div className="self-start">
+          <BoutonPartager titre={a.titre} texte={`${a.titre} – La Boule du St Joseph`} url={`/archives/${a.id}`}
+            libelle="Partager l'article" />
+        </div>
         {role === 'admin' && (
           <div className="flex flex-wrap gap-2 mt-1">
             <BoutonLien variante="secondaire" to={`/archives/${a.id}/modifier`}>Modifier</BoutonLien>

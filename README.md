@@ -145,6 +145,7 @@ npx supabase functions deploy formulaire-public --no-verify-jwt
 npx supabase functions deploy notifications --no-verify-jwt
 npx supabase functions deploy rappels --no-verify-jwt
 npx supabase functions deploy agenda --no-verify-jwt
+npx supabase functions deploy bureau --no-verify-jwt
 node scripts/configurer-notifications.mjs
 ```
 

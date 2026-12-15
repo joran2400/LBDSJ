@@ -3,6 +3,18 @@
 self.addEventListener('push', (event) => {
   let n = { titre: 'La Boule du St Joseph', texte: '', url: '/' }
   try { n = { ...n, ...event.data.json() } } catch { /* message vide */ }
+  // Discussion du bureau : pastille sur l'icône de l'application (+1 par message reçu).
+  if (n.url === '/bureau' && self.navigator.setAppBadge) {
+    event.waitUntil((async () => {
+      try {
+        const cache = await caches.open('lbdsj-config')
+        const r = await cache.match('/badge')
+        const total = (r ? Number(await r.text()) || 0 : 0) + 1
+        await cache.put('/badge', new Response(String(total)))
+        await self.navigator.setAppBadge(total)
+      } catch { /* pas grave */ }
+    })())
+  }
   event.waitUntil(self.registration.showNotification(n.titre, {
     body: n.texte,
     icon: '/pwa-192.png',
@@ -10,6 +22,8 @@ self.addEventListener('push', (event) => {
     badge: '/badge-96.png',
     lang: 'fr',
     data: { url: n.url },
+    // Messages du bureau : vibration pour qu'ils se remarquent (Android).
+    ...(n.url === '/bureau' ? { vibrate: [200, 100, 200] } : {}),
   }))
 })
 

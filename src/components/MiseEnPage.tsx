@@ -10,12 +10,15 @@ import { IconeChevron, IconeFermer, IconeMenu, IconeSortie } from './Icones'
 import { entreesBarre, sectionsMenu } from './menu'
 import { useEnLigne } from './useEnLigne'
 import { useAlertesAdmin } from '../lib/alertesAdmin'
+import { useAccesBureau, useNonLusBureau } from '../lib/bureau'
 
 export function MiseEnPage() {
   const { role, profil } = useAuth()
   const enLigne = useEnLigne()
   const liens = entreesBarre(role)
   const alertes = useAlertesAdmin()  // compteur rouge sur « Admin » (toujours 0 pour les autres)
+  const accesBureau = useAccesBureau()
+  const nonLus = useNonLusBureau()
   const { pathname } = useLocation()
   const [menuOuvert, setMenuOuvert] = useState(false)
   const fermerMenu = useCallback(() => setMenuOuvert(false), [])
@@ -65,6 +68,14 @@ export function MiseEnPage() {
             ))}
           </nav>
 
+          {/* Discussion du bureau : toujours à portée de main, avec le nombre de messages non lus */}
+          {accesBureau && (
+            <Link to="/bureau" aria-label={nonLus ? `Bureau : ${nonLus} message${nonLus > 1 ? 's' : ''} non lu${nonLus > 1 ? 's' : ''}` : 'Discussion du bureau'}
+              className={`relative w-11 h-11 grid place-items-center rounded-full shrink-0 ${pathname === '/bureau' ? 'bg-white text-mauve-fonce' : 'hover:bg-white/15 active:bg-white/25'}`}>
+              <IconeBulle taille={24} />
+              <PastilleRouge n={pathname === '/bureau' ? 0 : nonLus} flottante />
+            </Link>
+          )}
           <button
             type="button"
             onClick={() => setMenuOuvert(true)}
@@ -122,7 +133,7 @@ export function MiseEnPage() {
               onClick={() => setMenuOuvert(true)}
               className="group w-full flex flex-col items-center gap-0.5 pt-2 pb-1.5 min-h-14"
             >
-              <span className={`grid place-items-center w-14 h-8 rounded-full ${menuOuvert ? 'bg-mauve text-white' : 'text-mauve-fonce/70 group-hover:bg-mauve-clair'}`}>
+              <span className={`relative grid place-items-center w-14 h-8 rounded-full ${menuOuvert ? 'bg-mauve text-white' : 'text-mauve-fonce/70 group-hover:bg-mauve-clair'}`}>
                 <IconeMenu taille={22} />
               </span>
               <span className="text-[11px] leading-tight font-medium text-gray-600">Menu</span>
@@ -133,6 +144,16 @@ export function MiseEnPage() {
 
       {menuOuvert && <MenuLateral fermer={fermerMenu} />}
     </div>
+  )
+}
+
+// Bulle de discussion (accès au bureau).
+function IconeBulle({ taille = 24 }: { taille?: number }) {
+  return (
+    <svg width={taille} height={taille} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12z" />
+      <path d="M8.5 10.5h7M8.5 13.5h4.5" />
+    </svg>
   )
 }
 
@@ -166,6 +187,8 @@ function BoutonRetour() {
 function MenuLateral({ fermer }: { fermer: () => void }) {
   const { role, profil, seDeconnecter } = useAuth()
   const alertes = useAlertesAdmin()
+  const accesBureau = useAccesBureau()
+  const nonLus = useNonLusBureau()
   const naviguer = useNavigate()
   const panneau = useRef<HTMLDivElement>(null)
 
@@ -214,6 +237,15 @@ function MenuLateral({ fermer }: { fermer: () => void }) {
 
         {/* Rubriques */}
         <nav aria-label="Menu complet" className="flex-1 overflow-y-auto px-3 py-3">
+          {accesBureau && (
+            <NavLink to="/bureau" onClick={fermer}
+              className="flex items-center gap-3 min-h-14 px-3 mb-2 rounded-2xl font-bold bg-mauve text-white shadow-sm">
+              <span className="w-9 h-9 rounded-lg bg-white/20 grid place-items-center shrink-0"><IconeBulle taille={20} /></span>
+              <span className="flex-1">Discussion du bureau</span>
+              <PastilleRouge n={nonLus} />
+              <IconeChevron taille={18} className="text-white/70" />
+            </NavLink>
+          )}
           {sectionsMenu(role).map((s) => (
             <div key={s.titre} className="mb-3">
               <p className="px-3 pt-2 pb-1 text-xs font-bold uppercase tracking-wider text-mauve/70">{s.titre}</p>

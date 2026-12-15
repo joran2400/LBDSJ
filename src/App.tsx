@@ -36,6 +36,7 @@ const ArticleArchive = aLaDemande(() => import('./pages/ArticleArchive'), 'Artic
 const PageInscription = aLaDemande(() => import('./pages/PageInscription'), 'PageInscription')
 const PieceConcours = aLaDemande(() => import('./pages/PieceConcours'), 'PieceConcours')
 const Mur = aLaDemande(() => import('./pages/Mur'), 'Mur')
+const Bureau = aLaDemande(() => import('./pages/Bureau'), 'Bureau')
 // Espace administrateur
 const Admin12Heures = aLaDemande(() => import('./pages/admin/Admin12Heures'), 'Admin12Heures')
 const ListeAttente = aLaDemande(() => import('./pages/admin/ListeAttente'), 'ListeAttente')
@@ -122,6 +123,7 @@ export default function App() {
         <Route path="/archives/:id" element={<ArticleArchive />} />
         <Route path="/archives/:id/modifier" element={<Protege acces="admin"><FormulaireArchive key="modifier" /></Protege>} />
         <Route path="/mur" element={<Mur />} />
+        <Route path="/bureau" element={<Protege acces="membres"><Bureau /></Protege>} />
 
         <Route path="/plus" element={<Protege acces="membres"><Plus /></Protege>} />
         <Route path="/compte" element={<Protege acces="membres"><Compte /></Protege>} />

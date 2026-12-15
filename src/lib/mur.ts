@@ -53,7 +53,8 @@ export async function deposer(fichiers: File[], legende: string, authUserId: str
   try {
     for (const [i, f] of fichiers.entries()) {
       const chemin = `${authUserId}/${crypto.randomUUID()}.jpg`
-      const [grande, mini] = await Promise.all([reduirePhoto(f, 1600, 0.82), reduirePhoto(f, 480, 0.75)])
+      // Compressée à chaque envoi : 1280 px de large au plus (≈ 150–250 Ko au lieu de 3 à 5 Mo) + vignette.
+      const [grande, mini] = await Promise.all([reduirePhoto(f, 1280, 0.72), reduirePhoto(f, 400, 0.7)])
       const r1 = await supabase.storage.from(BUCKET).upload(chemin, grande, { contentType: 'image/jpeg' })
       if (r1.error) throw r1.error
       chemins.push(chemin)

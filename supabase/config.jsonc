@@ -460,7 +460,8 @@
     "admin-comptes": { "verify_jwt": false },
     "notifications": { "verify_jwt": false },
     "rappels": { "verify_jwt": false },
-    "agenda": { "verify_jwt": false }
+    "agenda": { "verify_jwt": false },
+    "bureau": { "verify_jwt": false }
   },
 
   "edge_runtime": {
