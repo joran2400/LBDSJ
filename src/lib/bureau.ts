@@ -204,3 +204,52 @@ export async function enregistrerAccesBureau(ids: string[]) {
     if (error) throw new Error("La liste n'a pas pu être enregistrée.")
   }
 }
+
+// ---------- Réactions (émoticônes) ----------
+export const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const
+export type Reaction = { message_id: string; profile_id: string; emoji: string }
+
+export function useReactionsBureau(actif: boolean) {
+  const [reactions, setReactions] = useState<Reaction[]>([])
+  const reveil = useActualisation('tout')
+
+  useEffect(() => {
+    if (!actif) return
+    let vivant = true
+    supabase.from('bureau_reactions').select('message_id, profile_id, emoji').then(({ data, error }) => {
+      if (vivant && !error) setReactions((data ?? []) as Reaction[])
+    })
+    return () => { vivant = false }
+  }, [actif, reveil])
+
+  // Réactions des autres, reçues en direct.
+  useEffect(() => {
+    if (!actif) return
+    const sans = (l: Reaction[], r: Partial<Reaction>) => l.filter((x) => !(x.message_id === r.message_id && x.profile_id === r.profile_id))
+    const canal = supabase.channel('bureau-reactions')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bureau_reactions' }, (p) => {
+        if (p.eventType === 'DELETE') setReactions((l) => sans(l, p.old as Partial<Reaction>))
+        else { const r = p.new as Reaction; setReactions((l) => [...sans(l, r), r]) }
+      })
+      .subscribe()
+    return () => { void supabase.removeChannel(canal) }
+  }, [actif])
+
+  // Toucher la même émoticône retire sa réaction ; une autre la remplace.
+  const reagir = async (messageId: string, profilId: string, emoji: string) => {
+    const avant = reactions
+    const mienne = avant.find((r) => r.message_id === messageId && r.profile_id === profilId)
+    const autres = avant.filter((r) => !(r.message_id === messageId && r.profile_id === profilId))
+    if (mienne?.emoji === emoji) {
+      setReactions(autres)
+      const { error } = await supabase.from('bureau_reactions').delete().eq('message_id', messageId).eq('profile_id', profilId)
+      if (error) { setReactions(avant); throw new Error("La réaction n'a pas pu être retirée.") }
+    } else {
+      setReactions([...autres, { message_id: messageId, profile_id: profilId, emoji }])
+      const { error } = await supabase.from('bureau_reactions')
+        .upsert({ message_id: messageId, profile_id: profilId, emoji }, { onConflict: 'message_id,profile_id' })
+      if (error) { setReactions(avant); throw new Error("La réaction n'a pas pu être envoyée.") }
+    }
+  }
+  return { reactions, reagir }
+}

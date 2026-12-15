@@ -3,7 +3,7 @@
 -- =====================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(21);
 
 delete from public.bureau_messages;
 delete from public.bureau_membres;
@@ -47,6 +47,18 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000c130","r
 select is((select count(*)::int from public.bureau_messages), 0, 'Sans accès : ne voit aucun message');
 select throws_ok($$ insert into public.bureau_messages (texte) values ('coucou') $$, 'P0001', null, 'Sans accès : ne peut pas écrire');
 select is(public.bureau_non_lus(), 0, 'Sans accès : aucun compteur');
+
+-- ---------- Réactions ----------
+select throws_ok($$ insert into public.bureau_reactions (message_id, emoji) values (gen_random_uuid(), '👍') $$,
+  'P0001', null, 'Sans accès : ne peut pas réagir');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b130","role":"authenticated"}';
+select lives_ok($$ insert into public.bureau_reactions (message_id, emoji)
+  select id, '👍' from public.bureau_messages where texte = 'Réunion jeudi 20 h' $$, 'Membre du bureau : réagit avec 👍');
+select is((select profile_id from public.bureau_reactions), 'b1300000-0000-0000-0000-00000000b130'::uuid, 'Réaction au nom de la personne connectée');
+select lives_ok($$ insert into public.bureau_reactions (message_id, emoji)
+  select id, '❤️' from public.bureau_messages where texte = 'Réunion jeudi 20 h'
+  on conflict (message_id, profile_id) do update set emoji = excluded.emoji $$, 'Changer sa réaction');
+select is((select string_agg(emoji, ',') from public.bureau_reactions), '❤️', 'Une seule réaction par personne et par message');
 
 select * from finish();
 rollback;

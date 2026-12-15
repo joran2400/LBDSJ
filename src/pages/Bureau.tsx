@@ -8,7 +8,7 @@ import { Visionneuse } from '../components/Visionneuse'
 import { Bouton, Chargement, Message } from '../components/ui'
 import {
   MAX_TEXTE, chargerAccesBureau, chargerGroupe, enregistrerAccesBureau, envoyerMessage, marquerLu, supprimerMessage,
-  useAccesBureau, useMessagesBureau, usePhotosBureau, type MembreBureau, type MessageBureau,
+  EMOJIS, useAccesBureau, useMessagesBureau, usePhotosBureau, useReactionsBureau, type MembreBureau, type MessageBureau, type Reaction,
 } from '../lib/bureau'
 import { aujourdhui } from '../lib/dates'
 
@@ -23,6 +23,11 @@ function libelleJour(iso: string): string {
   if (j === auj) return "Aujourd'hui"
   if (j === hier.toISOString().slice(0, 10)) return 'Hier'
   return jourFr.format(new Date(iso))
+}
+
+// Tout en bas de la discussion (la zone de saisie reste collée en bas, elle ne cache rien).
+function descendre(doux: boolean) {
+  window.scrollTo({ top: document.documentElement.scrollHeight, behavior: doux ? 'smooth' : 'instant' })
 }
 
 // Rendu du texte : retours à la ligne gardés, liens cliquables.
@@ -41,11 +46,13 @@ export function Bureau() {
   const { role, profil, session } = useAuth()
   const acces = useAccesBureau()
   const { messages, erreur, ajouter, retirer } = useMessagesBureau(acces)
+  const { reactions, reagir } = useReactionsBureau(acces)
+  const [erreurReaction, setErreurReaction] = useState<string | null>(null)
   const [groupe, setGroupe] = useState<MembreBureau[] | null>(null)
   const [voirGroupe, setVoirGroupe] = useState(false)
   const [gerer, setGerer] = useState(false)
   const [vue, setVue] = useState<string | null>(null)
-  const [choisi, setChoisi] = useState<string | null>(null) // message touché (pour l'effacer)
+  const [choisi, setChoisi] = useState<string | null>(null) // message touché (réagir, effacer)
   const fin = useRef<HTMLDivElement>(null)
   const enBas = useRef(true)
   const [nouveauxEnBas, setNouveauxEnBas] = useState(false)
@@ -69,7 +76,7 @@ export function Bureau() {
   useLayoutEffect(() => {
     if (!dernier) return
     if (premierAffichage.current || enBas.current || dernier.auteur_id === profil?.id) {
-      fin.current?.scrollIntoView({ block: 'end', behavior: premierAffichage.current ? 'instant' : 'smooth' })
+      descendre(!premierAffichage.current)
       premierAffichage.current = false
     } else setNouveauxEnBas(true)
   }, [dernier?.id, dernier, profil?.id])
@@ -80,6 +87,8 @@ export function Bureau() {
     document.addEventListener('visibilitychange', lu)
     return () => document.removeEventListener('visibilitychange', lu)
   }, [acces, dernier?.id])
+
+  const nomDe = (id: string) => (id === profil?.id ? 'Vous' : groupe?.find((g) => g.profile_id === id)?.prenom ?? 'Ancien membre')
 
   const photos = useMemo(() => (messages ?? []).filter((m) => m.photo).flatMap((m) => [m.photo!, m.photo!.replace(/\.jpg$/, '-mini.jpg')]), [messages])
   const urls = usePhotosBureau(photos)
@@ -101,9 +110,10 @@ export function Bureau() {
   }
 
   return (
-    <div className="flex flex-col gap-2 max-w-2xl mx-auto -mb-24 md:mb-0">
+    <div className="flex flex-col gap-2 max-w-2xl mx-auto min-h-[calc(100dvh-4rem-env(safe-area-inset-top))]">
       {/* En-tête du groupe */}
-      <div className="sticky top-16 z-20 -mx-4 px-4 py-2 bg-mauve-pale/95 backdrop-blur border-b border-mauve/10 flex items-center gap-3">
+      <div style={{ top: 'calc(4rem + env(safe-area-inset-top))' }}
+        className="sticky z-20 -mx-4 px-4 py-2 bg-mauve-pale/95 backdrop-blur border-b border-mauve/10 flex items-center gap-3">
         <span className="w-10 h-10 rounded-full bg-gradient-to-br from-mauve to-mauve-fonce text-white grid place-items-center text-lg shrink-0" aria-hidden="true">💬</span>
         <button type="button" onClick={() => setVoirGroupe(!voirGroupe)} className="flex-1 min-w-0 text-left min-h-11">
           <h1 id="titre-page" tabIndex={-1} className="font-extrabold text-mauve-nuit leading-tight focus:outline-none">Bureau</h1>
@@ -131,6 +141,7 @@ export function Bureau() {
       </p>
 
       {erreur && <Message type="erreur">{erreur}</Message>}
+      {erreurReaction && <Message type="erreur">{erreurReaction}</Message>}
       {!messages && !erreur && <Chargement />}
       {messages?.length === 0 && <p className="text-center text-gray-600 py-6">Aucun message pour le moment. Écrivez le premier !</p>}
 
@@ -144,14 +155,20 @@ export function Bureau() {
             ouvrirPhoto={() => l.m.photo && urls[l.m.photo] && setVue(urls[l.m.photo])}
             choisi={choisi === l.m.id} choisir={() => setChoisi(choisi === l.m.id ? null : l.m.id)}
             peutEffacer={l.m.auteur_id === profil?.id || role === 'admin'}
-            effacer={async () => { await supprimerMessage(l.m); retirer(l.m.id); setChoisi(null) }} />
+            effacer={async () => { await supprimerMessage(l.m); retirer(l.m.id); setChoisi(null) }}
+            reactions={reactions.filter((r) => r.message_id === l.m.id)} monId={profil?.id} nomDe={nomDe}
+            reagir={(e) => {
+              if (!profil) return
+              setChoisi(null); setErreurReaction(null)
+              reagir(l.m.id, profil.id, e).catch((err: Error) => setErreurReaction(err.message))
+            }} />
         ))}
       </ol>
       <div ref={fin} className="h-px" />
 
       {nouveauxEnBas && (
-        <button type="button" onClick={() => fin.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })}
-          className="fixed z-30 left-1/2 -translate-x-1/2 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] md:bottom-24 rounded-full bg-mauve text-white font-bold text-sm px-4 py-2 shadow-lg">
+        <button type="button" onClick={() => descendre(true)}
+          className="fixed z-30 left-1/2 -translate-x-1/2 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] rounded-full bg-mauve text-white font-bold text-sm px-4 py-2 shadow-lg">
           ↓ Nouveaux messages
         </button>
       )}
@@ -162,17 +179,43 @@ export function Bureau() {
   )
 }
 
-function Bulle({ m, moi, nom, urlMini, ouvrirPhoto, choisi, choisir, peutEffacer, effacer }: {
+function Bulle({ m, moi, nom, urlMini, ouvrirPhoto, choisi, choisir, peutEffacer, effacer, reactions, monId, nomDe, reagir }: {
   m: MessageBureau; moi: boolean; nom: boolean; urlMini?: string; ouvrirPhoto: () => void
   choisi: boolean; choisir: () => void; peutEffacer: boolean; effacer: () => Promise<void>
+  reactions: Reaction[]; monId?: string; nomDe: (id: string) => string; reagir: (emoji: string) => void
 }) {
   const [erreur, setErreur] = useState(false)
+  const [confirmer, setConfirmer] = useState(false)
+  // Réactions regroupées par émoticône, dans l'ordre de la palette.
+  const groupes = EMOJIS.map((e) => ({ e, qui: reactions.filter((r) => r.emoji === e) })).filter((g) => g.qui.length)
+  const mienne = reactions.find((r) => r.profile_id === monId)?.emoji
   return (
     <li className={`flex flex-col ${moi ? 'items-end' : 'items-start'} ${nom ? 'mt-1.5' : ''}`}>
-      <div onClick={peutEffacer ? choisir : undefined}
-        className={`max-w-[85%] rounded-2xl px-3 py-1.5 shadow-sm ${moi
+      {/* Palette d'émoticônes (et suppression), en touchant le message */}
+      {choisi && (
+        <div className={`flex items-center gap-0.5 mb-1 rounded-full bg-white shadow-lg ring-1 ring-mauve/15 px-1.5 py-1 anim-fondu`}
+          role="toolbar" aria-label="Réagir au message">
+          {EMOJIS.map((e) => (
+            <button key={e} type="button" onClick={() => reagir(e)} aria-label={`Réagir ${e}`} aria-pressed={mienne === e}
+              className={`w-10 h-10 grid place-items-center rounded-full text-2xl active:scale-90 transition ${mienne === e ? 'bg-mauve-clair' : 'hover:bg-mauve-pale'}`}>
+              {e}
+            </button>
+          ))}
+          {peutEffacer && (
+            <button type="button" aria-label="Supprimer ce message" onClick={() => setConfirmer(true)}
+              className="w-10 h-10 grid place-items-center rounded-full text-erreur hover:bg-red-50">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+              </svg>
+            </button>
+          )}
+        </div>
+      )}
+      <div role="button" tabIndex={0} onClick={choisir} onKeyDown={(e) => { if (e.key === 'Enter') choisir() }}
+        aria-label="Réagir à ce message"
+        className={`max-w-[85%] rounded-2xl px-3 py-1.5 shadow-sm cursor-pointer select-none ${moi
           ? 'bg-mauve text-white rounded-br-md'
-          : 'bg-white text-gray-900 ring-1 ring-mauve/10 rounded-bl-md'} ${choisi ? 'ring-2 ring-erreur' : ''}`}>
+          : 'bg-white text-gray-900 ring-1 ring-mauve/10 rounded-bl-md'} ${choisi ? 'ring-2 ring-mauve-fonce' : ''}`}>
         {nom && !moi && <p className="text-xs font-bold text-mauve mb-0.5">{m.auteur_nom}</p>}
         {m.photo && (
           <button type="button" onClick={(e) => { e.stopPropagation(); ouvrirPhoto() }} className="block -mx-1.5 mt-0.5 mb-1"
@@ -185,11 +228,33 @@ function Bulle({ m, moi, nom, urlMini, ouvrirPhoto, choisi, choisir, peutEffacer
         {m.texte && <TexteMessage texte={m.texte} />}
         <p className={`text-[10px] text-right -mb-0.5 ${moi ? 'text-white/75' : 'text-gray-500'}`}>{heureFr.format(new Date(m.created_at))}</p>
       </div>
-      {choisi && (
-        <button type="button" onClick={() => effacer().catch(() => setErreur(true))}
-          className="mt-1 text-sm font-bold text-erreur underline min-h-8">
-          {erreur ? 'Échec, réessayer' : 'Supprimer ce message'}
-        </button>
+      {/* Réactions sous la bulle : toucher une pastille ajoute / retire la sienne */}
+      {groupes.length > 0 && (
+        <div className={`-mt-1.5 flex flex-wrap gap-1 ${moi ? 'mr-2 justify-end' : 'ml-2'}`}>
+          {groupes.map((g) => (
+            <button key={g.e} type="button" onClick={() => reagir(g.e)}
+              title={g.qui.map((r) => nomDe(r.profile_id)).join(', ')}
+              aria-label={`${g.e} : ${g.qui.map((r) => nomDe(r.profile_id)).join(', ')}`}
+              className={`h-7 px-2 rounded-full text-sm flex items-center gap-1 shadow-sm ring-1 ${g.qui.some((r) => r.profile_id === monId)
+                ? 'bg-mauve-clair ring-mauve/40' : 'bg-white ring-mauve/15'}`}>
+              <span>{g.e}</span>{g.qui.length > 1 && <span className="text-xs font-bold text-mauve-fonce">{g.qui.length}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      {choisi && groupes.length > 0 && (
+        <p className={`mt-1 text-xs text-gray-600 max-w-[85%] ${moi ? 'text-right' : ''}`}>
+          {groupes.map((g) => `${g.e} ${g.qui.map((r) => nomDe(r.profile_id)).join(', ')}`).join(' · ')}
+        </p>
+      )}
+      {confirmer && (
+        <div className="mt-1 flex items-center gap-3 text-sm">
+          <span className="text-gray-700">Supprimer pour tout le monde ?</span>
+          <button type="button" onClick={() => effacer().catch(() => setErreur(true))} className="font-bold text-erreur underline min-h-8">
+            {erreur ? 'Échec, réessayer' : 'Supprimer'}
+          </button>
+          <button type="button" onClick={() => setConfirmer(false)} className="font-semibold text-mauve underline min-h-8">Annuler</button>
+        </div>
       )}
     </li>
   )
@@ -241,7 +306,8 @@ function Saisie({ authUserId, apresEnvoi }: { authUserId: string; apresEnvoi: (m
 
   return (
     <form onSubmit={envoyer}
-      className="sticky z-20 -mx-4 px-3 pt-2 pb-2 bg-mauve-pale/95 backdrop-blur border-t border-mauve/10 bottom-[calc(3.9rem+env(safe-area-inset-bottom))] md:bottom-0">
+      style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + .5rem)' }}
+      className="sticky bottom-0 z-20 -mx-4 mt-auto px-3 pt-2 bg-mauve-pale/95 backdrop-blur border-t border-mauve/10">
       {erreur && <p className="text-sm font-semibold text-erreur mb-1" role="alert">{erreur}</p>}
       {apercu && (
         <div className="relative inline-block mb-2">

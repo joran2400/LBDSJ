@@ -26,6 +26,9 @@ export function MiseEnPage() {
   // À chaque changement d'écran : retour en haut et fermeture du menu.
   useEffect(() => { window.scrollTo(0, 0); setMenuOuvert(false) }, [pathname])
 
+  // Discussion du bureau : plein écran (pas de barre du bas, la zone de saisie est collée en bas).
+  const pleinEcran = pathname === '/bureau'
+
   const sousTitre = profil ? `${profil.prenom} ${profil.nom}` : role === 'invite' ? 'Mode invité' : ''
 
   return (
@@ -95,14 +98,14 @@ export function MiseEnPage() {
       )}
 
       {/* Contenu de l'écran */}
-      <main id="contenu" className="flex-1 w-full max-w-5xl mx-auto px-4 pt-5 pb-28 md:pb-10">
+      <main id="contenu" className={`flex-1 w-full max-w-5xl mx-auto px-4 ${pleinEcran ? 'pt-0 pb-0' : 'pt-5 pb-28 md:pb-10'}`}>
         <Suspense fallback={<p className="text-mauve font-semibold py-8 text-center animate-pulse" role="status">Chargement…</p>}>
           <Outlet />
         </Suspense>
       </main>
 
       {/* Barre du bas sur téléphone : 4 raccourcis + Menu, sur une seule ligne */}
-      <nav
+      {!pleinEcran && <nav
         aria-label="Raccourcis"
         className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-mauve/10 shadow-[0_-4px_16px_rgba(62,20,73,0.08)] pas-imprimer"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
@@ -140,7 +143,7 @@ export function MiseEnPage() {
             </button>
           </li>
         </ul>
-      </nav>
+      </nav>}
 
       {menuOuvert && <MenuLateral fermer={fermerMenu} />}
     </div>
