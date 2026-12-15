@@ -68,7 +68,7 @@ export async function deposer(fichiers: File[], legende: string, authUserId: str
     await prevenirDepotPhoto(data.id).catch(() => undefined)
   } catch {
     await effacerPhotos(chemins)
-    throw new Error("L'envoi a échoué. Vérifiez votre connexion et réessayez.")
+    throw new Error("L'envoi a échoué. Essayez de vous déconnecter puis de vous reconnecter.")
   }
 }
 

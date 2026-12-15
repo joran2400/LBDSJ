@@ -21,6 +21,10 @@ export async function appelerFonction<T>(nom: string, corps: Record<string, unkn
     // L'Edge Function renvoie { erreur: "message en français" } : on essaie de le lire.
     let message = 'Le serveur ne répond pas. Vérifiez votre connexion internet.'
     const ctx = (error as { context?: Response }).context
+    if (ctx?.status === 401) {
+      // Connexion au compte perdue ou expirée : se reconnecter règle le problème.
+      throw new Error("Votre connexion au compte a expiré. Essayez de vous déconnecter puis de vous reconnecter.")
+    }
     if (ctx && typeof ctx.json === 'function') {
       try {
         const j = await ctx.json()

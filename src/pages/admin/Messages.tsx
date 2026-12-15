@@ -117,7 +117,7 @@ function Reponse({ m, fermer, apres }: { m: Msg; fermer: () => void; apres: () =
   const repondreDansAppli = async () => {
     setEnvoi(true); setErreur(null)
     const { error } = await supabase.from('reponses_messages').insert({ message_id: m.id, texte: texte.trim() })
-    if (error) { setEnvoi(false); setErreur("L'envoi a échoué. Réessayez."); return }
+    if (error) { setEnvoi(false); setErreur("L'envoi a échoué. Essayez de vous déconnecter puis de vous reconnecter."); return }
     await supabase.from('contact_messages')
       .update({ reponse: texte.trim(), repondu_le: new Date().toISOString(), lu: true }).eq('id', m.id)
     // Notification à la personne (si elle l'a acceptée) : sans conséquence si elle échoue.

@@ -36,7 +36,7 @@ export function DetailEvenement() {
 
   const supprimer = async () => {
     const { error } = await supabase.from('events').delete().eq('id', e.id)
-    if (error) { setErreurSuppr('La suppression a échoué. Réessayez.'); return }
+    if (error) { setErreurSuppr('La suppression a échoué. Essayez de vous déconnecter puis de vous reconnecter.'); return }
     oublierEvenements()
     naviguer(`/calendrier?r=${e.rubrique}`, { replace: true })
   }

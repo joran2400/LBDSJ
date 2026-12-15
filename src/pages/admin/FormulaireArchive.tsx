@@ -113,7 +113,7 @@ export function FormulaireArchive() {
       : await supabase.from('archives').insert(valeurs).select('id').single()
     if (r.error || !r.data) {
       setEnregistrement(false)
-      setErreur("L'enregistrement a échoué. Vérifiez votre connexion et réessayez.")
+      setErreur("L'enregistrement a échoué. Essayez de vous déconnecter puis de vous reconnecter.")
       return
     }
     const encoreUtilises = new Set([...photos, ...documents.map((d) => d.chemin)])

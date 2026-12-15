@@ -85,7 +85,7 @@ function message(error: { message: string; code?: string }): string {
   if (error.code === '23505') return 'Un des joueurs est déjà inscrit à ce concours.'
   if (error.code === 'P0001') return error.message // messages en français écrits dans la base
   if (/fetch|network/i.test(error.message)) return 'Pas de connexion internet. Réessayez plus tard.'
-  return 'L\'inscription n\'a pas pu être enregistrée. Réessayez.'
+  return 'L\'inscription n\'a pas pu être enregistrée. Essayez de vous déconnecter puis de vous reconnecter.'
 }
 
 // Enregistre une nouvelle inscription, ou modifie une inscription existante (si id fourni).

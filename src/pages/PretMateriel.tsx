@@ -221,7 +221,7 @@ function NouveauPret({ apres }: { apres: () => void }) {
       date_retour_prevue: retour || null,
     })
     setEnvoi(false)
-    if (error) { setErreur('Le prêt n\'a pas pu être enregistré. Réessayez.'); return }
+    if (error) { setErreur('Le prêt n\'a pas pu être enregistré. Essayez de vous déconnecter puis de vous reconnecter.'); return }
     setSucces('Prêt enregistré.')
     setMateriel(''); setQuantite(''); setPourNous(false); setPrenom(''); setNom(''); setDate(aujourdhui()); setRetour('')
     apres()

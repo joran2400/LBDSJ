@@ -83,7 +83,7 @@ export function FicheCompte() {
       if (resultat.veteran !== veteran || (resultat.date_naissance ?? null) !== naissance) {
         const { data, error } = await supabase.from('profiles').update({ veteran, date_naissance: naissance })
           .eq('id', resultat.id).select().single()
-        if (error || !data) throw new Error('La date de naissance ou la case Vétéran n’a pas pu être enregistrée. Réessayez.')
+        if (error || !data) throw new Error('La date de naissance ou la case Vétéran n’a pas pu être enregistrée. Essayez de vous déconnecter puis de vous reconnecter.')
         resultat = data as Profil
       }
       setM((avant) => ({ ...avant, veteran: resultat.veteran }))

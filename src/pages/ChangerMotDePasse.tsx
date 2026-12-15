@@ -26,7 +26,7 @@ export function ChangerMotDePasse() {
       setEnvoi(false)
       setErreur(/different/i.test(error.message)
         ? 'Choisissez un mot de passe différent du mot de passe provisoire.'
-        : 'Le changement a échoué. Réessayez.')
+        : 'Le changement a échoué. Essayez de vous déconnecter puis de vous reconnecter.')
       return
     }
     await supabase.rpc('mot_de_passe_change')

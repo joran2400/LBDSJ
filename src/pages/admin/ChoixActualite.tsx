@@ -31,7 +31,7 @@ export function ChoixActualite() {
     const ok = await definirActualite(id)
     setMessage(ok
       ? { type: 'succes', texte: id ? "C'est en actualité sur l'accueil, pour tout le monde." : "L'accueil affiche « Pas d'actualité pour le moment »." }
-      : { type: 'erreur', texte: "Le changement n'a pas été enregistré. Réessayez." })
+      : { type: 'erreur', texte: "Le changement n'a pas été enregistré. Essayez de vous déconnecter puis de vous reconnecter." })
     recharger()
   }
 

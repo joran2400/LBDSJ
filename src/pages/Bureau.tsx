@@ -303,7 +303,7 @@ function Bulle({ m, moi, nom, urlMini, ouvrirPhoto, choisi, choisir, peutEffacer
         <div className="mt-1 flex items-center gap-3 text-sm">
           <span className="text-gray-700">Supprimer pour tout le monde ?</span>
           <button type="button" onClick={() => effacer().catch(() => setErreur(true))} className="font-bold text-erreur underline min-h-8">
-            {erreur ? 'Échec, réessayer' : 'Supprimer'}
+            {erreur ? 'Échec : déconnectez-vous puis reconnectez-vous' : 'Supprimer'}
           </button>
           <button type="button" onClick={() => setConfirmer(false)} className="font-semibold text-mauve underline min-h-8">Annuler</button>
         </div>

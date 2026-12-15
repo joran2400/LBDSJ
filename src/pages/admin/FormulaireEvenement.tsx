@@ -164,7 +164,7 @@ export function FormulaireEvenement() {
       ? supabase.from('events').update(donnees).eq('id', id!).select('id').single()
       : supabase.from('events').insert(donnees).select('id').single()
     const { data, error } = await requete
-    if (error || !data) { setEnvoi(false); setErreur('L\'enregistrement a échoué. Vérifiez votre connexion et réessayez.'); return }
+    if (error || !data) { setEnvoi(false); setErreur('L\'enregistrement a échoué. Essayez de vous déconnecter puis de vous reconnecter.'); return }
 
     const problemes: string[] = []
     // Personnes conviées (avant la notification, qui leur est envoyée).

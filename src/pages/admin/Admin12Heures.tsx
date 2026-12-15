@@ -58,7 +58,7 @@ export function Admin12Heures() {
         tirage: p.tirage?.trim() || null,
         blocs: p.blocs.map((b) => ({ titre: b.titre.trim(), texte: b.texte.trim() })),
       }).eq('id', 1)
-      if (error) throw new Error('L\'enregistrement a échoué. Réessayez.')
+      if (error) throw new Error('L\'enregistrement a échoué. Essayez de vous déconnecter puis de vous reconnecter.')
       setP({ ...p, affiche_path: affiche })
       setFichier(null)
       let texte = 'Page enregistrée.'

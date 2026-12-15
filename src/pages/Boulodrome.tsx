@@ -70,7 +70,7 @@ export function Boulodrome() {
       ? await supabase.from('court_announcements').update(donnees).eq('id', enModif.id)
       : await supabase.from('court_announcements').insert({ ...donnees, profile_id: profil!.id })
     setEnvoi(false)
-    if (error) { setErreur('L\'enregistrement a échoué. Réessayez.'); return }
+    if (error) { setErreur('L\'enregistrement a échoué. Essayez de vous déconnecter puis de vous reconnecter.'); return }
     setSucces(enModif ? 'Annonce modifiée.' : 'Annonce publiée.')
     vider()
     charger()
@@ -222,7 +222,7 @@ function FermerBoulodrome({ apres }: { apres: () => void }) {
     setEnvoi(true)
     const { error } = await supabase.from('fermetures_boulodrome')
       .insert({ jour_debut: du, jour_fin: fin, moment, motif: motif.trim() || null })
-    if (error) { setEnvoi(false); setErreur("L'enregistrement a échoué. Réessayez."); return }
+    if (error) { setEnvoi(false); setErreur("L'enregistrement a échoué. Essayez de vous déconnecter puis de vous reconnecter."); return }
     if (prevenir) {
       const quand = fin !== du ? `du ${dateCourte(du)} au ${dateCourte(fin)}` : `le ${dateCourte(du)}`
       await prevenirLibre({
