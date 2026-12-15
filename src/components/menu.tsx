@@ -2,7 +2,7 @@
 // Utilisée par la barre du bas, le menu latéral (☰) et la page « Plus ».
 import type { ReactNode } from 'react'
 import {
-  IconeAccueil, IconeArchives, IconeBoules, IconeCalendrier, IconeCle, IconeHorloge, IconeListe, IconeMain, IconeMessage,
+  IconeAccueil, IconeArchives, IconeBoules, IconeCalendrier, IconeCle, IconeHorloge, IconeListe, IconeMessage,
   IconeDocument, IconePersonne, IconePhoto,
 } from './Icones'
 
@@ -13,7 +13,6 @@ const E = {
   calendrier: { vers: '/calendrier', libelle: 'Calendrier et inscriptions', icone: (t: number) => <IconeCalendrier taille={t} /> },
   douze: { vers: '/12-heures', libelle: '12 Heures Boulistes', court: '12 Heures', icone: (t: number) => <IconeHorloge taille={t} /> },
   inscriptions: { vers: '/mes-inscriptions', libelle: 'Mes inscriptions', icone: (t: number) => <IconeListe taille={t} /> },
-  benevoles: { vers: '/benevoles', libelle: 'Coin des bénévoles', icone: (t: number) => <IconeMain taille={t} /> },
   boulodrome: { vers: '/boulodrome', libelle: 'Occupation du boulodrome', icone: (t: number) => <IconeBoules taille={t} /> },
   archives: { vers: '/archives', libelle: 'Archives du club', court: 'Archives', icone: (t: number) => <IconeArchives taille={t} /> },
   mur: { vers: '/mur', libelle: 'Mur des photos', icone: (t: number) => <IconePhoto taille={t} /> },
@@ -32,11 +31,11 @@ export function entreesBarre(role: string): Entree[] {
   return [E.accueil, E.calendrier, E.inscriptions, E.archives]
 }
 
-// Les tuiles de l'accueil, dans l'ordre (de haut à gauche à bas à droite ; la 7e, le mur, en largeur), les mêmes pour
+// Les tuiles de l'accueil, dans l'ordre (de haut à gauche à bas à droite), les mêmes pour
 // tout le monde. « reserve » : rubrique réservée aux membres (grisée pour un invité).
 export function tuilesAccueil(role: string): (Entree & { reserve: boolean })[] {
-  const membres = new Set<Entree>([E.inscriptions, E.benevoles, E.boulodrome])
-  return [E.calendrier, E.inscriptions, E.benevoles, E.douze, E.boulodrome, E.archives, E.mur]
+  const membres = new Set<Entree>([E.inscriptions, E.boulodrome])
+  return [E.calendrier, E.inscriptions, E.mur, E.douze, E.boulodrome, E.archives]
     .map((e) => ({ ...e, reserve: role === 'invite' && membres.has(e) }))
 }
 
@@ -50,7 +49,7 @@ export function sectionsMenu(role: string): { titre: string; entrees: Entree[] }
   }
   const sections = [
     { titre: 'Le club', entrees: [E.accueil, E.calendrier, E.douze, E.archives, E.mur] },
-    { titre: 'Pour moi', entrees: [E.inscriptions, E.benevoles, E.boulodrome, E.documents] },
+    { titre: 'Pour moi', entrees: [E.inscriptions, E.boulodrome, E.documents] },
     { titre: 'Contact et compte', entrees: [E.contact, E.compte] },
   ]
   if (role === 'admin') sections.push({ titre: 'Administration', entrees: [E.admin] })

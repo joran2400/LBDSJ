@@ -27,23 +27,23 @@ insert into public.profiles (nom, prenom, role, n_licence, categorie, peut_se_co
 
 -- Événements fictifs, dans chaque rubrique
 insert into public.events (type_code, rubrique, titre, date_debut, date_fin, heure, lieu, description,
-                           inscriptions_ouvertes, date_limite, besoin_benevoles) values
+                           inscriptions_ouvertes, date_limite) values
   ('sect_quadrette', 'secteurs', '[DÉMO] Secteur quadrette', current_date + 10, null, '13:30', 'Boulodrome de Mauves',
-   E'Tirage à 13h30.\nBuvette sur place.', true, current_date + 7, true),
+   E'Tirage à 13h30.\nBuvette sur place.', true, current_date + 7),
   ('sect_double', 'secteurs', '[DÉMO] Secteur double', current_date + 20, null, '08:00', 'Tournon-sur-Rhône',
-   null, true, null, false),
+   null, true, null),
   ('sect_simple', 'secteurs', '[DÉMO] Secteur simple (fermé)', current_date + 25, null, '08:00', 'Tain-l''Hermitage',
-   null, false, null, false),
+   null, false, null),
   ('fed_evt_quadrette', 'federaux', '[DÉMO] Quadrette / Triple féminin', current_date + 30, null, '08:30', 'Annonay',
-   null, true, null, false),
+   null, true, null),
   ('cdf', 'championnats_france', '[DÉMO] Championnat de France quadrettes', current_date + 60, current_date + 62, null, 'Saint-Étienne',
-   'Pas d''inscription dans l''application.', false, null, false),
+   'Pas d''inscription dans l''application.', false, null),
   ('officiel', 'concours_officiels', '[DÉMO] Concours officiel', current_date + 40, null, '08:00', 'Boulodrome de Mauves',
-   null, false, null, true),
+   null, false, null),
   ('soc_soupe_lard', 'concours_societaires', '[DÉMO] Soupe au lard', current_date + 14, null, '19:00', 'Salle des fêtes',
-   'Concours suivi de la soupe au lard.', true, current_date + 12, false),
+   'Concours suivi de la soupe au lard.', true, current_date + 12),
   ('soc_but_honneur', 'concours_societaires', '[DÉMO] But d''honneur', current_date - 30, null, '14:00', 'Boulodrome de Mauves',
-   null, false, null, false);
+   null, false, null);
 
 -- Une équipe déjà inscrite au secteur quadrette (inscrite « par l'admin » : cree_par vide)
 with ev as (select id from public.events where titre = '[DÉMO] Secteur quadrette'),

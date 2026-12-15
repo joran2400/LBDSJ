@@ -31,7 +31,6 @@ type Saisie = {
   description: string
   inscriptions_ouvertes: boolean
   date_limite: string
-  besoin_benevoles: boolean
   repas_midi: boolean
   visibilite: Visibilite
   presence_demandee: boolean
@@ -46,7 +45,7 @@ function depuisEvenement(e: Evenement): Saisie {
     rubrique: e.rubrique, type_code: e.type_code, titre: e.titre, date_debut: e.date_debut,
     date_fin: e.date_fin ?? '', heure: e.heure?.slice(0, 5) ?? '', lieu: e.lieu ?? '',
     description: e.description ?? '', inscriptions_ouvertes: e.inscriptions_ouvertes,
-    date_limite: e.date_limite ?? '', besoin_benevoles: e.besoin_benevoles, repas_midi: e.repas_midi,
+    date_limite: e.date_limite ?? '', repas_midi: e.repas_midi,
     visibilite: e.visibilite ?? 'tous', presence_demandee: e.presence_demandee ?? false,
   }
 }
@@ -62,7 +61,7 @@ export function FormulaireEvenement() {
   const rubriqueDemandee = (RUBRIQUES.find((r) => r.code === params.get('rubrique'))?.code ?? 'secteurs') as Rubrique
   const [s, setS] = useState<Saisie>({
     rubrique: rubriqueDemandee, type_code: '', titre: '', date_debut: '', date_fin: '', heure: '', lieu: '',
-    description: '', inscriptions_ouvertes: false, date_limite: '', besoin_benevoles: false, repas_midi: false,
+    description: '', inscriptions_ouvertes: false, date_limite: '', repas_midi: false,
     visibilite: 'tous', presence_demandee: false,
   })
   const [invites, setInvites] = useState<string[]>([])
@@ -142,7 +141,7 @@ export function FormulaireEvenement() {
           // Événement Club : seulement un titre et une date.
           type_code: s.type_code, rubrique: s.rubrique, titre: s.titre.trim(), date_debut: s.date_debut,
           date_fin: null, heure: null, lieu: null, description: null, inscriptions_ouvertes: false, date_limite: null,
-          besoin_benevoles: false, repas_midi: false, visibilite: s.visibilite, presence_demandee: s.presence_demandee,
+          repas_midi: false, visibilite: s.visibilite, presence_demandee: s.presence_demandee,
         }
       : {
           type_code: s.type_code,
@@ -155,7 +154,6 @@ export function FormulaireEvenement() {
           description: s.description.trim() || null,
           inscriptions_ouvertes: sansInscription ? false : s.inscriptions_ouvertes,
           date_limite: sansInscription ? null : s.date_limite || null,
-          besoin_benevoles: s.besoin_benevoles,
           repas_midi: !sansInscription && s.rubrique === 'secteurs' && s.repas_midi,
           visibilite: 'tous' as Visibilite,
           presence_demandee: false,
@@ -330,12 +328,6 @@ export function FormulaireEvenement() {
                 aide={type?.format === 'aucune' ? 'Envoyée à tous les licenciés.' : 'Envoyée aux joueurs inscrits à ce concours.'} />
             )}
           </fieldset>
-        )}
-
-        {!club && (
-          <CaseACocher libelle="Besoin de bénévoles" coche={s.besoin_benevoles}
-            onChange={(v) => maj({ besoin_benevoles: v })}
-            aide="L'événement apparaîtra dans le Coin des bénévoles." />
         )}
 
         {!modification && (

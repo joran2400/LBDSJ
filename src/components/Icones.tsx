@@ -44,10 +44,6 @@ export const IconeFermer = (p: P) => (
 export const IconeChevron = (p: P) => (
   <Icone {...p}><path d="M9 6l6 6-6 6" /></Icone>
 )
-// Bénévoles : une main tendue.
-export const IconeMain = (p: P) => (
-  <Icone {...p}><path d="M7 11V6a1.5 1.5 0 013 0v4M10 10V4.5a1.5 1.5 0 013 0V10M13 10V5.5a1.5 1.5 0 013 0V12M16 9.5a1.5 1.5 0 013 0V14a7 7 0 01-7 7h-1a6 6 0 01-5-2.7L3.5 14a1.5 1.5 0 012.4-1.8L7 13.5" /></Icone>
-)
 // Boulodrome : deux boules et le but.
 export const IconeBoules = (p: P) => (
   <Icone {...p}><circle cx="7.5" cy="14" r="4.5" /><circle cx="16.5" cy="14" r="4.5" /><circle cx="12" cy="5" r="1.5" /></Icone>

@@ -27,7 +27,6 @@ const Plus = aLaDemande(() => import('./pages/Plus'), 'Plus')
 const Compte = aLaDemande(() => import('./pages/Compte'), 'Compte')
 const DouzeHeures = aLaDemande(() => import('./pages/DouzeHeures'), 'DouzeHeures')
 const Contact = aLaDemande(() => import('./pages/Contact'), 'Contact')
-const Benevoles = aLaDemande(() => import('./pages/Benevoles'), 'Benevoles')
 const Boulodrome = aLaDemande(() => import('./pages/Boulodrome'), 'Boulodrome')
 const Documents = aLaDemande(() => import('./pages/Documents'), 'Documents')
 const VoirDocument = aLaDemande(() => import('./pages/Documents'), 'VoirDocument')
@@ -132,7 +131,6 @@ export default function App() {
         <Route path="/mes-inscriptions/:inscriptionId" element={<Protege acces="membres"><PageInscription /></Protege>} />
         <Route path="/evenement/:id/inscription" element={<Protege acces="membres"><PageInscription /></Protege>} />
         <Route path="/evenement/:id/:piece" element={<Protege acces="membres"><PieceConcours /></Protege>} />
-        <Route path="/benevoles" element={<Protege acces="membres"><Benevoles /></Protege>} />
         <Route path="/boulodrome" element={<Protege acces="membres"><Boulodrome /></Protege>} />
         <Route path="/documents" element={<Protege acces="membres"><Documents /></Protege>} />
         <Route path="/documents/:id" element={<Protege acces="membres"><VoirDocument /></Protege>} />

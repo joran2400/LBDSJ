@@ -5,7 +5,7 @@ Android et iPhone **sans passer par les stores** (c'est une « PWA » : une appl
 qu'on ajoute à l'écran d'accueil). Tout est **gratuit**.
 
 Ce qu'elle fait : calendriers (secteurs, fédéraux, championnats de France, concours officiels,
-concours sociétaires), inscriptions aux concours, « Mes inscriptions », coin des bénévoles,
+concours sociétaires), inscriptions aux concours, « Mes inscriptions », mur des photos,
 occupation du boulodrome, page des 12 Heures Boulistes avec liste d'attente, formulaire de contact,
 et un espace administrateur.
 

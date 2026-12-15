@@ -41,7 +41,6 @@ export type Evenement = {
   description: string | null
   inscriptions_ouvertes: boolean
   date_limite: string | null
-  besoin_benevoles: boolean
   repas_midi: boolean               // secteurs : nombre de repas du midi demandé à l'inscription
   // Événement Club : qui le voit, et réponse présent / absent demandée ?
   visibilite: Visibilite

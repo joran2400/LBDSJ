@@ -3,7 +3,7 @@ import { aLieuLe, casesDuMois, estPasse, etatInscriptions, lienAgenda, nomDuMois
 
 const ev = (p: Partial<Evenement>): Evenement => ({
   id: '1', type_code: 'sect_simple', rubrique: 'secteurs', titre: 'T', date_debut: '2027-03-14', date_fin: null,
-  heure: null, lieu: null, description: null, inscriptions_ouvertes: true, date_limite: null, besoin_benevoles: false, repas_midi: false,
+  heure: null, lieu: null, description: null, inscriptions_ouvertes: true, date_limite: null, repas_midi: false,
   visibilite: 'tous', presence_demandee: false, programme_chemin: null, programme_type: null, tirage_chemin: null, tirage_type: null, ...p,
 })
 const typeEquipe = { code: 'sect_simple', format: 'equipe' } as TypeEvenement

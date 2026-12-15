@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  IconeArchives, IconeBoules, IconeCalendrier, IconeHorloge, IconeListe, IconeMain, IconeMessage, IconePersonne,
+  IconeArchives, IconeBoules, IconeCalendrier, IconeHorloge, IconeListe, IconeMessage, IconePersonne,
 } from '../../components/Icones'
 import { Titre } from '../../components/ui'
 import { useAlertesAdmin } from '../../lib/alertesAdmin'
@@ -21,7 +21,6 @@ export function AdminAccueil() {
     { vers: '/admin/12-heures', titre: 'Page 12 Heures', detail: 'Affiche et informations', icone: <IconeHorloge /> },
     { vers: '/admin/liste-attente', titre: "Liste d'attente", detail: attente ? `${attente} nouvelle${attente > 1 ? 's' : ''} inscription${attente > 1 ? 's' : ''}` : '12 Heures', icone: <IconeListe />, pastille: attente },
     { vers: '/admin/mur', titre: 'Mur des photos', detail: photos ? `${photos} à valider` : 'Photos des membres', icone: <span className="text-xl" aria-hidden="true">📸</span>, pastille: photos },
-    { vers: '/benevoles', titre: 'Bénévoles', detail: 'Créneaux et besoins', icone: <IconeMain /> },
     { vers: '/boulodrome', titre: 'Boulodrome', detail: 'Annonces d\'occupation', icone: <IconeBoules /> },
   ]
 

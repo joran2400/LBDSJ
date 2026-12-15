@@ -78,7 +78,6 @@ export function DetailEvenement() {
           {!passe && etat && (
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${e.inscriptions_possibles ? 'bg-white text-mauve-fonce' : 'bg-white/15'}`}>{etat}</span>
           )}
-          {!passe && e.besoin_benevoles && <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-bold">Besoin de bénévoles</span>}
         </div>
       </section>
 
@@ -107,14 +106,6 @@ export function DetailEvenement() {
         </Carte>
       )}
 
-      {e.besoin_benevoles && !passe && (
-        <Carte>
-          <h2 className="text-lg font-extrabold text-mauve mb-2">Besoin de bénévoles</h2>
-          {role === 'invite'
-            ? <p>Les membres du club peuvent proposer leur aide depuis le Coin des bénévoles.</p>
-            : <BoutonLien to="/benevoles" variante="secondaire">Je viens aider</BoutonLien>}
-        </Carte>
-      )}
 
       {/* Actions de l'administrateur */}
       {role === 'admin' && (

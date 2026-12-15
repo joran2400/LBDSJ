@@ -61,8 +61,7 @@ export function CarteEvenement({
         {/* Petits indicateurs */}
         <div className="flex flex-wrap gap-1.5 mt-1 empty:hidden">
           {passe && <Puce>Terminé</Puce>}
-          {!passe && etat && <Puce actif={!!e.inscriptions_possibles}>{etat}</Puce>}
-          {!passe && e.besoin_benevoles && <Puce>Besoin de bénévoles</Puce>}
+          {!passe && etat && <Puce actif={!!e.inscriptions_possibles}>{etat}</Puce>}
         </div>
       </div>
       <IconeChevron taille={18} className="text-mauve/40 group-hover:text-mauve shrink-0" />

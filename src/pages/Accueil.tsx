@@ -65,7 +65,7 @@ export function Accueil() {
       <section aria-label="Raccourcis">
         <ul className="grid grid-cols-3 gap-2.5">
           {tuiles.map((l) => (
-            <li key={l.vers} className={l.vers === '/mur' ? 'col-span-3' : undefined}>
+            <li key={l.vers}>
               {l.reserve ? (
                 // Réservé aux membres : grisé et non cliquable pour un invité.
                 <div aria-disabled="true" title="Réservé aux membres"
@@ -76,7 +76,7 @@ export function Accueil() {
               ) : (
                 <Link
                   to={l.vers}
-                  className={`h-full flex items-center justify-center gap-1.5 text-center rounded-2xl bg-white p-3 shadow-sm ring-1 ring-mauve/10 hover:ring-mauve/30 active:scale-[.98] transition ${l.vers === '/mur' ? 'flex-row gap-3' : 'flex-col'}`}
+                  className={`h-full flex items-center justify-center gap-1.5 text-center rounded-2xl bg-white p-3 shadow-sm ring-1 ring-mauve/10 hover:ring-mauve/30 active:scale-[.98] transition flex-col`}
                 >
                   <span className="w-11 h-11 rounded-xl bg-mauve-clair text-mauve grid place-items-center">{l.icone(22)}</span>
                   <span className="text-xs font-bold leading-tight text-gray-800">{l.court ?? l.libelle}</span>
