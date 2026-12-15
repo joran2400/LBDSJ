@@ -101,6 +101,22 @@ export async function prevenirTousLesAbonnes(type: 'evenement' | 'archive', id: 
   return r.envoyes
 }
 
+// Admin : programme ou tirage ajouté (prévient les inscrits, ou les licenciés s'il n'y a pas d'inscription).
+export async function prevenirPiece(id: string, piece: 'programme' | 'tirage'): Promise<number> {
+  const r = await appelerFonction<{ envoyes: number }>('notifications', { action: 'envoyer', type: piece, id })
+  return r.envoyes
+}
+
+// Membre : photo déposée sur le mur (prévient l'admin).
+export async function prevenirDepotPhoto(id: string): Promise<void> {
+  await appelerFonction('notifications', { action: 'mur_depot', id })
+}
+
+// Admin : photo du mur validée ou refusée (l'auteur est prévenu).
+export async function deciderPhoto(id: string, decision: 'valider' | 'refuser', motif = ''): Promise<void> {
+  await appelerFonction('notifications', { action: 'mur_decision', id, decision, motif })
+}
+
 // Admin : inscriptions d'un concours ouvertes ou fermées (prévient ceux qui peuvent s'inscrire).
 export async function prevenirInscriptions(id: string): Promise<number> {
   const r = await appelerFonction<{ envoyes: number }>('notifications', { action: 'envoyer', type: 'inscriptions', id })

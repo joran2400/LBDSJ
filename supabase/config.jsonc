@@ -457,7 +457,10 @@
   //    (la vérification automatique de Supabase ne fonctionne pas avec les nouvelles clés).
   "functions": {
     "formulaire-public": { "verify_jwt": false },
-    "admin-comptes": { "verify_jwt": false }
+    "admin-comptes": { "verify_jwt": false },
+    "notifications": { "verify_jwt": false },
+    "rappels": { "verify_jwt": false },
+    "agenda": { "verify_jwt": false }
   },
 
   "edge_runtime": {

@@ -1,39 +1,57 @@
 // Plan de l'application : quelle adresse affiche quel écran, et qui y a accès.
-import { Navigate, Route, Routes } from 'react-router-dom'
-import type { ReactNode } from 'react'
+//
+// Ouverture rapide : seuls les écrans les plus utilisés (accueil, calendrier, inscriptions,
+// connexion) sont chargés au démarrage. Les autres le sont à la première visite (et restent
+// gardés sur le téléphone par l'application installée, donc disponibles hors connexion).
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { lazy, Suspense, useEffect, type ComponentType, type ReactNode } from 'react'
 import { useAuth } from './auth/Auth'
 import { Chargement } from './components/ui'
 import { MiseEnPage } from './components/MiseEnPage'
 import { Connexion } from './pages/Connexion'
-import { MotDePasseOublie } from './pages/MotDePasseOublie'
-import { DemandeCompte } from './pages/DemandeCompte'
-import { ChangerMotDePasse } from './pages/ChangerMotDePasse'
 import { Accueil } from './pages/Accueil'
-import { Plus } from './pages/Plus'
-import { Compte } from './pages/Compte'
-import { DouzeHeures } from './pages/DouzeHeures'
-import { Contact } from './pages/Contact'
-import { Benevoles } from './pages/Benevoles'
-import { Boulodrome } from './pages/Boulodrome'
-import { Documents, VoirDocument } from './pages/Documents'
-import { Admin12Heures } from './pages/admin/Admin12Heures'
-import { ListeAttente } from './pages/admin/ListeAttente'
-import { Messages } from './pages/admin/Messages'
-import { AdminAccueil } from './pages/admin/AdminAccueil'
-import { Comptes } from './pages/admin/Comptes'
-import { FicheCompte } from './pages/admin/FicheCompte'
-import { ImportComptes } from './pages/admin/ImportComptes'
-import { Evenements } from './pages/admin/Evenements'
-import { FormulaireEvenement } from './pages/admin/FormulaireEvenement'
 import { Calendrier } from './pages/Calendrier'
-import { Archives } from './pages/Archives'
-import { ArticleArchive } from './pages/ArticleArchive'
-import { FormulaireArchive } from './pages/admin/FormulaireArchive'
-import { ChoixActualite } from './pages/admin/ChoixActualite'
 import { DetailEvenement } from './pages/DetailEvenement'
-import { PageInscription } from './pages/PageInscription'
 import { MesInscriptions } from './pages/MesInscriptions'
-import { AdminInscriptions, AdminInscriptionsEvenement } from './pages/admin/Inscriptions'
+import { useSuiviOuverture } from './lib/suivi'
+
+// Écran chargé à la demande (les fichiers exportent des composants nommés).
+function aLaDemande<N extends string>(charger: () => Promise<Record<N, ComponentType<never>>>, nom: N) {
+  return lazy(async () => ({ default: (await charger())[nom] as ComponentType<Record<string, unknown>> }))
+}
+
+const MotDePasseOublie = aLaDemande(() => import('./pages/MotDePasseOublie'), 'MotDePasseOublie')
+const DemandeCompte = aLaDemande(() => import('./pages/DemandeCompte'), 'DemandeCompte')
+const ChangerMotDePasse = aLaDemande(() => import('./pages/ChangerMotDePasse'), 'ChangerMotDePasse')
+const Plus = aLaDemande(() => import('./pages/Plus'), 'Plus')
+const Compte = aLaDemande(() => import('./pages/Compte'), 'Compte')
+const DouzeHeures = aLaDemande(() => import('./pages/DouzeHeures'), 'DouzeHeures')
+const Contact = aLaDemande(() => import('./pages/Contact'), 'Contact')
+const Benevoles = aLaDemande(() => import('./pages/Benevoles'), 'Benevoles')
+const Boulodrome = aLaDemande(() => import('./pages/Boulodrome'), 'Boulodrome')
+const Documents = aLaDemande(() => import('./pages/Documents'), 'Documents')
+const VoirDocument = aLaDemande(() => import('./pages/Documents'), 'VoirDocument')
+const Archives = aLaDemande(() => import('./pages/Archives'), 'Archives')
+const ArticleArchive = aLaDemande(() => import('./pages/ArticleArchive'), 'ArticleArchive')
+const PageInscription = aLaDemande(() => import('./pages/PageInscription'), 'PageInscription')
+const PieceConcours = aLaDemande(() => import('./pages/PieceConcours'), 'PieceConcours')
+const Mur = aLaDemande(() => import('./pages/Mur'), 'Mur')
+// Espace administrateur
+const Admin12Heures = aLaDemande(() => import('./pages/admin/Admin12Heures'), 'Admin12Heures')
+const ListeAttente = aLaDemande(() => import('./pages/admin/ListeAttente'), 'ListeAttente')
+const Messages = aLaDemande(() => import('./pages/admin/Messages'), 'Messages')
+const AdminAccueil = aLaDemande(() => import('./pages/admin/AdminAccueil'), 'AdminAccueil')
+const Comptes = aLaDemande(() => import('./pages/admin/Comptes'), 'Comptes')
+const FicheCompte = aLaDemande(() => import('./pages/admin/FicheCompte'), 'FicheCompte')
+const ImportComptes = aLaDemande(() => import('./pages/admin/ImportComptes'), 'ImportComptes')
+const Evenements = aLaDemande(() => import('./pages/admin/Evenements'), 'Evenements')
+const FormulaireEvenement = aLaDemande(() => import('./pages/admin/FormulaireEvenement'), 'FormulaireEvenement')
+const FormulaireArchive = aLaDemande(() => import('./pages/admin/FormulaireArchive'), 'FormulaireArchive')
+const ChoixActualite = aLaDemande(() => import('./pages/admin/ChoixActualite'), 'ChoixActualite')
+const AdminInscriptions = aLaDemande(() => import('./pages/admin/Inscriptions'), 'AdminInscriptions')
+const AdminInscriptionsEvenement = aLaDemande(() => import('./pages/admin/Inscriptions'), 'AdminInscriptionsEvenement')
+const ModerationMur = aLaDemande(() => import('./pages/admin/ModerationMur'), 'ModerationMur')
+const TableauDeBord = aLaDemande(() => import('./pages/admin/TableauDeBord'), 'TableauDeBord')
 
 type Acces = 'tous' | 'membres' | 'admin'
 
@@ -46,41 +64,50 @@ function Protege({ acces, children }: { acces: Acces; children: ReactNode }) {
 }
 
 export default function App() {
-  const { chargement, session, profil, invite } = useAuth()
+  const { chargement, session, profil, invite, role, entrerEnInvite } = useAuth()
+  const { pathname } = useLocation()
+  // Lien partagé (article, affiche du 12 Heures, mur, événement) ouvert par quelqu'un qui n'est
+  // pas connecté : la page s'ouvre directement, en visiteur (il pourra se connecter ensuite).
+  const lienPublic = /^\/(archives\/[0-9a-f-]{36}|12-heures|mur|evenement\/[0-9a-f-]{36})\/?$/.test(pathname)
+  useEffect(() => {
+    if (!chargement && !session && !invite && lienPublic) entrerEnInvite()
+  }, [chargement, session, invite, lienPublic, entrerEnInvite])
+  // Visite notée (tableau de bord de l'admin) et notifications remises à jour, une fois par jour.
+  useSuiviOuverture(role === 'invite' ? null : profil?.id, !chargement)
 
   if (chargement) return <Chargement />
 
   // Personne n'est encore entré : écran de connexion uniquement.
   if (!session && !invite) {
     return (
-      <Routes>
+      <Suspense fallback={<Chargement />}><Routes>
         <Route path="/demande-compte" element={<DemandeCompte />} />
         <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
         <Route path="*" element={<Connexion />} />
-      </Routes>
+      </Routes></Suspense>
     )
   }
 
   // Première connexion : changement du mot de passe obligatoire avant tout le reste.
   if (session && profil?.actif && profil.doit_changer_mdp) {
     return (
-      <Routes>
+      <Suspense fallback={<Chargement />}><Routes>
         <Route path="*" element={<ChangerMotDePasse />} />
-      </Routes>
+      </Routes></Suspense>
     )
   }
 
   // Connecté mais fiche introuvable ou désactivée : retour à la connexion avec un message.
   if (session && profil && !profil.actif && !invite) {
     return (
-      <Routes>
+      <Suspense fallback={<Chargement />}><Routes>
         <Route path="*" element={<Connexion />} />
-      </Routes>
+      </Routes></Suspense>
     )
   }
 
   return (
-    <Routes>
+    <Suspense fallback={<Chargement />}><Routes>
       <Route path="/connexion" element={<Connexion />} />
       <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
       <Route path="/demande-compte" element={<DemandeCompte />} />
@@ -94,6 +121,7 @@ export default function App() {
         <Route path="/archives/nouveau" element={<Protege acces="admin"><FormulaireArchive key="nouveau" /></Protege>} />
         <Route path="/archives/:id" element={<ArticleArchive />} />
         <Route path="/archives/:id/modifier" element={<Protege acces="admin"><FormulaireArchive key="modifier" /></Protege>} />
+        <Route path="/mur" element={<Mur />} />
 
         <Route path="/plus" element={<Protege acces="membres"><Plus /></Protege>} />
         <Route path="/compte" element={<Protege acces="membres"><Compte /></Protege>} />
@@ -101,6 +129,7 @@ export default function App() {
         <Route path="/mes-inscriptions" element={<Protege acces="membres"><MesInscriptions /></Protege>} />
         <Route path="/mes-inscriptions/:inscriptionId" element={<Protege acces="membres"><PageInscription /></Protege>} />
         <Route path="/evenement/:id/inscription" element={<Protege acces="membres"><PageInscription /></Protege>} />
+        <Route path="/evenement/:id/:piece" element={<Protege acces="membres"><PieceConcours /></Protege>} />
         <Route path="/benevoles" element={<Protege acces="membres"><Benevoles /></Protege>} />
         <Route path="/boulodrome" element={<Protege acces="membres"><Boulodrome /></Protege>} />
         <Route path="/documents" element={<Protege acces="membres"><Documents /></Protege>} />
@@ -119,12 +148,14 @@ export default function App() {
         <Route path="/admin/liste-attente" element={<Protege acces="admin"><ListeAttente /></Protege>} />
         <Route path="/admin/actualite" element={<Protege acces="admin"><ChoixActualite /></Protege>} />
         <Route path="/admin/messages" element={<Protege acces="admin"><Messages /></Protege>} />
+        <Route path="/admin/mur" element={<Protege acces="admin"><ModerationMur /></Protege>} />
+        <Route path="/admin/tableau-de-bord" element={<Protege acces="admin"><TableauDeBord /></Protege>} />
         <Route path="/admin/evenements" element={<Protege acces="admin"><Evenements /></Protege>} />
         <Route path="/admin/evenements/nouveau" element={<Protege acces="admin"><FormulaireEvenement key="nouveau" /></Protege>} />
         <Route path="/admin/evenements/:id" element={<Protege acces="admin"><FormulaireEvenement key="modifier" /></Protege>} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
-    </Routes>
+    </Routes></Suspense>
   )
 }

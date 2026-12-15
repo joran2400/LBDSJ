@@ -6,6 +6,7 @@ import { useAuth } from '../auth/Auth'
 import { IconeChevron, IconeDocument, IconePhoto } from '../components/Icones'
 import { Bouton, BoutonLien, Chargement, Message } from '../components/ui'
 import { Visionneuse } from '../components/Visionneuse'
+import { BoutonPartager } from '../components/BoutonPartager'
 import { dateLongue } from '../lib/dates'
 import {
   blocsTexte, categorieArchive, effacerFichiers, oublierArchives, urlFichier, urlMiniature, useArchives,

@@ -3,6 +3,7 @@
 //  - sur téléphone, une barre fine en bas avec 4 raccourcis + « Menu » ;
 //  - sur ordinateur, les raccourcis sont dans l'en-tête.
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Suspense } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/Auth'
 import { IconeChevron, IconeFermer, IconeMenu, IconeSortie } from './Icones'
@@ -84,7 +85,9 @@ export function MiseEnPage() {
 
       {/* Contenu de l'écran */}
       <main id="contenu" className="flex-1 w-full max-w-5xl mx-auto px-4 pt-5 pb-28 md:pb-10">
-        <Outlet />
+        <Suspense fallback={<p className="text-mauve font-semibold py-8 text-center animate-pulse" role="status">Chargement…</p>}>
+          <Outlet />
+        </Suspense>
       </main>
 
       {/* Barre du bas sur téléphone : 4 raccourcis + Menu, sur une seule ligne */}

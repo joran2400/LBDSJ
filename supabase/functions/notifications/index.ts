@@ -10,10 +10,15 @@
 //   reponse     : (admin) prévient l'auteur d'un message que l'administrateur lui a répondu
 //   tester      : envoie une notification d'essai à ce téléphone, 10 secondes plus tard
 //                 (le temps de fermer l'application pour vérifier qu'elle arrive)
+//   renouveler  : le téléphone a changé d'abonnement tout seul (service worker) :
+//                 le nouveau remplace l'ancien, relié au même compte
+//   mur_depot   : (membre) prévient l'admin qu'une photo attend sa validation
+//   mur_decision: (admin) valide ou refuse une photo du mur, et prévient son auteur
+// Types d'envoi supplémentaires : « programme » et « tirage » d'un concours.
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { CORS, cleServeur, erreur, reponse } from '../_commun/outils.ts'
-import { clePubliqueVapid, enregistrerAbonnement, notifier } from '../_commun/push.ts'
+import { clePubliqueVapid, enregistrerAbonnement, notifier, type Destinataires } from '../_commun/push.ts'
 
 function dateFr(jour: string): string {
   return new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })
@@ -49,6 +54,61 @@ Deno.serve(async (req) => {
       if (typeof corps.endpoint === 'string') await base.from('abonnements_push').delete().eq('endpoint', corps.endpoint)
       return reponse({ ok: true })
     }
+    case 'renouveler': {
+      // Appelé par le service worker (sans compte) : on retrouve le compte de l'ancien abonnement.
+      const ancien = typeof corps.ancien === 'string' ? corps.ancien : ''
+      const { data: avant } = ancien
+        ? await base.from('abonnements_push').select('id, auth_user_id').eq('endpoint', ancien).maybeSingle()
+        : { data: null }
+      const pb = await enregistrerAbonnement(base, corps.abonnement, compte ?? avant?.auth_user_id ?? null)
+      if (pb) return erreur(pb)
+      const nouveau = (corps.abonnement as { endpoint?: string } | null)?.endpoint
+      if (avant && ancien !== nouveau) await base.from('abonnements_push').delete().eq('id', avant.id)
+      return reponse({ ok: true })
+    }
+    case 'mur_depot': {
+      if (!compte) return erreur('Vous devez être connecté.', 401)
+      const id = typeof corps.id === 'string' ? corps.id : ''
+      const { data: p } = await base.from('mur_photos')
+        .select('id, legende, auteur_nom, statut, profiles!inner(auth_user_id)').eq('id', id).maybeSingle()
+      const auteur = (p?.profiles as unknown as { auth_user_id: string | null } | null)?.auth_user_id
+      if (!p || p.statut !== 'attente' || auteur !== compte) return erreur('Photo introuvable.', 404)
+      const envoyes = await notifier(base, 'admins', {
+        titre: 'Mur des photos : une photo à valider',
+        texte: `${p.auteur_nom} : ${p.legende}`.slice(0, 200),
+        url: '/admin/mur',
+      })
+      return reponse({ envoyes })
+    }
+    case 'mur_decision': {
+      if (!compte) return erreur('Vous devez être connecté.', 401)
+      const { data: appelant } = await base.from('profiles').select('role, actif').eq('auth_user_id', compte).maybeSingle()
+      if (!appelant || appelant.role !== 'admin' || !appelant.actif) return erreur("Réservé à l'administrateur.", 403)
+      const id = typeof corps.id === 'string' ? corps.id : ''
+      const { data: p } = await base.from('mur_photos')
+        .select('id, legende, photos, statut, profiles!inner(auth_user_id)').eq('id', id).maybeSingle()
+      if (!p) return erreur('Photo introuvable (déjà traitée ?).', 404)
+      const auteur = (p.profiles as unknown as { auth_user_id: string | null }).auth_user_id
+      const motif = typeof corps.motif === 'string' ? corps.motif.trim().slice(0, 200) : ''
+      let n
+      if (corps.decision === 'valider') {
+        const { error } = await base.from('mur_photos').update({ statut: 'validee', valide_at: new Date().toISOString() }).eq('id', id)
+        if (error) return erreur('La validation a échoué.')
+        n = { titre: 'Votre photo est sur le mur ! 📸', texte: p.legende.slice(0, 150), url: '/mur' }
+      } else if (corps.decision === 'refuser') {
+        const { error } = await base.from('mur_photos').delete().eq('id', id)
+        if (error) return erreur('Le refus a échoué.')
+        const fichiers = (p.photos as string[]).flatMap((c) => [c, c.replace(/\.jpg$/, '-mini.jpg')])
+        await base.storage.from('mur').remove(fichiers)
+        n = {
+          titre: "Votre photo n'a pas été retenue",
+          texte: motif ? `Motif : ${motif}` : `« ${p.legende.slice(0, 120)} » n'a pas été publiée sur le mur.`,
+          url: '/mur',
+        }
+      } else return erreur('Décision inconnue.')
+      const envoyes = auteur ? await notifier(base, { compte: auteur }, n) : 0
+      return reponse({ envoyes })
+    }
     case 'tester': {
       const endpoint = typeof corps.endpoint === 'string' ? corps.endpoint : ''
       const { data: abo } = await base.from('abonnements_push').select('id').eq('endpoint', endpoint).maybeSingle()
@@ -80,10 +140,16 @@ Deno.serve(async (req) => {
         return reponse({ envoyes })
       }
       if (corps.type === 'evenement') {
-        const { data: e } = await base.from('events').select('id, titre, date_debut, heure, lieu, inscriptions_ouvertes').eq('id', id).maybeSingle()
+        const { data: e } = await base.from('events').select('id, titre, date_debut, heure, lieu, inscriptions_ouvertes, visibilite').eq('id', id).maybeSingle()
         if (!e) return erreur('Événement introuvable.', 404)
         const quand = dateFr(e.date_debut) + (e.heure ? ` à ${String(e.heure).slice(0, 5).replace(':', 'h')}` : '')
-        const n = await notifier(base, 'tous', {
+        // Événement Club privé : seulement les personnes conviées.
+        let qui: Destinataires = 'tous'
+        if (e.visibilite !== 'tous') {
+          const { data: convies } = await base.rpc('convies_evenement', { p_event: e.id })
+          qui = { comptes: ((convies ?? []) as { auth_user_id: string | null }[]).map((c) => c.auth_user_id ?? '') }
+        }
+        const n = await notifier(base, qui, {
           titre: `Nouveau au calendrier : ${e.titre}`,
           texte: `Le ${quand}${e.lieu ? ` · ${e.lieu}` : ''}${e.inscriptions_ouvertes ? ' · Inscriptions ouvertes' : ''}`,
           url: `/evenement/${e.id}`,
@@ -120,6 +186,29 @@ Deno.serve(async (req) => {
           : corps.pour === 'membres' ? { roles: ['licencie', 'societaire', 'admin'] }
           : 'tous' as const
         const n = await notifier(base, pour, { titre, texte: texte(corps.texte, 200), url })
+        return reponse({ envoyes: n })
+      }
+      if (corps.type === 'programme' || corps.type === 'tirage') {
+        // Programme ou tirage ajouté : les inscrits (ou tous les licenciés s'il n'y a pas d'inscription).
+        const { data: e } = await base.from('events').select('id, titre, type_code').eq('id', id).maybeSingle()
+        if (!e) return erreur('Événement introuvable.', 404)
+        const { data: t } = await base.from('event_types').select('format').eq('code', e.type_code).maybeSingle()
+        let qui: Destinataires
+        if (t?.format === 'aucune') qui = { roles: ['licencie', 'admin'] }
+        else {
+          const { data: joueurs } = await base.from('registration_players')
+            .select('profiles!inner(auth_user_id)').eq('event_id', e.id).not('profile_id', 'is', null)
+          qui = {
+            comptes: ((joueurs ?? []) as unknown as { profiles: { auth_user_id: string | null } }[])
+              .map((j) => j.profiles.auth_user_id ?? ''),
+          }
+        }
+        const quoi = corps.type === 'programme' ? 'Programme' : 'Tirage'
+        const n = await notifier(base, qui, {
+          titre: `${quoi} disponible : ${e.titre}`,
+          texte: `Le ${quoi.toLowerCase()} est dans l'application.`,
+          url: `/evenement/${e.id}/${corps.type}`,
+        })
         return reponse({ envoyes: n })
       }
       return erreur('Type inconnu.')

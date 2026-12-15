@@ -23,9 +23,10 @@ function configurer(): boolean {
 //   'tous'           : tous les téléphones abonnés (membres et visiteurs)
 //   'admins'         : les téléphones des administrateurs
 //   { compte: id }   : les téléphones d'un compte précis
+//   { comptes: ids } : les téléphones de plusieurs comptes (ex. les inscrits d'un concours)
 //   { endpoint }     : un téléphone précis
 // roles : seulement les comptes de ces rôles (ex. ['licencie'] pour un document réservé aux licenciés).
-export type Destinataires = 'tous' | 'admins' | { compte: string } | { endpoint: string } | { roles: string[] }
+export type Destinataires = 'tous' | 'admins' | { compte: string } | { comptes: string[] } | { endpoint: string } | { roles: string[] }
 
 export async function notifier(base: SupabaseClient, qui: Destinataires, n: Notification): Promise<number> {
   if (!configurer()) return 0
@@ -40,6 +41,10 @@ export async function notifier(base: SupabaseClient, qui: Destinataires, n: Noti
     const { data: membres } = await base.from('profiles').select('auth_user_id')
       .in('role', qui.roles).eq('actif', true).not('auth_user_id', 'is', null)
     const ids = (membres ?? []).map((m) => m.auth_user_id)
+    if (!ids.length) return 0
+    requete = requete.in('auth_user_id', ids)
+  } else if (qui !== 'tous' && 'comptes' in qui) {
+    const ids = [...new Set(qui.comptes.filter(Boolean))]
     if (!ids.length) return 0
     requete = requete.in('auth_user_id', ids)
   } else if (qui !== 'tous' && 'compte' in qui) {
@@ -57,7 +62,8 @@ export async function notifier(base: SupabaseClient, qui: Destinataires, n: Noti
     await Promise.all(abonnements.slice(i, i + 20).map(async (a) => {
       try {
         await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } }, corps, {
-          TTL: 60 * 60 * 24,
+          // Gardée 7 jours par le service de notifications si le téléphone est éteint ou hors réseau.
+          TTL: 60 * 60 * 24 * 7,
           // Priorité haute : sans elle, Android peut retarder la notification jusqu'à ce qu'on rouvre l'application.
           urgency: 'high',
         })

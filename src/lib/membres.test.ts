@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { genererMotDePasse, lireImportCsv, verifierMembre, type MembreSaisi } from './membres'
+import { debutSaison, genererMotDePasse, lireDate, lireImportCsv, verifierMembre, veteranSelonAge, type MembreSaisi } from './membres'
 import { aujourdhui, dateCourte, dateLongue, heure } from './dates'
 
 const base: MembreSaisi = {
   nom: 'DUPONT', prenom: 'Jean', email: 'jean@test.fr', telephone: '', role: 'societaire',
-  n_licence: '', categorie: '', veteran: false, peut_se_connecter: true, mot_de_passe: 'Boule1234a',
+  n_licence: '', categorie: '', veteran: false, date_naissance: '', peut_se_connecter: true, mot_de_passe: 'Boule1234a',
 }
 
 describe('vérification d\'une fiche membre', () => {
@@ -58,5 +58,32 @@ describe('dates en français', () => {
   })
   it('calcule aujourd\'hui à l\'heure de Paris (minuit passé à Paris, pas encore en UTC)', () => {
     expect(aujourdhui(new Date('2027-06-30T22:30:00Z'))).toBe('2027-07-01')
+  })
+})
+
+describe('date de naissance et vétéran', () => {
+  it('exige la date de naissance d\'un nouveau licencié', () => {
+    const lic = { ...base, role: 'licencie' as const, n_licence: '12', categorie: 'M4' as const }
+    expect(verifierMembre(lic, true)).toMatch(/naissance/)
+    expect(verifierMembre({ ...lic, date_naissance: '1960-05-01' }, true)).toBeNull()
+    // Licencié déjà enregistré : la date peut encore manquer.
+    expect(verifierMembre(lic, false, false)).toBeNull()
+  })
+  it('lit les dates d\'un fichier', () => {
+    expect(lireDate('15/03/1966')).toBe('1966-03-15')
+    expect(lireDate('1966-3-5')).toBe('1966-03-05')
+    expect(lireDate('n\'importe quoi')).toBe('')
+  })
+  it('vétéran à partir de la saison (1er septembre) qui suit ses 60 ans', () => {
+    expect(debutSaison('2027-03-01')).toBe('2026-09-01')
+    expect(veteranSelonAge('1966-03-15', '2026-08-31')).toBe(false)
+    expect(veteranSelonAge('1966-03-15', '2026-09-01')).toBe(true)
+    expect(veteranSelonAge('1966-09-10', '2026-12-01')).toBe(false)
+    expect(veteranSelonAge('1966-09-10', '2027-09-01')).toBe(true)
+  })
+  it('importe la date de naissance des licenciés', () => {
+    const { membres } = lireImportCsv('nom;prenom;role;n_licence;categorie;date_naissance\nA;B;licencié;1;M3;01/02/1955\nC;D;sociétaire;;;01/02/1955')
+    expect(membres[0].date_naissance).toBe('1955-02-01')
+    expect(membres[1].date_naissance).toBe('')
   })
 })

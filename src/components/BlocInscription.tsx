@@ -10,6 +10,7 @@ import { texteNbJoueurs } from '../lib/inscriptions'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { BoutonLien, Carte, Message } from './ui'
+import { BoutonsPieces } from './BlocsEvenement'
 
 export function BlocInscription({ evenement: e, type }: { evenement: Evenement; type: TypeEvenement }) {
   const { role, profil } = useAuth()
@@ -89,6 +90,9 @@ export function BlocInscription({ evenement: e, type }: { evenement: Evenement; 
               : <BoutonLien to={`/evenement/${e.id}/inscription`} pleineLargeur>S'inscrire</BoutonLien>
             : !passe && <p>Les inscriptions sont fermées.</p>
       )}
+
+      {/* Secteurs et fédéraux : programme et tirage, sous « S'inscrire » / « Inscrit » */}
+      <BoutonsPieces evenement={e} />
 
       {role === 'admin' && (
         <div className="flex flex-wrap gap-2">

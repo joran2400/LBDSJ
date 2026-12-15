@@ -4,12 +4,13 @@ import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { BlocInscription } from '../components/BlocInscription'
+import { BlocPresence, BoutonAgenda, CartePieces } from '../components/BlocsEvenement'
 import { PastilleDate } from '../components/CarteEvenement'
 import { IconeCalendrier, IconeLieu } from '../components/Icones'
 import { Bouton, BoutonLien, Carte, Chargement, Message, Titre } from '../components/ui'
 import { dateLongue, heure } from '../lib/dates'
 import {
-  degradeRubrique, estPasse, etatInscriptions, formulesDe, libelleRubrique, oublierEvenements, publicDuType, useEvenements, useTypesEvenements,
+  VISIBILITES, degradeRubrique, estPasse, etatInscriptions, formulesDe, libelleRubrique, oublierEvenements, publicDuType, useEvenements, useTypesEvenements,
 } from '../lib/evenements'
 import { texteNbJoueurs } from '../lib/inscriptions'
 import { supabase } from '../lib/supabase'
@@ -84,7 +85,8 @@ export function DetailEvenement() {
       <Carte className="!py-1.5">
         <dl>
           {ligne('Rubrique', libelleRubrique(e.rubrique))}
-          {type && ligne('Inscription', publicDuType(type) ?? '')}
+          {type && e.rubrique !== 'club' && ligne('Inscription', publicDuType(type) ?? '')}
+          {e.rubrique === 'club' && role === 'admin' && ligne('Visible par', VISIBILITES.find((v) => v.code === e.visibilite)?.libelle ?? '')}
           {type && types && type.formules.length > 0 && ligne('Catégories',
             formulesDe(type, types).map((f) => `${f.libelle} (${texteNbJoueurs(f)})`).join(' · '))}
           {type?.format === 'equipe' && type.formules.length === 0 && type.joueurs_min && ligne('Joueurs par équipe',
@@ -94,6 +96,9 @@ export function DetailEvenement() {
       </Carte>
 
       {type && <BlocInscription evenement={e} type={type} />}
+      {type?.format === 'aucune' && <CartePieces evenement={e} />}
+      {e.rubrique === 'club' && <BlocPresence evenement={e} />}
+      <BoutonAgenda evenement={e} />
 
       {e.description && (
         <Carte>

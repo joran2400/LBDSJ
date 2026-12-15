@@ -23,6 +23,7 @@ export function Comptes() {
   const [recherche, setRecherche] = useState('')
   const [connexions, setConnexions] = useState<Map<string, string | null>>(new Map())
   const [filtreRole, setFiltreRole] = useState<'tous' | 'licencie' | 'societaire'>('tous')
+  const [sansNaissance, setSansNaissance] = useState(false)
 
   const charger = useCallback(() => {
     supabase.from('profiles').select('*').order('nom').order('prenom').then(({ data, error }) => {
@@ -43,10 +44,12 @@ export function Comptes() {
     return membres
       .filter((m) => !r || simple(`${m.nom} ${m.prenom} ${m.email ?? ''} ${m.n_licence ?? ''}`).includes(r))
       .filter((m) => filtreRole === 'tous' || m.role === filtreRole)
-  }, [membres, recherche, filtreRole])
+      .filter((m) => !sansNaissance || (m.role === 'licencie' && !m.date_naissance))
+  }, [membres, recherche, filtreRole, sansNaissance])
 
   const avecAcces = (membres ?? []).filter((m) => m.peut_se_connecter)
   const nbConnectes = avecAcces.filter((m) => connexions.get(m.id)).length
+  const nbSansNaissance = (membres ?? []).filter((m) => m.role === 'licencie' && m.actif && !m.date_naissance).length
 
   return (
     <div className="flex flex-col gap-4">
@@ -70,6 +73,13 @@ export function Comptes() {
               </button>
             ))}
           </div>
+          {(nbSansNaissance > 0 || sansNaissance) && (
+            <button type="button" aria-pressed={sansNaissance} onClick={() => setSansNaissance(!sansNaissance)}
+              className={`self-start min-h-11 px-4 rounded-full text-sm font-bold transition ${sansNaissance
+                ? 'bg-erreur text-white shadow' : 'bg-red-50 text-erreur ring-1 ring-erreur/40'}`}>
+              {sansNaissance ? '✕ Voir tout le monde' : `${nbSansNaissance} licencié${nbSansNaissance > 1 ? 's' : ''} sans date de naissance`}
+            </button>
+          )}
           {avecAcces.length > 0 && (
             <p className="text-sm font-semibold text-gray-700">
               <strong className="text-mauve">{nbConnectes}</strong> sur {avecAcces.length} comptes se sont déjà connectés.
@@ -99,6 +109,7 @@ export function Comptes() {
                 </span>
                 {m.categorie && <Etiquette>{LIBELLE_CATEGORIE[m.categorie]}{m.veteran ? ' · Vétéran' : ''}</Etiquette>}
                 {!m.categorie && m.veteran && <Etiquette>Vétéran</Etiquette>}
+                {m.role === 'licencie' && !m.date_naissance && <Etiquette couleur="rouge">Date de naissance à compléter</Etiquette>}
                 {!m.peut_se_connecter && <Etiquette couleur="gris">Sans connexion</Etiquette>}
                 {!m.actif && <Etiquette couleur="rouge">Désactivé</Etiquette>}
               </div>

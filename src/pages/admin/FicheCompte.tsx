@@ -5,13 +5,14 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../auth/Auth'
 import { appelerFonction, supabase } from '../../lib/supabase'
-import { genererMotDePasse, verifierMembre, type MembreSaisi } from '../../lib/membres'
+import { genererMotDePasse, verifierMembre, veteranSelonAge, type MembreSaisi } from '../../lib/membres'
+import { aujourdhui, dateCourte } from '../../lib/dates'
 import { CATEGORIES, LIBELLE_CATEGORIE, type Categorie, type Profil, type Role } from '../../lib/types'
 import { Bouton, CaseACocher, Carte, Champ, Chargement, ChoixBoutons, Liste, Message, Titre } from '../../components/ui'
 
 const VIDE: MembreSaisi = {
   nom: '', prenom: '', email: '', telephone: '', role: 'societaire',
-  n_licence: '', categorie: '', veteran: false, peut_se_connecter: true, mot_de_passe: '',
+  n_licence: '', categorie: '', veteran: false, date_naissance: '', peut_se_connecter: true, mot_de_passe: '',
 }
 
 export function FicheCompte() {
@@ -43,6 +44,7 @@ export function FicheCompte() {
         setM({
           nom: p.nom, prenom: p.prenom, email: p.email ?? '', telephone: p.telephone ?? '',
           role: p.role, n_licence: p.n_licence ?? '', categorie: p.categorie === 'Veteran' ? '' : p.categorie ?? '', veteran: p.veteran,
+          date_naissance: p.date_naissance ?? '',
           peut_se_connecter: p.peut_se_connecter, mot_de_passe: '',
         })
       }
@@ -52,26 +54,39 @@ export function FicheCompte() {
 
   const maj = (champs: Partial<MembreSaisi>) => setM((avant) => ({ ...avant, ...champs }))
 
+  // Date de naissance obligatoire pour un nouveau licencié (création, ou sociétaire qui devient licencié).
+  const nouveauLicencie = m.role === 'licencie' && (creation || fiche?.role === 'societaire')
+  // Avec une date de naissance, la case Vétéran est calculée (saison suivant ses 60 ans).
+  const veteranAuto = m.role !== 'societaire' && /^\d{4}-\d{2}-\d{2}$/.test(m.date_naissance)
+    ? veteranSelonAge(m.date_naissance, aujourdhui()) : null
+
   // Faut-il un mot de passe provisoire ? (création avec accès, ou fiche sans connexion à qui on donne un accès)
   const besoinMdp = m.peut_se_connecter && (creation || !fiche?.auth_user_id)
 
   const enregistrer = async (e: FormEvent) => {
     e.preventDefault()
     setErreur(null); setSucces(null)
-    const probleme = verifierMembre(m, besoinMdp)
+    const probleme = verifierMembre(m, besoinMdp, nouveauLicencie)
     if (probleme) { setErreur(probleme); return }
     setEnvoi(true)
     try {
-      const membre = { ...m, id: fiche?.id, categorie: m.categorie || null, mot_de_passe: besoinMdp ? m.mot_de_passe : undefined }
+      const membre = {
+        ...m, id: fiche?.id, categorie: m.categorie || null, date_naissance: m.date_naissance || null,
+        mot_de_passe: besoinMdp ? m.mot_de_passe : undefined,
+      }
       let resultat = await appelerFonction<Profil>('admin-comptes', { action: creation ? 'creer' : 'modifier', membre })
-      // Case Vétéran : enregistrée aussi directement (l'admin a le droit de modifier les fiches),
-      // pour qu'elle soit prise en compte quelle que soit la version de la fonction en ligne.
+      // Case Vétéran et date de naissance : enregistrées aussi directement (l'admin a le droit de
+      // modifier les fiches), pour qu'elles soient prises en compte quelle que soit la version de la
+      // fonction en ligne. Avec une date de naissance, la base calcule elle-même la case Vétéran.
       const veteran = m.role !== 'societaire' && m.veteran
-      if (resultat.veteran !== veteran) {
-        const { data, error } = await supabase.from('profiles').update({ veteran }).eq('id', resultat.id).select().single()
-        if (error || !data) throw new Error('La case Vétéran n’a pas pu être enregistrée. Réessayez.')
+      const naissance = m.role !== 'societaire' && m.date_naissance ? m.date_naissance : null
+      if (resultat.veteran !== veteran || (resultat.date_naissance ?? null) !== naissance) {
+        const { data, error } = await supabase.from('profiles').update({ veteran, date_naissance: naissance })
+          .eq('id', resultat.id).select().single()
+        if (error || !data) throw new Error('La date de naissance ou la case Vétéran n’a pas pu être enregistrée. Réessayez.')
         resultat = data as Profil
       }
+      setM((avant) => ({ ...avant, veteran: resultat.veteran }))
       if (estMoi) await rechargerProfil()
       if (creation) {
         naviguer(`/admin/comptes/${resultat.id}`, {
@@ -133,8 +148,21 @@ export function FicheCompte() {
             {fiche?.categorie === 'Veteran' && (
               <Message type="info">Ancienne catégorie « Vétéran » : la case Vétéran est cochée, choisissez maintenant sa division (M3, M4…).</Message>
             )}
-            <CaseACocher libelle="Vétéran" coche={m.veteran} onChange={(v) => maj({ veteran: v })}
-              aide="Cumulable avec la division : permet de s'inscrire aux concours vétérans." />
+            <Champ libelle={`Date de naissance${nouveauLicencie ? '' : ' (à compléter)'}`} type="date" required={nouveauLicencie}
+              value={m.date_naissance} max={aujourdhui()}
+              aide={!m.date_naissance && !nouveauLicencie ? 'Une fois la date indiquée, la case Vétéran se règle toute seule.' : undefined}
+              onChange={(e) => maj({ date_naissance: e.target.value })} />
+            {veteranAuto === null ? (
+              <CaseACocher libelle="Vétéran" coche={m.veteran} onChange={(v) => maj({ veteran: v })}
+                aide="Cumulable avec la division : permet de s'inscrire aux concours vétérans." />
+            ) : (
+              <p className="text-sm rounded-xl bg-mauve-pale px-3 py-2">
+                {veteranAuto
+                  ? <><strong>Vétéran</strong> (automatique : 60 ans avant le début de la saison).</>
+                  : <>Pas encore vétéran : 60 ans le {dateCourte(`${Number(m.date_naissance.slice(0, 4)) + 60}${m.date_naissance.slice(4)}`)},
+                    vétéran automatiquement au 1er septembre suivant.</>}
+              </p>
+            )}
           </>
         )}
 

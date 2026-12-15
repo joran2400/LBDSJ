@@ -30,6 +30,7 @@ type Membre = {
   n_licence?: string | null
   categorie?: string | null
   veteran?: boolean
+  date_naissance?: string | null
   telephone?: string | null
   role?: 'societaire' | 'licencie' | 'admin'
   peut_se_connecter?: boolean
@@ -61,6 +62,11 @@ function preparer(m: Membre, creation: boolean): { erreur: string } | { donnees:
   if (role === 'licencie' && (!n_licence || !categorie)) {
     return { erreur: 'Pour un licencié, le n° de licence et la catégorie sont obligatoires.' }
   }
+  const date_naissance = role === 'societaire' ? null : texte(m.date_naissance)
+  if (date_naissance && !/^\d{4}-\d{2}-\d{2}$/.test(date_naissance)) return { erreur: 'Date de naissance invalide.' }
+  if (creation && role === 'licencie' && !date_naissance) {
+    return { erreur: 'Pour un nouveau licencié, la date de naissance est obligatoire.' }
+  }
   if (role === 'societaire') {
     // Un sociétaire n'a ni licence ni catégorie : on les efface.
     n_licence = null
@@ -79,6 +85,7 @@ function preparer(m: Membre, creation: boolean): { erreur: string } | { donnees:
     donnees: {
       nom, prenom, n_licence, categorie, role, peut_se_connecter, email, telephone: texte(m.telephone),
       veteran: role !== 'societaire' && m.veteran === true,
+      date_naissance,
     },
   }
 }
@@ -138,6 +145,11 @@ async function modifier(admin: SupabaseClient, m: Membre, appelantId: string) {
   if ('erreur' in p) throw new Error(p.erreur)
   const d = p.donnees
 
+  // Ancienne version de l'application (sans le champ) : on garde la date connue.
+  if (m.date_naissance === undefined && d.role !== 'societaire') d.date_naissance = avant.date_naissance
+  if (avant.role === 'societaire' && d.role === 'licencie' && !d.date_naissance) {
+    throw new Error('Pour un nouveau licencié, la date de naissance est obligatoire.')
+  }
   if (avant.id === appelantId && d.role !== 'admin') {
     throw new Error('Vous ne pouvez pas retirer votre propre rôle d\'administrateur.')
   }

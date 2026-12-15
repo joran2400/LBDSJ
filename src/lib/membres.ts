@@ -12,16 +12,22 @@ export type MembreSaisi = {
   n_licence: string
   categorie: Categorie | ''
   veteran: boolean
+  date_naissance: string     // "AAAA-MM-JJ" ou vide
   peut_se_connecter: boolean
   mot_de_passe: string
 }
 
 // Renvoie un message d'erreur, ou null si tout est correct.
-export function verifierMembre(m: MembreSaisi, creation: boolean): string | null {
+export function verifierMembre(m: MembreSaisi, creation: boolean, nouveauLicencie = creation): string | null {
   if (!m.nom.trim() || !m.prenom.trim()) return 'Le nom et le prénom sont obligatoires.'
   if (m.role === 'licencie' && (!m.n_licence.trim() || !m.categorie)) {
     return 'Pour un licencié, le n° de licence et la catégorie sont obligatoires.'
   }
+  // Date de naissance : obligatoire pour un NOUVEAU licencié (les anciens la reçoivent peu à peu).
+  if (m.role === 'licencie' && nouveauLicencie && !m.date_naissance) {
+    return 'Pour un nouveau licencié, la date de naissance est obligatoire.'
+  }
+  if (m.date_naissance && !dateNaissanceValide(m.date_naissance)) return 'La date de naissance n\'est pas valide.'
   if (m.peut_se_connecter) {
     if (!m.email.trim()) return "L'adresse e-mail est obligatoire pour se connecter."
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.email.trim())) return "L'adresse e-mail n'est pas valide."
@@ -32,6 +38,34 @@ export function verifierMembre(m: MembreSaisi, creation: boolean): string | null
     return "L'adresse e-mail n'est pas valide."
   }
   return null
+}
+
+function dateNaissanceValide(d: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= '1900-01-01' && d <= new Date().toISOString().slice(0, 10)
+}
+
+// Début de la saison (1er septembre) qui contient ce jour.
+export function debutSaison(jour: string): string {
+  const [a, m] = jour.split('-').map(Number)
+  return `${m >= 9 ? a : a - 1}-09-01`
+}
+
+// Vétéran : ses 60 ans sont tombés avant le début de la saison en cours (même règle que la base).
+// Ex. né le 15/03/1966 : 60 ans le 15/03/2026 => vétéran à partir du 01/09/2026.
+export function veteranSelonAge(naissance: string, jour: string): boolean {
+  const [a, m, j] = naissance.split('-').map(Number)
+  const soixante = `${a + 60}-${String(m).padStart(2, '0')}-${String(j).padStart(2, '0')}`
+  return soixante < debutSaison(jour)
+}
+
+// Date lue dans un fichier : « 15/03/1966 », « 15-03-1966 » ou « 1966-03-15 ». Vide si illisible.
+export function lireDate(t: string): string {
+  const s = t.trim()
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)
+  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`
+  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/)
+  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`
+  return ''
 }
 
 // Mot de passe provisoire facile à dicter : "Boule" + 4 chiffres + 1 lettre, ex. "Boule4821k".
@@ -89,7 +123,7 @@ export function decouperCsv(texte: string): string[][] {
 }
 
 // Colonnes attendues dans le fichier d'import (la première ligne du fichier).
-export const COLONNES_IMPORT = ['nom', 'prenom', 'email', 'telephone', 'role', 'n_licence', 'categorie', 'veteran', 'mot_de_passe']
+export const COLONNES_IMPORT = ['nom', 'prenom', 'email', 'telephone', 'role', 'n_licence', 'categorie', 'date_naissance', 'veteran', 'mot_de_passe']
 
 // Transforme le texte CSV en liste de membres. Le mot de passe est généré s'il manque.
 export function lireImportCsv(texte: string): { membres: MembreSaisi[]; erreur: string | null } {
@@ -112,6 +146,7 @@ export function lireImportCsv(texte: string): { membres: MembreSaisi[]; erreur: 
       n_licence: val(l, 'n_licence'),
       categorie: lireCategorie(val(l, 'categorie')),
       veteran: lireRole(val(l, 'role')) === 'licencie' && lireVeteran(val(l, 'veteran'), val(l, 'categorie')),
+      date_naissance: lireRole(val(l, 'role')) === 'licencie' ? lireDate(val(l, 'date_naissance')) : '',
       peut_se_connecter: email !== '',
       mot_de_passe: email ? val(l, 'mot_de_passe') || genererMotDePasse() : '',
     }

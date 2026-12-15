@@ -27,3 +27,34 @@ self.addEventListener('notificationclick', (event) => {
     return self.clients.openWindow(url)
   })())
 })
+
+// Le navigateur renouvelle parfois tout seul l'abonnement aux notifications (après une longue
+// période sans ouvrir l'application, ou une mise à jour). Sans cela, le serveur garderait
+// l'ancienne adresse et plus rien n'arriverait : on lui envoie la nouvelle, reliée au même compte.
+// (L'adresse du serveur est rangée par l'application dans le cache « lbdsj-config ».)
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open('lbdsj-config')
+    const r = await cache.match('/config-notifications')
+    if (!r) return
+    const { url, cle } = await r.json()
+    const appeler = (corps) => fetch(`${url}/functions/v1/notifications`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: cle, Authorization: `Bearer ${cle}` },
+      body: JSON.stringify(corps),
+    })
+    const ancien = event.oldSubscription
+    let nouveau = event.newSubscription
+    if (!nouveau) {
+      let cleServeur = ancien && ancien.options && ancien.options.applicationServerKey
+      if (!cleServeur) {
+        const rep = await appeler({ action: 'cle' })
+        const b = (await rep.json()).cle.replace(/-/g, '+').replace(/_/g, '/')
+        const brut = atob(b + '='.repeat((4 - (b.length % 4)) % 4))
+        cleServeur = Uint8Array.from(brut, (c) => c.charCodeAt(0))
+      }
+      nouveau = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cleServeur })
+    }
+    await appeler({ action: 'renouveler', ancien: ancien ? ancien.endpoint : null, abonnement: nouveau.toJSON() })
+  })())
+})

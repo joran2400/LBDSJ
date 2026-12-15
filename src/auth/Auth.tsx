@@ -7,6 +7,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { relierAbonnement } from '../lib/notifications'
+import { oublierEvenements } from '../lib/evenements'
 import { supabase } from '../lib/supabase'
 import type { Profil, Role } from '../lib/types'
 
@@ -85,6 +86,7 @@ export function FournisseurAuth({ children }: { children: ReactNode }) {
     if (error) return traduireErreur(error.message)
     localStorage.removeItem(CLE_INVITE)
     setInvite(false)
+    oublierEvenements() // le calendrier change selon la personne (événements Club réservés)
     setSession(data.session)
     await chargerProfil(data.session)
     void relierAbonnement() // les notifications de ce téléphone suivent le compte
@@ -96,7 +98,12 @@ export function FournisseurAuth({ children }: { children: ReactNode }) {
     void relierAbonnement() // ce téléphone reste abonné, mais comme visiteur
     // On efface les données personnelles gardées sur le téléphone.
     localStorage.removeItem(CLE_PROFIL)
-    if ('caches' in window) await caches.delete('donnees-membre')
+    oublierEvenements()
+    if ('caches' in window) {
+      await caches.delete('donnees-membre')
+      // Le calendrier gardé peut contenir des événements Club réservés aux membres.
+      await caches.delete('donnees-publiques')
+    }
     localStorage.removeItem(CLE_INVITE)
     setInvite(false)
     setSession(null)

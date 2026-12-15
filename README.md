@@ -143,6 +143,8 @@ npx supabase secrets set RESEND_API_KEY=re_xxx CONTACT_EMAIL=monneronnicolas@ora
 npx supabase functions deploy admin-comptes --no-verify-jwt
 npx supabase functions deploy formulaire-public --no-verify-jwt
 npx supabase functions deploy notifications --no-verify-jwt
+npx supabase functions deploy rappels --no-verify-jwt
+npx supabase functions deploy agenda --no-verify-jwt
 node scripts/configurer-notifications.mjs
 ```
 

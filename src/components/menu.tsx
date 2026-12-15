@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import {
   IconeAccueil, IconeArchives, IconeBoules, IconeCalendrier, IconeCle, IconeHorloge, IconeListe, IconeMain, IconeMessage,
-  IconeDocument, IconePersonne,
+  IconeDocument, IconePersonne, IconePhoto,
 } from './Icones'
 
 export type Entree = { vers: string; libelle: string; court?: string; icone: (taille: number) => ReactNode }
@@ -16,6 +16,7 @@ const E = {
   benevoles: { vers: '/benevoles', libelle: 'Coin des bénévoles', icone: (t: number) => <IconeMain taille={t} /> },
   boulodrome: { vers: '/boulodrome', libelle: 'Occupation du boulodrome', icone: (t: number) => <IconeBoules taille={t} /> },
   archives: { vers: '/archives', libelle: 'Archives du club', court: 'Archives', icone: (t: number) => <IconeArchives taille={t} /> },
+  mur: { vers: '/mur', libelle: 'Mur des photos', icone: (t: number) => <IconePhoto taille={t} /> },
   documents: { vers: '/documents', libelle: 'Documents', icone: (t: number) => <IconeDocument taille={t} /> },
   contact: { vers: '/contact', libelle: 'Contact', icone: (t: number) => <IconeMessage taille={t} /> },
   compte: { vers: '/compte', libelle: 'Mon compte', icone: (t: number) => <IconePersonne taille={t} /> },
@@ -31,11 +32,11 @@ export function entreesBarre(role: string): Entree[] {
   return [E.accueil, E.calendrier, E.inscriptions, E.archives]
 }
 
-// Les 6 tuiles de l'accueil, dans l'ordre (de haut à gauche à bas à droite), les mêmes pour
+// Les tuiles de l'accueil, dans l'ordre (de haut à gauche à bas à droite ; la 7e, le mur, en largeur), les mêmes pour
 // tout le monde. « reserve » : rubrique réservée aux membres (grisée pour un invité).
 export function tuilesAccueil(role: string): (Entree & { reserve: boolean })[] {
   const membres = new Set<Entree>([E.inscriptions, E.benevoles, E.boulodrome])
-  return [E.calendrier, E.inscriptions, E.benevoles, E.douze, E.boulodrome, E.archives]
+  return [E.calendrier, E.inscriptions, E.benevoles, E.douze, E.boulodrome, E.archives, E.mur]
     .map((e) => ({ ...e, reserve: role === 'invite' && membres.has(e) }))
 }
 
@@ -43,12 +44,12 @@ export function tuilesAccueil(role: string): (Entree & { reserve: boolean })[] {
 export function sectionsMenu(role: string): { titre: string; entrees: Entree[] }[] {
   if (role === 'invite') {
     return [
-      { titre: 'Le club', entrees: [E.accueil, E.calendrier, E.douze, E.archives, E.contact] },
+      { titre: 'Le club', entrees: [E.accueil, E.calendrier, E.douze, E.archives, E.mur, E.contact] },
       { titre: 'Membres', entrees: [E.connexion] },
     ]
   }
   const sections = [
-    { titre: 'Le club', entrees: [E.accueil, E.calendrier, E.douze, E.archives] },
+    { titre: 'Le club', entrees: [E.accueil, E.calendrier, E.douze, E.archives, E.mur] },
     { titre: 'Pour moi', entrees: [E.inscriptions, E.benevoles, E.boulodrome, E.documents] },
     { titre: 'Contact et compte', entrees: [E.contact, E.compte] },
   ]

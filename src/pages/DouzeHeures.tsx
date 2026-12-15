@@ -3,6 +3,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '../auth/Auth'
 import { ChampPiege, envoyerFormulairePublic } from '../components/FormulairePublic'
+import { BoutonPartager } from '../components/BoutonPartager'
 import { Bouton, BoutonLien, Carte, Champ, Chargement, Message, Titre, ZoneTexte } from '../components/ui'
 import { dateCourte, dateLongue } from '../lib/dates'
 import { pageVide, urlAffiche, usePage12h } from '../lib/douzeHeures'
@@ -33,6 +34,13 @@ export function DouzeHeures() {
                 className="w-full rounded-2xl shadow-sm ring-1 ring-mauve/10" />
               <span className="sr-only">(ouvrir l'affiche en grand)</span>
             </a>
+          )}
+          {page.affiche_path && (
+            <div className="self-center -mt-2">
+              <BoutonPartager titre="12 Heures Boulistes – La Boule du St Joseph" libelle="Partager l'affiche"
+                texte={`12 Heures Boulistes${page.date_evenement ? ` le ${dateLongue(page.date_evenement)}` : ''} à Mauves !`}
+                url="/12-heures" image={urlAffiche(page.affiche_path)!} />
+            </div>
           )}
           {/* Les infos clés, sur un bloc mauve */}
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl shadow-lg shadow-mauve/25 bg-gradient-to-br from-mauve-nuit via-mauve-fonce to-mauve">

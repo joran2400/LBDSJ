@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { PastilleDate } from '../components/CarteEvenement'
+import { BoutonsPieces } from '../components/BlocsEvenement'
 import { Bouton, BoutonLien, Carte, Chargement, Etiquette, Message, Titre } from '../components/ui'
 import { dateLongue, heure } from '../lib/dates'
 import { estPasse, useEvenements, useTypesEvenements, type Evenement } from '../lib/evenements'
@@ -104,6 +105,7 @@ export function CarteInscription({ inscription: i, evenement: e, apresAnnulation
       {type?.format === 'societaire' && (
         <p className="text-sm rounded-xl bg-mauve-pale px-3 py-2">{i.joue ? 'Je joue' : 'Je ne joue pas'} · {i.nb_repas === 0 ? 'pas de repas' : `${i.nb_repas} repas`}</p>
       )}
+      {!compacte && <BoutonsPieces evenement={e} />}
       <div className="flex flex-wrap gap-2 empty:hidden">
         {!parMoi && <Etiquette couleur="gris">Inscrit par un coéquipier</Etiquette>}
         {!estPasse(e) && !e.inscriptions_possibles && <Etiquette couleur="gris">Inscriptions fermées</Etiquette>}

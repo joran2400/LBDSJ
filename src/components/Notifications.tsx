@@ -8,8 +8,8 @@ import { Bouton, Carte, CaseACocher, Message } from './ui'
 
 function texteQuoi(admin: boolean): string {
   return admin
-    ? 'Nouveaux événements, nouveaux articles, messages reçus et demandes de compte.'
-    : 'Nouveaux événements au calendrier et nouveaux articles du club.'
+    ? 'Nouveaux événements, nouveaux articles, messages reçus, demandes de compte et photos à valider.'
+    : 'Nouveaux événements et articles du club, programmes et tirages, et un rappel la veille de vos concours.'
 }
 
 export function BlocNotifications() {

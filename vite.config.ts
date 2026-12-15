@@ -45,13 +45,17 @@ export default defineConfig({
         globIgnores: ['**/pdf-*.js', '**/pdf.worker*'],
         runtimeCaching: [
           {
-            // Lectures publiques (événements, types, page 12 Heures) :
+            // Lectures publiques (événements, types, page 12 Heures, archives, actualité, mur) :
             // on essaie le réseau, sinon on montre la dernière version gardée en mémoire.
+            // (Effacé à la déconnexion : le calendrier peut contenir des événements Club réservés.)
             urlPattern: ({ url }) =>
               url.pathname.startsWith('/rest/v1/events') ||
               url.pathname.startsWith('/rest/v1/event_types') ||
               url.pathname.startsWith('/rest/v1/twelve_hours_page') ||
-              url.pathname.startsWith('/rest/v1/archives'),
+              url.pathname.startsWith('/rest/v1/archives') ||
+              url.pathname.startsWith('/rest/v1/actualite') ||
+              url.pathname.startsWith('/rest/v1/journal') ||
+              url.pathname.startsWith('/rest/v1/mur_photos'),
             handler: 'NetworkFirst',
             options: {
               cacheName: 'donnees-publiques',
@@ -60,16 +64,20 @@ export default defineConfig({
             },
           },
           {
-            // Mes inscriptions : consultables hors connexion sur MON téléphone.
-            // Ce cache est effacé à la déconnexion.
+            // Mes inscriptions, mes réponses présent / absent, documents, programmes et tirages déjà
+            // ouverts : consultables hors connexion sur MON téléphone. Ce cache est effacé à la déconnexion.
             urlPattern: ({ url }) =>
               url.pathname.startsWith('/rest/v1/registrations') ||
-              url.pathname.startsWith('/rest/v1/registration_players'),
+              url.pathname.startsWith('/rest/v1/registration_players') ||
+              url.pathname.startsWith('/rest/v1/presences') ||
+              url.pathname.startsWith('/rest/v1/documents') ||
+              url.pathname.startsWith('/storage/v1/object/concours/') ||
+              url.pathname.startsWith('/storage/v1/object/documents/'),
             handler: 'NetworkFirst',
             options: {
               cacheName: 'donnees-membre',
               networkTimeoutSeconds: 5,
-              expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 * 30 },
+              expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 30 },
             },
           },
           {
@@ -83,6 +91,16 @@ export default defineConfig({
             },
           },
           {
+            // Photos du mur déjà vues : gardées sur le téléphone.
+            urlPattern: ({ url }) => url.pathname.startsWith('/storage/v1/object/public/mur/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'mur-photos',
+              expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 60 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
             // Affiche du 12 Heures
             urlPattern: ({ url }) => url.pathname.startsWith('/storage/v1/object/public/'),
             handler: 'CacheFirst',
@@ -92,6 +110,20 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Bibliothèques à part : elles changent rarement, donc une mise à jour de l'application
+        // ne fait retélécharger que le code du club (plus léger).
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ },
+            { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

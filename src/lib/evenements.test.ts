@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { aLieuLe, casesDuMois, estPasse, etatInscriptions, nomDuMois, trierParDate, type Evenement, type TypeEvenement } from './evenements'
+import { aLieuLe, casesDuMois, estPasse, etatInscriptions, lienAgenda, nomDuMois, trierParDate, type Evenement, type TypeEvenement } from './evenements'
 
 const ev = (p: Partial<Evenement>): Evenement => ({
   id: '1', type_code: 'sect_simple', rubrique: 'secteurs', titre: 'T', date_debut: '2027-03-14', date_fin: null,
-  heure: null, lieu: null, description: null, inscriptions_ouvertes: true, date_limite: null, besoin_benevoles: false, repas_midi: false, ...p,
+  heure: null, lieu: null, description: null, inscriptions_ouvertes: true, date_limite: null, besoin_benevoles: false, repas_midi: false,
+  visibilite: 'tous', presence_demandee: false, programme_chemin: null, programme_type: null, tirage_chemin: null, tirage_type: null, ...p,
 })
 const typeEquipe = { code: 'sect_simple', format: 'equipe' } as TypeEvenement
 const typeAucune = { code: 'cdf', format: 'aucune' } as TypeEvenement
@@ -48,5 +49,24 @@ describe('état des inscriptions', () => {
   it('ouvertes selon le calcul de la base', () => {
     expect(etatInscriptions(ev({ inscriptions_possibles: true }), typeEquipe)).toBe('Inscriptions ouvertes')
     expect(etatInscriptions(ev({ inscriptions_ouvertes: false, inscriptions_possibles: false }), typeEquipe)).toBe('Inscriptions fermées')
+  })
+})
+
+describe('ajouter à mon agenda', () => {
+  it('Google Agenda : heure de Paris, 4 heures par défaut', () => {
+    const lien = new URL(lienAgenda(ev({ heure: '14:30:00', lieu: 'Mauves' }), true))
+    expect(lien.searchParams.get('dates')).toBe('20270314T143000/20270314T183000')
+    expect(lien.searchParams.get('ctz')).toBe('Europe/Paris')
+    expect(lien.searchParams.get('location')).toBe('Mauves')
+  })
+  it('Google Agenda : journée entière (fin le lendemain, comme le veut le format)', () => {
+    const lien = new URL(lienAgenda(ev({ date_fin: '2027-03-15' }), true))
+    expect(lien.searchParams.get('dates')).toBe('20270314/20270316')
+  })
+  it('fichier .ics : informations passées à la fonction « agenda »', () => {
+    const lien = new URL(lienAgenda(ev({ heure: '09:00:00' }), false))
+    expect(lien.pathname).toMatch(/functions\/v1\/agenda$/)
+    expect(lien.searchParams.get('heure')).toBe('09:00')
+    expect(lien.searchParams.get('debut')).toBe('2027-03-14')
   })
 })

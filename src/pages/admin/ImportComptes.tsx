@@ -53,7 +53,8 @@ export function ImportComptes() {
         <ul className="list-disc ml-6 mt-2">
           <li>« role » : sociétaire ou licencié ;</li>
           <li>« categorie » : M3, M4, F3 ou F4 (obligatoire pour un licencié) ;</li>
-          <li>« veteran » : oui si le licencié est vétéran (sinon laisser vide) ;</li>
+          <li>« date_naissance » : JJ/MM/AAAA, <strong>obligatoire pour un licencié</strong> (la case vétéran est alors calculée toute seule) ;</li>
+          <li>« veteran » : oui si le licencié est vétéran, seulement si sa date de naissance n'est pas connue ;</li>
           <li>sans e-mail, la personne est créée <strong>sans connexion</strong> ;</li>
           <li>sans mot de passe, un mot de passe provisoire est créé automatiquement.</li>
         </ul>

@@ -3,16 +3,22 @@
 //   /admin/evenements/nouveau?copie=ID           => duplication d'un événement existant
 //   /admin/evenements/ID                         => modification
 // Les droits d'inscription ne se règlent pas ici : ils viennent du TYPE choisi.
+// Rubrique « Club » : seulement un titre et une date, qui le voit, et la réponse présent / absent.
+// Secteurs, fédéraux, championnats de France : programme et tirage (documents).
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Bouton, CaseACocher, Champ, Chargement, ChoixBoutons, Message, Titre, ZoneTexte } from '../../components/ui'
 import {
-  COLONNES_EVENEMENT, RUBRIQUES, formulesDe, texteDivisions, oublierEvenements, publicDuType, useTypesEvenements, type Evenement, type Rubrique,
+  COLONNES_EVENEMENT, RUBRIQUES, RUBRIQUES_PROGRAMME, VISIBILITES, formulesDe, texteDivisions, oublierEvenements, publicDuType,
+  useTypesEvenements, type Evenement, type PieceConcours, type Rubrique, type Visibilite,
 } from '../../lib/evenements'
 import { supabase } from '../../lib/supabase'
 import { OptionsPublication } from '../../components/Notifications'
-import { prevenirInscriptions } from '../../lib/notifications'
+import { ChoixInvites } from '../../components/ChoixInvites'
+import { prevenirInscriptions, prevenirPiece } from '../../lib/notifications'
 import { apresPublication } from '../../lib/actualite'
+import { LIBELLE_PIECE, chargerInvites, effacerPiece, enregistrerInvites, envoyerPiece } from '../../lib/club'
+import { TYPES_ACCEPTES } from '../../lib/documents'
 
 type Saisie = {
   rubrique: Rubrique
@@ -27,7 +33,13 @@ type Saisie = {
   date_limite: string
   besoin_benevoles: boolean
   repas_midi: boolean
+  visibilite: Visibilite
+  presence_demandee: boolean
 }
+
+// Programme / tirage : fichier choisi (à envoyer), ou fichier existant à retirer.
+type Piece = { actuel: string | null; nouveau: File | null; retirer: boolean }
+const PIECE_VIDE: Piece = { actuel: null, nouveau: null, retirer: false }
 
 function depuisEvenement(e: Evenement): Saisie {
   return {
@@ -35,6 +47,7 @@ function depuisEvenement(e: Evenement): Saisie {
     date_fin: e.date_fin ?? '', heure: e.heure?.slice(0, 5) ?? '', lieu: e.lieu ?? '',
     description: e.description ?? '', inscriptions_ouvertes: e.inscriptions_ouvertes,
     date_limite: e.date_limite ?? '', besoin_benevoles: e.besoin_benevoles, repas_midi: e.repas_midi,
+    visibilite: e.visibilite ?? 'tous', presence_demandee: e.presence_demandee ?? false,
   }
 }
 
@@ -50,7 +63,11 @@ export function FormulaireEvenement() {
   const [s, setS] = useState<Saisie>({
     rubrique: rubriqueDemandee, type_code: '', titre: '', date_debut: '', date_fin: '', heure: '', lieu: '',
     description: '', inscriptions_ouvertes: false, date_limite: '', besoin_benevoles: false, repas_midi: false,
+    visibilite: 'tous', presence_demandee: false,
   })
+  const [invites, setInvites] = useState<string[]>([])
+  const [pieces, setPieces] = useState<Record<PieceConcours, Piece>>({ programme: PIECE_VIDE, tirage: PIECE_VIDE })
+  const [prevenirPieces, setPrevenirPieces] = useState(true)
   // Inscriptions ouvertes à l'ouverture du formulaire (pour prévenir quand l'admin les ouvre / ferme).
   const [ouvertesAuDepart, setOuvertesAuDepart] = useState<boolean | null>(null)
   const [prevenirInscr, setPrevenirInscr] = useState(true)
@@ -64,10 +81,19 @@ export function FormulaireEvenement() {
   useEffect(() => {
     const source = id ?? copie
     if (!source) return
-    supabase.from('events').select(COLONNES_EVENEMENT).eq('id', source).maybeSingle().then(({ data }) => {
+    supabase.from('events').select(COLONNES_EVENEMENT).eq('id', source).maybeSingle().then(async ({ data }) => {
       if (data) {
-        setS(depuisEvenement(data as Evenement))
-        if (id) setOuvertesAuDepart((data as Evenement).inscriptions_ouvertes)
+        const e = data as Evenement
+        setS(depuisEvenement(e))
+        if (e.visibilite === 'choix') setInvites(await chargerInvites(e.id))
+        if (id) {
+          setOuvertesAuDepart(e.inscriptions_ouvertes)
+          // Le programme et le tirage ne sont pas recopiés dans une duplication.
+          setPieces({
+            programme: { ...PIECE_VIDE, actuel: e.programme_chemin },
+            tirage: { ...PIECE_VIDE, actuel: e.tirage_chemin },
+          })
+        }
       }
       else setIntrouvable(true)
       setChargement(false)
@@ -78,6 +104,8 @@ export function FormulaireEvenement() {
   // c'est le licencié qui choisit sa catégorie en s'inscrivant).
   const typesDeLaRubrique = (types ?? []).filter((t) => t.rubrique === s.rubrique && (t.choix_admin || t.code === s.type_code))
   const type = types?.find((t) => t.code === s.type_code)
+  const club = s.rubrique === 'club'
+  const avecPieces = RUBRIQUES_PROGRAMME.includes(s.rubrique)
 
   // Si la rubrique n'a qu'un seul type, il est choisi automatiquement.
   useEffect(() => {
@@ -100,28 +128,38 @@ export function FormulaireEvenement() {
     setErreur(null)
     if (!s.type_code) { setErreur('Choisissez le type d\'événement.'); return }
     if (!s.titre.trim()) { setErreur('Le titre est obligatoire.'); return }
-    if (!s.date_debut) { setErreur('La date de début est obligatoire.'); return }
+    if (!s.date_debut) { setErreur(club ? 'La date est obligatoire.' : 'La date de début est obligatoire.'); return }
     if (s.date_fin && s.date_fin < s.date_debut) { setErreur('La date de fin doit être après la date de début.'); return }
     if (s.date_limite && s.date_limite > (s.date_fin || s.date_debut)) {
       setErreur('La date limite d\'inscription doit être avant la fin de l\'événement.'); return
     }
+    if (club && s.visibilite === 'choix' && invites.length === 0) { setErreur('Cochez au moins une personne conviée.'); return }
 
     const sansInscription = type?.format === 'aucune'
     const changementInscr = modification && ouvertesAuDepart !== null && !sansInscription && s.inscriptions_ouvertes !== ouvertesAuDepart
-    const donnees = {
-      type_code: s.type_code,
-      rubrique: s.rubrique,
-      titre: s.titre.trim(),
-      date_debut: s.date_debut,
-      date_fin: s.date_fin || null,
-      heure: s.heure || null,
-      lieu: s.lieu.trim() || null,
-      description: s.description.trim() || null,
-      inscriptions_ouvertes: sansInscription ? false : s.inscriptions_ouvertes,
-      date_limite: sansInscription ? null : s.date_limite || null,
-      besoin_benevoles: s.besoin_benevoles,
-      repas_midi: !sansInscription && s.rubrique === 'secteurs' && s.repas_midi,
-    }
+    const donnees = club
+      ? {
+          // Événement Club : seulement un titre et une date.
+          type_code: s.type_code, rubrique: s.rubrique, titre: s.titre.trim(), date_debut: s.date_debut,
+          date_fin: null, heure: null, lieu: null, description: null, inscriptions_ouvertes: false, date_limite: null,
+          besoin_benevoles: false, repas_midi: false, visibilite: s.visibilite, presence_demandee: s.presence_demandee,
+        }
+      : {
+          type_code: s.type_code,
+          rubrique: s.rubrique,
+          titre: s.titre.trim(),
+          date_debut: s.date_debut,
+          date_fin: s.date_fin || null,
+          heure: s.heure || null,
+          lieu: s.lieu.trim() || null,
+          description: s.description.trim() || null,
+          inscriptions_ouvertes: sansInscription ? false : s.inscriptions_ouvertes,
+          date_limite: sansInscription ? null : s.date_limite || null,
+          besoin_benevoles: s.besoin_benevoles,
+          repas_midi: !sansInscription && s.rubrique === 'secteurs' && s.repas_midi,
+          visibilite: 'tous' as Visibilite,
+          presence_demandee: false,
+        }
 
     setEnvoi(true)
     const requete = modification
@@ -129,19 +167,63 @@ export function FormulaireEvenement() {
       : supabase.from('events').insert(donnees).select('id').single()
     const { data, error } = await requete
     if (error || !data) { setEnvoi(false); setErreur('L\'enregistrement a échoué. Vérifiez votre connexion et réessayez.'); return }
+
+    const problemes: string[] = []
+    // Personnes conviées (avant la notification, qui leur est envoyée).
+    if (club && (s.visibilite === 'choix' || modification)) {
+      try { await enregistrerInvites(data.id, s.visibilite === 'choix' ? invites : []) } catch (e) { problemes.push((e as Error).message) }
+    }
+
+    // Programme et tirage : envoi des nouveaux fichiers, retrait des anciens.
+    const ajoutees: PieceConcours[] = []
+    if (avecPieces) {
+      const colonnes: Record<string, string | null> = {}
+      const aEffacer: (string | null)[] = []
+      for (const piece of ['programme', 'tirage'] as const) {
+        const p = pieces[piece]
+        try {
+          if (p.nouveau) {
+            Object.assign(colonnes, await envoyerPiece(data.id, piece, p.nouveau))
+            aEffacer.push(p.actuel)
+            ajoutees.push(piece)
+          } else if (p.retirer && p.actuel) {
+            Object.assign(colonnes, { [`${piece}_chemin`]: null, [`${piece}_type`]: null })
+            aEffacer.push(p.actuel)
+          }
+        } catch (e) { problemes.push((e as Error).message) }
+      }
+      if (Object.keys(colonnes).length) {
+        const { error: e2 } = await supabase.from('events').update(colonnes).eq('id', data.id)
+        if (e2) problemes.push('Le programme ou le tirage n\'a pas été enregistré.')
+        else for (const c of aEffacer) await effacerPiece(c)
+      }
+    }
+
     // Création (ou duplication) : notification et / ou mise à la une, au choix de l'admin.
-    let avertissement = modification ? null : await apresPublication('evenement', data.id, publication)
+    if (!modification) {
+      const pb = await apresPublication('evenement', data.id, { ...publication, aLaUne: publication.aLaUne && s.visibilite === 'tous' })
+      if (pb) problemes.push(pb)
+    }
     // Inscriptions ouvertes / fermées par l'admin : notification « Inscriptions ouvertes : … ».
     if (changementInscr && prevenirInscr) {
-      try { await prevenirInscriptions(data.id) } catch { avertissement = "Enregistré, mais la notification n'a pas fonctionné." }
+      try { await prevenirInscriptions(data.id) } catch { problemes.push("la notification n'a pas fonctionné") }
+    }
+    // Programme / tirage ajouté : les inscrits sont prévenus.
+    if (prevenirPieces) {
+      for (const piece of ajoutees) {
+        try { await prevenirPiece(data.id, piece) } catch { problemes.push(`la notification du ${piece} n'a pas fonctionné`) }
+      }
     }
     setEnvoi(false)
     oublierEvenements()
+    const avertissement = problemes.length ? `Enregistré, mais : ${problemes.join(' ; ')}` : null
     naviguer(`/evenement/${data.id}`, { replace: true, state: avertissement ? { avertissement } : undefined })
   }
 
   if (chargement || !types) return <Chargement />
   if (introuvable) return <Message type="erreur">Cet événement n'existe pas ou a été supprimé.</Message>
+
+  const nouvellePiece = pieces.programme.nouveau || pieces.tirage.nouveau
 
   return (
     <div className="flex flex-col gap-4 max-w-2xl">
@@ -153,12 +235,12 @@ export function FormulaireEvenement() {
           options={RUBRIQUES.map((r) => ({ valeur: r.code, libelle: r.libelle }))}
           onChange={(rubrique) => maj({ rubrique })} />
 
-        {typesDeLaRubrique.length > 1 && (
+        {!club && typesDeLaRubrique.length > 1 && (
           <ChoixBoutons libelle="Type" valeur={s.type_code}
             options={typesDeLaRubrique.map((t) => ({ valeur: t.code, libelle: t.libelle }))}
             onChange={choisirType} />
         )}
-        {type && (
+        {type && !club && (
           <Message type="info">
             {type.libelle} : {publicDuType(type)}
             {types && type.formules.length > 0 && (
@@ -168,17 +250,49 @@ export function FormulaireEvenement() {
           </Message>
         )}
 
-        <Champ libelle="Titre" required value={s.titre} onChange={(e) => maj({ titre: e.target.value })} />
-        <div className="grid sm:grid-cols-2 gap-4">
-          <Champ libelle="Date de début" type="date" required value={s.date_debut} onChange={(e) => maj({ date_debut: e.target.value })} />
-          <Champ libelle="Date de fin (facultative)" type="date" value={s.date_fin} min={s.date_debut || undefined}
-            onChange={(e) => maj({ date_fin: e.target.value })} />
-          <Champ libelle="Heure" type="time" value={s.heure} onChange={(e) => maj({ heure: e.target.value })} />
-          <Champ libelle="Lieu" value={s.lieu} onChange={(e) => maj({ lieu: e.target.value })} />
-        </div>
-        <ZoneTexte libelle="Description" rows={5} value={s.description} onChange={(e) => maj({ description: e.target.value })} />
+        <Champ libelle="Titre" required value={s.titre} onChange={(e) => maj({ titre: e.target.value })}
+          placeholder={club ? 'Ex. Assemblée générale, repas du club…' : undefined} />
+        {club ? (
+          <Champ libelle="Date" type="date" required value={s.date_debut} onChange={(e) => maj({ date_debut: e.target.value })} />
+        ) : (
+          <>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Champ libelle="Date de début" type="date" required value={s.date_debut} onChange={(e) => maj({ date_debut: e.target.value })} />
+              <Champ libelle="Date de fin (facultative)" type="date" value={s.date_fin} min={s.date_debut || undefined}
+                onChange={(e) => maj({ date_fin: e.target.value })} />
+              <Champ libelle="Heure" type="time" value={s.heure} onChange={(e) => maj({ heure: e.target.value })} />
+              <Champ libelle="Lieu" value={s.lieu} onChange={(e) => maj({ lieu: e.target.value })} />
+            </div>
+            <ZoneTexte libelle="Description" rows={5} value={s.description} onChange={(e) => maj({ description: e.target.value })} />
+          </>
+        )}
 
-        {type && type.format !== 'aucune' && (
+        {club && (
+          <fieldset className="flex flex-col gap-3 bg-white shadow-sm ring-1 ring-mauve/10 rounded-2xl p-4">
+            <legend className="font-bold text-mauve px-1">Qui est convié ?</legend>
+            <div className="flex flex-col gap-1" role="radiogroup" aria-label="Visible par">
+              {VISIBILITES.map((v) => (
+                <label key={v.code} className="flex items-center gap-3 min-h-11 cursor-pointer">
+                  <input type="radio" name="visibilite" checked={s.visibilite === v.code} onChange={() => maj({ visibilite: v.code })}
+                    className="w-5 h-5 accent-mauve shrink-0" />
+                  <span className="font-semibold">{v.libelle}</span>
+                </label>
+              ))}
+            </div>
+            <p className="text-sm text-gray-600">
+              {s.visibilite === 'tous' ? "L'événement est visible dans le calendrier par tout le monde, même sans compte."
+                : "Seules les personnes conviées voient l'événement dans leur calendrier."}
+            </p>
+            {s.visibilite === 'choix' && <ChoixInvites choisis={invites} changer={setInvites} />}
+            <CaseACocher libelle="Demander « présent » ou « absent »" coche={s.presence_demandee}
+              onChange={(v) => maj({ presence_demandee: v })}
+              aide={s.visibilite === 'tous'
+                ? 'Les licenciés et sociétaires connectés répondent (les visiteurs voient l’événement mais ne répondent pas).'
+                : 'Les personnes conviées répondent dans l’application ; vous voyez qui vient.'} />
+          </fieldset>
+        )}
+
+        {!club && type && type.format !== 'aucune' && (
           <fieldset className="flex flex-col gap-3 bg-white shadow-sm ring-1 ring-mauve/10 rounded-2xl p-4">
             <legend className="font-bold text-mauve px-1">Inscriptions</legend>
             <CaseACocher libelle="Inscriptions ouvertes" coche={s.inscriptions_ouvertes}
@@ -201,18 +315,73 @@ export function FormulaireEvenement() {
           </fieldset>
         )}
 
-        <CaseACocher libelle="Besoin de bénévoles" coche={s.besoin_benevoles}
-          onChange={(v) => maj({ besoin_benevoles: v })}
-          aide="L'événement apparaîtra dans le Coin des bénévoles." />
+        {avecPieces && (
+          <fieldset className="flex flex-col gap-4 bg-white shadow-sm ring-1 ring-mauve/10 rounded-2xl p-4">
+            <legend className="font-bold text-mauve px-1">Programme et tirage</legend>
+            <p className="text-sm text-gray-600 -mt-1">
+              Un document (PDF ou photo) pour chacun. Les boutons « Programme » et « Tirage » deviennent utilisables dès qu'il est ajouté.
+            </p>
+            {(['programme', 'tirage'] as const).map((piece) => (
+              <ChampPiece key={piece} piece={piece} valeur={pieces[piece]}
+                changer={(p) => setPieces((avant) => ({ ...avant, [piece]: p }))} />
+            ))}
+            {nouvellePiece && (
+              <CaseACocher libelle="🔔 Prévenir par notification" coche={prevenirPieces} onChange={setPrevenirPieces}
+                aide={type?.format === 'aucune' ? 'Envoyée à tous les licenciés.' : 'Envoyée aux joueurs inscrits à ce concours.'} />
+            )}
+          </fieldset>
+        )}
+
+        {!club && (
+          <CaseACocher libelle="Besoin de bénévoles" coche={s.besoin_benevoles}
+            onChange={(v) => maj({ besoin_benevoles: v })}
+            aide="L'événement apparaîtra dans le Coin des bénévoles." />
+        )}
 
         {!modification && (
-          <OptionsPublication prevenir={publication.prevenir} aLaUne={publication.aLaUne} changer={setPublication} />
+          <OptionsPublication prevenir={publication.prevenir} aLaUne={publication.aLaUne && s.visibilite === 'tous'}
+            changer={(o) => setPublication({ ...o, aLaUne: o.aLaUne && s.visibilite === 'tous' })} />
+        )}
+        {!modification && club && s.visibilite !== 'tous' && publication.prevenir && (
+          <p className="text-sm text-gray-600 -mt-3">La notification n'est envoyée qu'aux personnes conviées.</p>
         )}
         {erreur && <Message type="erreur">{erreur}</Message>}
         <Bouton type="submit" pleineLargeur disabled={envoi}>
           {envoi ? 'Enregistrement…' : modification ? 'Enregistrer les modifications' : 'Créer l\'événement'}
         </Bouton>
       </form>
+    </div>
+  )
+}
+
+// Un document (programme ou tirage) : celui en place, ou le nouveau choisi.
+function ChampPiece({ piece, valeur, changer }: { piece: PieceConcours; valeur: Piece; changer: (p: Piece) => void }) {
+  const [erreur, setErreur] = useState<string | null>(null)
+  const libelle = LIBELLE_PIECE[piece]
+  const choisir = (f: File | undefined) => {
+    setErreur(null)
+    if (!f) return
+    if (!TYPES_ACCEPTES.includes(f.type)) { setErreur('Choisissez un PDF ou une photo (JPEG, PNG).'); return }
+    if (f.size > 20 * 1024 * 1024) { setErreur('Fichier trop lourd (20 Mo au maximum).'); return }
+    changer({ ...valeur, nouveau: f, retirer: false })
+  }
+  const enPlace = valeur.actuel && !valeur.retirer && !valeur.nouveau
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="font-semibold text-sm text-gray-800">{libelle}</p>
+      {enPlace && <p className="text-sm font-semibold text-succes">✓ {libelle} en ligne</p>}
+      {valeur.nouveau && <p className="text-sm font-semibold text-mauve break-all">Nouveau fichier : {valeur.nouveau.name}</p>}
+      {valeur.retirer && <p className="text-sm font-semibold text-erreur">Sera retiré à l'enregistrement</p>}
+      <div className="flex flex-wrap gap-2">
+        <label className="inline-flex items-center justify-center min-h-11 px-4 rounded-xl font-semibold bg-white text-mauve ring-1 ring-inset ring-mauve/40 hover:bg-mauve-clair cursor-pointer">
+          {valeur.actuel || valeur.nouveau ? `Remplacer le ${piece}` : `Ajouter le ${piece}`}
+          <input type="file" accept={TYPES_ACCEPTES.join(',')} className="sr-only" onChange={(e) => choisir(e.target.files?.[0])} />
+        </label>
+        {valeur.nouveau && <Bouton variante="secondaire" onClick={() => changer({ ...valeur, nouveau: null })}>Annuler</Bouton>}
+        {enPlace && <Bouton variante="danger" onClick={() => changer({ ...valeur, retirer: true })}>Retirer</Bouton>}
+        {valeur.retirer && <Bouton variante="secondaire" onClick={() => changer({ ...valeur, retirer: false })}>Garder</Bouton>}
+      </div>
+      {erreur && <Message type="erreur">{erreur}</Message>}
     </div>
   )
 }

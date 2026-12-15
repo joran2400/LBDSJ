@@ -5,7 +5,7 @@ import { useActualisation } from './direct'
 import { aujourdhui } from './dates'
 import type { Categorie } from './types'
 
-export type Rubrique = 'secteurs' | 'federaux' | 'championnats_france' | 'concours_officiels' | 'concours_societaires'
+export type Rubrique = 'secteurs' | 'federaux' | 'club' | 'championnats_france' | 'concours_officiels' | 'concours_societaires'
 export type FormatInscription = 'equipe' | 'societaire' | 'aucune'
 
 // Une ligne de la table de configuration "event_types".
@@ -43,14 +43,64 @@ export type Evenement = {
   date_limite: string | null
   besoin_benevoles: boolean
   repas_midi: boolean               // secteurs : nombre de repas du midi demandé à l'inscription
+  // Événement Club : qui le voit, et réponse présent / absent demandée ?
+  visibilite: Visibilite
+  presence_demandee: boolean
+  // Programme et tirage (fichiers privés du stockage « concours »)
+  programme_chemin: string | null
+  programme_type: string | null
+  tirage_chemin: string | null
+  tirage_type: string | null
   inscriptions_possibles?: boolean // calculé par la base
 }
 
-// Les 5 onglets du calendrier, dans l'ordre d'affichage.
+export type Visibilite = 'tous' | 'membres' | 'licencies' | 'societaires' | 'choix'
+export const VISIBILITES: { code: Visibilite; libelle: string }[] = [
+  { code: 'tous', libelle: 'Tout le monde (visiteurs compris)' },
+  { code: 'membres', libelle: 'Licenciés et sociétaires' },
+  { code: 'licencies', libelle: 'Licenciés' },
+  { code: 'societaires', libelle: 'Sociétaires' },
+  { code: 'choix', libelle: 'Personnes choisies' },
+]
+
+// Rubriques qui ont un programme et un tirage.
+export const RUBRIQUES_PROGRAMME: Rubrique[] = ['secteurs', 'federaux', 'championnats_france']
+export type PieceConcours = 'programme' | 'tirage'
+
+// Adresse « Ajouter à mon agenda » : Google Agenda sur Android, fichier .ics ailleurs
+// (sur iPhone, le fichier .ics ouvre directement « Ajouter au calendrier »).
+export function lienAgenda(e: Pick<Evenement, 'titre' | 'date_debut' | 'date_fin' | 'heure' | 'lieu' | 'id'>, google: boolean): string {
+  const lien = `${window.location.origin}/evenement/${e.id}`
+  if (google) {
+    const d = (j: string) => j.replace(/-/g, '')
+    let dates: string
+    if (e.heure) {
+      const h = e.heure.slice(0, 5).replace(':', '') + '00'
+      const fin = e.date_fin && e.date_fin !== e.date_debut ? `${d(e.date_fin)}T200000`
+        : `${d(e.date_debut)}T${String(Math.min(23, Number(e.heure.slice(0, 2)) + 4)).padStart(2, '0')}${e.heure.slice(3, 5)}00`
+      dates = `${d(e.date_debut)}T${h}/${fin}`
+    } else {
+      const lendemain = new Date(`${e.date_fin ?? e.date_debut}T12:00:00Z`)
+      lendemain.setUTCDate(lendemain.getUTCDate() + 1)
+      dates = `${d(e.date_debut)}/${d(lendemain.toISOString().slice(0, 10))}`
+    }
+    const p = new URLSearchParams({ action: 'TEMPLATE', text: e.titre, dates, ctz: 'Europe/Paris', details: `La Boule du St Joseph — ${lien}` })
+    if (e.lieu) p.set('location', e.lieu)
+    return `https://calendar.google.com/calendar/render?${p}`
+  }
+  const p = new URLSearchParams({ titre: e.titre, debut: e.date_debut, lien })
+  if (e.date_fin) p.set('fin', e.date_fin)
+  if (e.heure) p.set('heure', e.heure.slice(0, 5))
+  if (e.lieu) p.set('lieu', e.lieu)
+  return `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/agenda?${p}`
+}
+
+// Les 6 onglets du calendrier, dans l'ordre d'affichage.
 // « court » : libellé abrégé pour les filtres et les étiquettes du calendrier.
 export const RUBRIQUES: { code: Rubrique; libelle: string; court: string }[] = [
   { code: 'secteurs', libelle: 'Secteurs', court: 'Secteurs' },
   { code: 'federaux', libelle: 'Fédéraux', court: 'Fédéraux' },
+  { code: 'club', libelle: 'Club', court: 'Club' },
   { code: 'championnats_france', libelle: 'Championnats de France', court: 'Champ. de France' },
   { code: 'concours_officiels', libelle: 'Concours officiels', court: 'Officiels' },
   { code: 'concours_societaires', libelle: 'Concours sociétaires', court: 'Sociétaires' },
@@ -61,6 +111,7 @@ export const RUBRIQUES: { code: Rubrique; libelle: string; court: string }[] = [
 export const COULEURS_RUBRIQUE: Record<Rubrique, { fort: string; fonce: string; clair: string; nom: string }> = {
   secteurs:             { fort: '#7B2D8E', fonce: '#5E2170', clair: '#F1E6F5', nom: 'mauve' },
   federaux:             { fort: '#A0307F', fonce: '#7A1F62', clair: '#F8E5F1', nom: 'prune rosé' },
+  club:                 { fort: '#9C2A55', fonce: '#761C3F', clair: '#F8E4EC', nom: 'framboise' },
   championnats_france:  { fort: '#43308F', fonce: '#2A1B66', clair: '#E9E6F7', nom: 'indigo' },
   concours_officiels:   { fort: '#7357B8', fonce: '#57409A', clair: '#EEE9F9', nom: 'lavande' },
   concours_societaires: { fort: '#4E1D54', fonce: '#2F1033', clair: '#EFE4F0', nom: 'aubergine' },

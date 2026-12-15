@@ -14,6 +14,7 @@ export type Profil = {
   n_licence: string | null
   categorie: Categorie | null
   veteran: boolean
+  date_naissance: string | null   // "AAAA-MM-JJ" (licenciés) : la case vétéran est alors automatique
   telephone: string | null
   role: Role
   peut_se_connecter: boolean
