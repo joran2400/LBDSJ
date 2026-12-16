@@ -1,6 +1,7 @@
 // Ligne résumant un événement dans une liste (cliquable vers le détail).
 // À gauche, une pastille mauve avec la date ; à droite, le titre, l'heure, le lieu et l'état.
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
+import { IdsNouveaux } from '../lib/nouveautes'
 import { Link } from 'react-router-dom'
 import { heure, jourMois, morceauxDate } from '../lib/dates'
 import {
@@ -34,6 +35,7 @@ export function CarteEvenement({
 }: { evenement: Evenement; type?: TypeEvenement; avecRubrique?: boolean }) {
   const etat = etatInscriptions(e, type)
   const passe = estPasse(e)
+  const nouveau = useContext(IdsNouveaux).has(e.id)
   const surPlusieursJours = e.date_fin && e.date_fin !== e.date_debut
   // Ligne d'informations : heure (ou période), type s'il diffère du titre, lieu.
   const infos = [
@@ -60,6 +62,7 @@ export function CarteEvenement({
         {infos && <p className="text-sm text-gray-600 truncate">{infos}</p>}
         {/* Petits indicateurs */}
         <div className="flex flex-wrap gap-1.5 mt-1 empty:hidden">
+          {nouveau && <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold bg-erreur text-white"><span className="w-1.5 h-1.5 rounded-full bg-white" />Nouveau</span>}
           {passe && <Puce>Terminé</Puce>}
           {!passe && etat && <Puce actif={!!e.inscriptions_possibles}>{etat}</Puce>}
         </div>

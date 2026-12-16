@@ -12,6 +12,8 @@ import {
 } from '../../lib/inscriptions'
 import { LIBELLE_CATEGORIE } from '../../lib/types'
 import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../auth/Auth'
+import { ecrireVu, lireVu, useVu } from '../../lib/nouveautes'
 
 // ---------------------------------------------------------------------
 // Liste des événements
@@ -20,16 +22,25 @@ export function AdminInscriptions() {
   const { evenements } = useEvenements()
   const types = useTypesEvenements()
   const [compteurs, setCompteurs] = useState<Record<string, number>>({})
+  const [nouveaux, setNouveaux] = useState<Record<string, number>>({})
+  const { profil } = useAuth()
+  const depuis = useVu('admin_inscriptions')
   const [periode, setPeriode] = useState<'avenir' | 'passes'>('avenir')
 
   useEffect(() => {
     // Nombre d'inscriptions par événement (l'admin peut tout lire).
-    supabase.from('registrations').select('event_id').then(({ data }) => {
+    // Point rouge : inscriptions arrivées depuis la dernière ouverture de cet événement.
+    supabase.from('registrations').select('event_id, created_at, cree_par').then(({ data }) => {
       const c: Record<string, number> = {}
-      for (const r of data ?? []) c[r.event_id] = (c[r.event_id] ?? 0) + 1
+      const n: Record<string, number> = {}
+      for (const r of data ?? []) {
+        c[r.event_id] = (c[r.event_id] ?? 0) + 1
+        if (r.cree_par !== profil?.id && r.created_at > lireVu(`insc:${r.event_id}`, depuis ?? undefined)) n[r.event_id] = (n[r.event_id] ?? 0) + 1
+      }
       setCompteurs(c)
+      setNouveaux(n)
     })
-  }, [])
+  }, [profil?.id, depuis])
 
   if (!evenements || !types) return <Chargement />
   const avecInscription = (e: Evenement) => types.find((t) => t.code === e.type_code)?.format !== 'aucune'
@@ -45,7 +56,12 @@ export function AdminInscriptions() {
       <ul className="grid md:grid-cols-2 gap-3">
         {liste.map((e) => (
           <li key={e.id}>
-            <Link to={`/admin/inscriptions/${e.id}`} className="block bg-white shadow-sm ring-1 ring-mauve/10 rounded-2xl p-4 hover:ring-mauve/30">
+            <Link to={`/admin/inscriptions/${e.id}`} className={`relative block bg-white shadow-sm rounded-2xl p-4 ${nouveaux[e.id] ? 'ring-2 ring-erreur' : 'ring-1 ring-mauve/10 hover:ring-mauve/30'}`}>
+              {!!nouveaux[e.id] && (
+                <span className="absolute top-3 right-3 rounded-full bg-erreur text-white text-xs font-bold px-2 py-0.5">
+                  {nouveaux[e.id]} nouvelle{nouveaux[e.id] > 1 ? 's' : ''}
+                </span>
+              )}
               <p className="font-bold text-mauve first-letter:uppercase">{dateLongue(e.date_debut)}</p>
               <p className="text-lg font-extrabold">{e.titre}</p>
               <p className="text-gray-700">{types.find((t) => t.code === e.type_code)?.libelle}</p>
@@ -70,6 +86,8 @@ export function AdminInscriptionsEvenement() {
   const [onglet, setOnglet] = useState<'joueurs' | 'repas'>('joueurs')
   const [aSupprimer, setASupprimer] = useState<string | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
+  // Ouvert : ses nouvelles inscriptions sont vues (le point rouge de la liste disparaît).
+  useEffect(() => { if (id) ecrireVu(`insc:${id}`); return () => { if (id) ecrireVu(`insc:${id}`) } }, [id])
 
   const charger = useCallback(() => {
     supabase.from('registrations').select(COLONNES_INSCRIPTION).eq('event_id', id!).order('created_at')

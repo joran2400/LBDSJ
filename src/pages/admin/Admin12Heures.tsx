@@ -1,11 +1,12 @@
 // Administration de la page « 12 Heures Boulistes » : affiche, date, horaires,
-// repas, tirage, et blocs de texte libres (titre + texte) à ajouter / supprimer.
+// et blocs de texte libres ; tirage, repas et tombola (boutons du haut de la page, grisés tant
+// qu'ils sont vides), avec une image facultative et une notification à tout le monde quand on les publie. Et (titre + texte) à ajouter / supprimer.
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bouton, CaseACocher, Carte, Champ, Chargement, Message, Titre, ZoneTexte } from '../../components/ui'
 import { prevenirLibre } from '../../lib/notifications'
-import { urlAffiche, usePage12h, type Bloc, type Page12h } from '../../lib/douzeHeures'
-import { supabase } from '../../lib/supabase'
+import { RUBRIQUES_12H, urlAffiche, usePage12h, type Bloc, type Page12h, type Rubrique12h } from '../../lib/douzeHeures'
+import { erreurEnregistrement, supabase } from '../../lib/supabase'
 
 export function Admin12Heures() {
   const naviguer = useNavigate()
@@ -16,6 +17,10 @@ export function Admin12Heures() {
   const [succes, setSucces] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
   const [prevenir, setPrevenir] = useState(false)
+  // Tirage, repas, tombola : nouvelle image choisie, et « prévenir tout le monde » (coché dès qu'on modifie).
+  const [images, setImages] = useState<Partial<Record<Rubrique12h, File>>>({})
+  const [prevenirR, setPrevenirR] = useState<Partial<Record<Rubrique12h, boolean>>>({})
+  const majR = (r: Rubrique12h, champs: Partial<Page12h>) => { maj(champs); setPrevenirR((x) => ({ ...x, [r]: true })) }
 
   useEffect(() => { if (page) setP(page) }, [page])
 
@@ -48,6 +53,19 @@ export function Admin12Heures() {
         if (p.affiche_path) await supabase.storage.from('affiches').remove([p.affiche_path])
         affiche = chemin
       }
+      // 1 bis) Images du tirage, du repas, de la tombola.
+      const nouvellesImages: Partial<Record<string, string | null>> = {}
+      for (const r of RUBRIQUES_12H) {
+        const f = images[r.code]
+        if (!f) continue
+        if (f.size > 10 * 1024 * 1024) throw new Error(`L'image « ${r.libelle} » est trop lourde (10 Mo maximum).`)
+        const chemin = `${r.code}-${Date.now()}.${f.name.split('.').pop()?.toLowerCase() || 'jpg'}`
+        const { error } = await supabase.storage.from('affiches').upload(chemin, f, { contentType: f.type })
+        if (error) throw new Error(`L'image « ${r.libelle} » n'a pas pu être envoyée (formats acceptés : JPG, PNG, WebP).`)
+        const ancienne = p[`${r.code}_image`]
+        if (ancienne) await supabase.storage.from('affiches').remove([ancienne])
+        nouvellesImages[`${r.code}_image`] = chemin
+      }
       // 2) Enregistrement des informations.
       const { error } = await supabase.from('twelve_hours_page').update({
         affiche_path: affiche,
@@ -56,12 +74,35 @@ export function Admin12Heures() {
         horaires: p.horaires?.trim() || null,
         repas: p.repas?.trim() || null,
         tirage: p.tirage?.trim() || null,
+        tombola: p.tombola?.trim() || null,
+        tirage_image: p.tirage_image ?? null,
+        repas_image: p.repas_image ?? null,
+        tombola_image: p.tombola_image ?? null,
+        ...nouvellesImages,
         blocs: p.blocs.map((b) => ({ titre: b.titre.trim(), texte: b.texte.trim() })),
       }).eq('id', 1)
-      if (error) throw new Error('L\'enregistrement a échoué. Essayez de vous déconnecter puis de vous reconnecter.')
-      setP({ ...p, affiche_path: affiche })
+      if (error) throw new Error(/column|tombola/i.test(error.message)
+        ? 'La base de données n\'est pas encore à jour (tombola). Prévenez la personne qui gère l\'application.'
+        : erreurEnregistrement(error))
+      setP({ ...p, affiche_path: affiche, ...nouvellesImages })
       setFichier(null)
+      setImages({})
       let texte = 'Page enregistrée.'
+      // Tirage, repas, tombola publiés : tout le monde est prévenu (si la case est cochée).
+      const publies = RUBRIQUES_12H.filter((r) => prevenirR[r.code] && (p[r.code]?.trim() || p[`${r.code}_image`] || nouvellesImages[`${r.code}_image`]))
+      if (publies.length) {
+        const noms = publies.map((r) => r.libelle.toLowerCase())
+        const liste = noms.length === 1 ? noms[0] : `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`
+        try {
+          const n = await prevenirLibre({
+            titre: '12 Heures Boulistes',
+            texte: `${liste[0].toUpperCase()}${liste.slice(1)} : c'est en ligne !`,
+            url: `/12-heures?voir=${publies[0].code}`, pour: 'tous',
+          })
+          texte = `Page enregistrée. Notification envoyée (${liste}) à ${n} téléphone${n > 1 ? 's' : ''}.`
+        } catch { texte = 'Page enregistrée, mais la notification n’a pas fonctionné.' }
+      }
+      setPrevenirR({})
       if (prevenir) {
         try {
           await prevenirLibre({ titre: '12 Heures Boulistes', texte: 'Nouvelles informations sur la page des 12 Heures.', url: '/12-heures', pour: 'tous' })
@@ -112,8 +153,39 @@ export function Admin12Heures() {
             <Champ libelle="Date de fin (facultative)" type="date" value={p.date_fin ?? ''} onChange={(e) => maj({ date_fin: e.target.value })} />
           </div>
           <ZoneTexte libelle="Horaires" rows={2} value={p.horaires ?? ''} onChange={(e) => maj({ horaires: e.target.value })} />
-          <ZoneTexte libelle="Repas" rows={2} value={p.repas ?? ''} onChange={(e) => maj({ repas: e.target.value })} />
-          <ZoneTexte libelle="Tirage" rows={2} value={p.tirage ?? ''} onChange={(e) => maj({ tirage: e.target.value })} />
+        </Carte>
+
+        <Carte className="flex flex-col gap-4">
+          <div>
+            <h2 className="text-lg font-extrabold text-mauve">Tirage, repas, tombola</h2>
+            <p className="text-sm text-gray-600">Les trois boutons du haut de la page. Tant qu'un bouton est vide, il reste grisé.
+              Dès qu'il est rempli, il s'active avec un point rouge « nouveau ».</p>
+          </div>
+          {RUBRIQUES_12H.map((r) => {
+            const image = images[r.code]
+            const actuelle = p[`${r.code}_image`]
+            return (
+              <fieldset key={r.code} className="flex flex-col gap-2 rounded-2xl bg-mauve-pale p-3">
+                <legend className="font-extrabold text-mauve-nuit px-1">{r.icone} {r.libelle}</legend>
+                <ZoneTexte libelle="Texte" rows={3} value={p[r.code] ?? ''} onChange={(e) => majR(r.code, { [r.code]: e.target.value })} />
+                {actuelle && !image && (
+                  <div className="flex items-center gap-3">
+                    <img src={urlAffiche(actuelle)!} alt="" className="h-20 rounded-lg ring-1 ring-mauve/20" />
+                    <Bouton variante="danger" onClick={() => majR(r.code, { [`${r.code}_image`]: null })}>Retirer l'image</Bouton>
+                  </div>
+                )}
+                {image && <img src={URL.createObjectURL(image)} alt="" className="h-20 self-start rounded-lg ring-1 ring-mauve/20" />}
+                <label className="flex flex-col gap-1 text-sm font-semibold">
+                  Image facultative (JPG, PNG ou WebP)
+                  <input type="file" accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => { const f = e.target.files?.[0]; setImages((x) => ({ ...x, [r.code]: f })); if (f) setPrevenirR((x) => ({ ...x, [r.code]: true })) }}
+                    className="min-h-11 text-base file:min-h-11 file:mr-3 file:px-4 file:rounded-xl file:border-0 file:ring-1 file:ring-mauve file:bg-white file:text-mauve file:font-semibold" />
+                </label>
+                <CaseACocher libelle={`🔔 Prévenir tout le monde que « ${r.libelle} » est en ligne`} coche={!!prevenirR[r.code]}
+                  onChange={(v) => setPrevenirR((x) => ({ ...x, [r.code]: v }))} />
+              </fieldset>
+            )
+          })}
         </Carte>
 
         <h2 className="text-lg font-extrabold text-mauve">Autres informations</h2>
@@ -133,7 +205,7 @@ export function Admin12Heures() {
           + Ajouter un bloc
         </Bouton>
 
-        <CaseACocher libelle="🔔 Prévenir par notification" coche={prevenir} onChange={setPrevenir}
+        <CaseACocher libelle="🔔 Prévenir pour les autres nouveautés (affiche, date, informations)" coche={prevenir} onChange={setPrevenir}
           aide="Envoyée à tous les téléphones qui ont activé les notifications." />
         {erreur && <Message type="erreur">{erreur}</Message>}
         {succes && <Message type="succes">{succes}</Message>}

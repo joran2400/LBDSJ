@@ -4,6 +4,7 @@
 // Sur iPhone : il faut d'abord installer l'application sur l'écran d'accueil (iOS 16.4 ou plus).
 import { useCallback, useEffect, useState } from 'react'
 import { appelerFonction } from './supabase'
+import { detecterNavigateur, estInstallee } from './navigateur'
 
 export type EtatNotifications = 'indisponible' | 'iphone-a-installer' | 'refusees' | 'inactives' | 'actives'
 
@@ -12,17 +13,39 @@ export function notificationsPossibles(): boolean {
 }
 
 function estIphoneNonInstalle(): boolean {
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent)
-  const installe = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone
-  return ios && !installe
+  return detecterNavigateur().ios && !estInstallee()
+}
+
+// Pourquoi les notifications sont impossibles ici (message adapté au navigateur).
+export function raisonIndisponible(): string {
+  const n = detecterNavigateur()
+  if (n.nom === 'integre') {
+    return "Vous êtes dans le navigateur d'une autre application (lecteur de QR code, Facebook…). Ouvrez la page dans Chrome, Samsung Internet, Firefox, Edge ou Safari pour recevoir les notifications."
+  }
+  if (typeof window !== 'undefined' && !('serviceWorker' in navigator)) {
+    return 'Les notifications ne marchent pas en navigation privée. Ouvrez la page dans un onglet normal (ou installez l\'application).'
+  }
+  return `${n.libelle === 'ce navigateur' ? 'Ce navigateur' : n.libelle} ne permet pas les notifications sur cet appareil. Essayez avec Chrome, Samsung Internet, Firefox ou Edge.`
+}
+
+// Demande d'autorisation compatible avec les anciens navigateurs (réponse par « rappel »).
+function demanderPermission(): Promise<NotificationPermission> {
+  return new Promise((ok) => {
+    try {
+      const r = Notification.requestPermission(ok) as Promise<NotificationPermission> | undefined
+      if (r && typeof r.then === 'function') r.then(ok, () => ok(Notification.permission))
+    } catch {
+      ok(Notification.permission)
+    }
+  })
 }
 
 async function enregistrement(): Promise<ServiceWorkerRegistration | null> {
   if (!notificationsPossibles()) return null
-  // Le service worker est installé par la PWA au chargement ; on attend qu'il soit prêt (5 s au plus).
+  // Le service worker est installé par la PWA au chargement ; on attend qu'il soit prêt (10 s au plus : plus long sur certains navigateurs).
   return Promise.race([
     navigator.serviceWorker.ready,
-    new Promise<null>((ok) => setTimeout(() => ok(null), 5000)),
+    new Promise<null>((ok) => setTimeout(() => ok(null), 10000)),
   ])
 }
 
@@ -51,18 +74,32 @@ export async function creerAbonnement(): Promise<PushSubscription> {
   if (!notificationsPossibles()) {
     throw new Error(estIphoneNonInstalle()
       ? "Sur iPhone, installez d'abord l'application sur l'écran d'accueil (Partager → Sur l'écran d'accueil), puis ouvrez-la depuis l'icône."
-      : 'Ce navigateur ne permet pas les notifications.')
+      : raisonIndisponible())
   }
-  const permission = await Notification.requestPermission()
+  const permission = await demanderPermission()
   if (permission !== 'granted') {
-    throw new Error('Les notifications ont été refusées. Vous pouvez les autoriser dans les réglages du téléphone (site ou application LBDSJ).')
+    const nav = detecterNavigateur().libelle
+    throw new Error(permission === 'denied'
+      ? `Les notifications sont bloquées. Pour les autoriser : touchez le cadenas (ou ⓘ) à gauche de l'adresse → Autorisations → Notifications, ou réglages du téléphone → Applications → ${nav === 'ce navigateur' ? 'votre navigateur' : nav} → Notifications.`
+      : 'Vous n\'avez pas répondu à la demande d\'autorisation. Touchez de nouveau « Activer » puis « Autoriser ».')
   }
   const reg = await enregistrement()
-  if (!reg) throw new Error("L'application n'est pas encore prête. Rechargez la page et réessayez.")
+  if (!reg) throw new Error("L'application finit de se charger. Patientez quelques secondes, rechargez la page puis réessayez.")
   const existant = await reg.pushManager.getSubscription()
   if (existant) return existant
   const { cle } = await appelerFonction<{ cle: string }>('notifications', { action: 'cle' })
-  return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: versUint8(cle) })
+  try {
+    return await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: versUint8(cle) })
+  } catch (e) {
+    const n = detecterNavigateur()
+    const m = (e as Error).message ?? ''
+    if (/push service|registration failed|AbortError|not available/i.test(m + (e as Error).name)) {
+      throw new Error(n.nom === 'samsung' || n.nom === 'chrome' || n.nom === 'edge' || n.nom === 'opera'
+        ? `Le service de notifications du téléphone ne répond pas. Vérifiez la connexion internet, que les « Services Google Play » sont à jour, puis réessayez. Si cela continue, essayez depuis Chrome.`
+        : 'Le service de notifications du navigateur ne répond pas. Vérifiez la connexion internet puis réessayez dans un instant.')
+    }
+    throw new Error('L\'activation des notifications n\'a pas abouti. Réessayez dans un instant.')
+  }
 }
 
 export async function activerNotifications(): Promise<void> {

@@ -123,7 +123,7 @@ export function Bureau() {
     <div className="flex flex-col gap-2 max-w-2xl mx-auto min-h-[calc(100dvh-4rem-env(safe-area-inset-top))]">
       {/* En-tête du groupe */}
       <div style={{ top: 'calc(4rem + env(safe-area-inset-top))' }}
-        className="sticky z-20 -mx-4 px-4 py-2 bg-mauve-pale/95 backdrop-blur border-b border-mauve/10 flex items-center gap-3">
+        data-entete-bureau className="sticky z-20 -mx-4 px-4 py-2 bg-mauve-pale/95 backdrop-blur border-b border-mauve/10 flex items-center gap-3">
         <span className="w-10 h-10 rounded-full bg-gradient-to-br from-mauve to-mauve-fonce text-white grid place-items-center text-lg shrink-0" aria-hidden="true">💬</span>
         <button type="button" onClick={() => setVoirGroupe(!voirGroupe)} className="flex-1 min-w-0 text-left min-h-11">
           <h1 id="titre-page" tabIndex={-1} className="font-extrabold text-mauve-nuit leading-tight focus:outline-none">Bureau</h1>
@@ -156,7 +156,7 @@ export function Bureau() {
       {messages?.length === 0 && <p className="text-center text-gray-600 py-6">Aucun message pour le moment. Écrivez le premier !</p>}
 
       {/* Messages */}
-      <ol className="flex flex-col gap-1 pb-2">
+      <ol className="sans-selection flex flex-col gap-1 pb-2">
         {lignes.map((l, i) => l.type === 'jour' ? (
           <li key={`j${i}`} className="self-center my-2 text-xs font-bold text-mauve-fonce bg-mauve-clair rounded-full px-3 py-1 first-letter:uppercase">{l.libelle}</li>
         ) : (
@@ -236,36 +236,79 @@ function Bulle({ m, moi, nom, urlMini, ouvrirPhoto, choisi, choisir, peutEffacer
 }) {
   const [erreur, setErreur] = useState(false)
   const [confirmer, setConfirmer] = useState(false)
-  const { appuye, gestes } = useAppuiLong(choisir)
+  const [copie, setCopie] = useState(false)
+  const bulle = useRef<HTMLDivElement>(null)
+  // La palette s'affiche AU-DESSUS du message, par-dessus les messages précédents (le message
+  // ne bouge pas). Si le message est tout en haut de l'écran, elle passe en dessous.
+  const [dessous, setDessous] = useState(false)
+  const ouvrir = () => {
+    window.getSelection()?.removeAllRanges()
+    const haut = bulle.current?.getBoundingClientRect().top ?? 999
+    const entete = document.querySelector('[data-entete-bureau]')?.getBoundingClientRect().bottom ?? 120
+    setDessous(haut - entete < 150)
+    setConfirmer(false); setCopie(false)
+    choisir()
+  }
+  const { appuye, gestes } = useAppuiLong(ouvrir)
   // Réactions regroupées par émoticône, dans l'ordre de la palette.
   const groupes = EMOJIS.map((e) => ({ e, qui: reactions.filter((r) => r.emoji === e) })).filter((g) => g.qui.length)
   const mienne = reactions.find((r) => r.profile_id === monId)?.emoji
+  const copier = async () => {
+    try { await navigator.clipboard.writeText(m.texte ?? ''); setCopie(true) } catch { /* copie impossible sur ce navigateur */ }
+  }
   return (
-    <li data-message={choisi ? 'ouvert' : undefined} className={`flex flex-col ${moi ? 'items-end' : 'items-start'} ${nom ? 'mt-1.5' : ''}`}>
-      {/* Palette d'émoticônes (et suppression), en touchant le message */}
+    <li data-message={choisi ? 'ouvert' : undefined}
+      className={`relative flex flex-col ${moi ? 'items-end' : 'items-start'} ${nom ? 'mt-1.5' : ''} ${choisi ? 'z-10' : ''}`}>
+      {/* Palette d'émoticônes (et copie, suppression) : flotte au-dessus du message, sans le déplacer */}
       {choisi && (
-        <div className={`flex items-center gap-0.5 mb-1 rounded-full bg-white shadow-lg ring-1 ring-mauve/15 px-1.5 py-1 anim-fondu`}
-          role="toolbar" aria-label="Réagir au message">
-          {EMOJIS.map((e) => (
-            <button key={e} type="button" onClick={() => reagir(e)} aria-label={`Réagir ${e}`} aria-pressed={mienne === e}
-              className={`w-10 h-10 grid place-items-center rounded-full text-2xl active:scale-90 transition ${mienne === e ? 'bg-mauve-clair' : 'hover:bg-mauve-pale'}`}>
-              {e}
-            </button>
-          ))}
-          {peutEffacer && (
-            <button type="button" aria-label="Supprimer ce message" onClick={() => setConfirmer(true)}
-              className="w-10 h-10 grid place-items-center rounded-full text-erreur hover:bg-red-50">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
-              </svg>
-            </button>
+        <div onContextMenu={(e) => e.preventDefault()}
+          className={`absolute ${dessous ? 'top-full mt-1' : 'bottom-full mb-1'} ${moi ? 'right-0 items-end' : 'left-0 items-start'} z-10 flex flex-col gap-1 w-max max-w-[calc(100vw-1.5rem)] anim-fondu`}>
+          <div className="flex items-center gap-0.5 rounded-full bg-white shadow-xl ring-1 ring-mauve/15 px-1.5 py-1"
+            role="toolbar" aria-label="Réagir au message">
+            {EMOJIS.map((e) => (
+              <button key={e} type="button" onClick={() => reagir(e)} aria-label={`Réagir ${e}`} aria-pressed={mienne === e}
+                className={`w-10 h-10 grid place-items-center rounded-full text-2xl active:scale-90 transition ${mienne === e ? 'bg-mauve-clair' : 'hover:bg-mauve-pale'}`}>
+                {e}
+              </button>
+            ))}
+            {m.texte && (
+              <button type="button" aria-label="Copier le texte" onClick={() => void copier()}
+                className="w-10 h-10 grid place-items-center rounded-full text-mauve hover:bg-mauve-pale">
+                {copie ? <span className="text-lg font-bold" aria-hidden="true">✓</span> : (
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h8" />
+                  </svg>
+                )}
+              </button>
+            )}
+            {peutEffacer && (
+              <button type="button" aria-label="Supprimer ce message" onClick={() => setConfirmer(true)}
+                className="w-10 h-10 grid place-items-center rounded-full text-erreur hover:bg-red-50">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                </svg>
+              </button>
+            )}
+          </div>
+          {groupes.length > 0 && (
+            <p className="rounded-xl bg-white shadow-lg ring-1 ring-mauve/15 px-3 py-1.5 text-xs text-gray-700 max-w-72">
+              {groupes.map((g) => `${g.e} ${g.qui.map((r) => nomDe(r.profile_id)).join(', ')}`).join(' · ')}
+            </p>
+          )}
+          {confirmer && (
+            <div className="rounded-xl bg-white shadow-lg ring-1 ring-erreur/30 px-3 py-1 flex flex-wrap items-center gap-x-3 text-sm">
+              <span className="text-gray-700">Supprimer pour tout le monde ?</span>
+              <button type="button" onClick={() => effacer().catch(() => setErreur(true))} className="font-bold text-erreur underline min-h-9">
+                {erreur ? 'Échec : vérifiez votre connexion et réessayez' : 'Supprimer'}
+              </button>
+              <button type="button" onClick={() => setConfirmer(false)} className="font-semibold text-mauve underline min-h-9">Annuler</button>
+            </div>
           )}
         </div>
       )}
-      <div role="button" tabIndex={0} {...gestes} onKeyDown={(e) => { if (e.key === 'Enter') choisir() }}
-        aria-label="Rester appuyé pour réagir ou supprimer"
-        style={{ WebkitTouchCallout: 'none' }}
-        className={`max-w-[85%] rounded-2xl px-3 py-1.5 shadow-sm select-none transition-transform duration-300 ${appuye ? 'scale-[.96]' : ''} ${moi
+      <div ref={bulle} role="button" tabIndex={0} {...gestes} onKeyDown={(e) => { if (e.key === 'Enter') ouvrir() }}
+        aria-label="Rester appuyé pour réagir, copier ou supprimer"
+        className={`max-w-[85%] rounded-2xl px-3 py-1.5 shadow-sm transition-transform duration-300 ${appuye ? 'scale-[.96]' : ''} ${moi
           ? 'bg-mauve text-white rounded-br-md'
           : 'bg-white text-gray-900 ring-1 ring-mauve/10 rounded-bl-md'} ${choisi ? 'ring-2 ring-mauve-fonce' : ''}`}>
         {nom && !moi && <p className="text-xs font-bold text-mauve mb-0.5">{m.auteur_nom}</p>}
@@ -273,7 +316,7 @@ function Bulle({ m, moi, nom, urlMini, ouvrirPhoto, choisi, choisir, peutEffacer
           <button type="button" onClick={(e) => { e.stopPropagation(); ouvrirPhoto() }} className="block -mx-1.5 mt-0.5 mb-1"
             aria-label="Agrandir la photo">
             {urlMini
-              ? <img src={urlMini} alt="" className="rounded-xl max-h-72 w-auto object-cover" loading="lazy" />
+              ? <img src={urlMini} alt="" draggable={false} className="rounded-xl max-h-72 w-auto object-cover" loading="lazy" />
               : <span className="block w-48 h-36 rounded-xl bg-black/10 animate-pulse" />}
           </button>
         )}
@@ -284,7 +327,7 @@ function Bulle({ m, moi, nom, urlMini, ouvrirPhoto, choisi, choisir, peutEffacer
       {groupes.length > 0 && (
         <div className={`-mt-1.5 flex flex-wrap gap-1 ${moi ? 'mr-2 justify-end' : 'ml-2'}`}>
           {groupes.map((g) => (
-            <button key={g.e} type="button" onClick={() => reagir(g.e)}
+            <button key={g.e} type="button" onClick={() => reagir(g.e)} onContextMenu={(e) => e.preventDefault()}
               title={g.qui.map((r) => nomDe(r.profile_id)).join(', ')}
               aria-label={`${g.e} : ${g.qui.map((r) => nomDe(r.profile_id)).join(', ')}`}
               className={`h-7 px-2 rounded-full text-sm flex items-center gap-1 shadow-sm ring-1 ${g.qui.some((r) => r.profile_id === monId)
@@ -292,20 +335,6 @@ function Bulle({ m, moi, nom, urlMini, ouvrirPhoto, choisi, choisir, peutEffacer
               <span>{g.e}</span>{g.qui.length > 1 && <span className="text-xs font-bold text-mauve-fonce">{g.qui.length}</span>}
             </button>
           ))}
-        </div>
-      )}
-      {choisi && groupes.length > 0 && (
-        <p className={`mt-1 text-xs text-gray-600 max-w-[85%] ${moi ? 'text-right' : ''}`}>
-          {groupes.map((g) => `${g.e} ${g.qui.map((r) => nomDe(r.profile_id)).join(', ')}`).join(' · ')}
-        </p>
-      )}
-      {confirmer && (
-        <div className="mt-1 flex items-center gap-3 text-sm">
-          <span className="text-gray-700">Supprimer pour tout le monde ?</span>
-          <button type="button" onClick={() => effacer().catch(() => setErreur(true))} className="font-bold text-erreur underline min-h-8">
-            {erreur ? 'Échec : déconnectez-vous puis reconnectez-vous' : 'Supprimer'}
-          </button>
-          <button type="button" onClick={() => setConfirmer(false)} className="font-semibold text-mauve underline min-h-8">Annuler</button>
         </div>
       )}
     </li>

@@ -4,7 +4,7 @@
 //   - personne n'est entré           => écran de connexion
 //   - « Entrer en invité »            => rôle "invite" (aucun compte, données publiques seulement)
 //   - connecté avec e-mail + mot de passe => rôle du compte (sociétaire, licencié, admin)
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { relierAbonnement } from '../lib/notifications'
 import { oublierEvenements } from '../lib/evenements'
@@ -33,8 +33,10 @@ const Contexte = createContext<EtatAuth | null>(null)
 function traduireErreur(message: string): string {
   if (/invalid login credentials/i.test(message)) return 'E-mail ou mot de passe incorrect.'
   if (/banned/i.test(message)) return 'Ce compte n\'est pas encore validé par l\'administrateur, ou il a été désactivé.'
-  if (/fetch|network/i.test(message)) return 'Pas de connexion internet. Réessayez plus tard.'
-  return 'Connexion impossible. Réessayez.'
+  if (/fetch|network|load failed/i.test(message) || !navigator.onLine) return 'Pas de connexion internet. Vérifiez le Wi-Fi ou les données mobiles, puis réessayez.'
+  if (/rate limit|too many/i.test(message)) return 'Trop d\'essais d\'affilée. Patientez quelques minutes avant de réessayer.'
+  if (/email not confirmed/i.test(message)) return 'Ce compte n\'est pas encore activé. Contactez l\'administrateur.'
+  return 'La connexion n\'a pas abouti. Vérifiez votre e-mail et votre mot de passe, puis réessayez dans un instant.'
 }
 
 export function FournisseurAuth({ children }: { children: ReactNode }) {
@@ -46,9 +48,14 @@ export function FournisseurAuth({ children }: { children: ReactNode }) {
   // Lit la fiche membre de la personne connectée.
   // Une copie est gardée sur le téléphone : hors connexion, le membre reste reconnu
   // (sinon il serait traité comme un invité et ne verrait plus « Mes inscriptions »).
+  // Plusieurs lectures peuvent se croiser (ex. juste après un changement de mot de passe) :
+  // seule la plus récente compte, sinon une réponse ancienne écraserait la bonne.
+  const derniereLecture = useRef(0)
   const chargerProfil = useCallback(async (s: Session | null) => {
+    const numero = ++derniereLecture.current
     if (!s) { setProfil(null); return }
     const { data, error } = await supabase.from('profiles').select('*').eq('auth_user_id', s.user.id).maybeSingle()
+    if (numero !== derniereLecture.current) return
     if (error) {
       // Pas de réseau : on reprend la dernière fiche connue de cette même personne.
       const copie = JSON.parse(localStorage.getItem(CLE_PROFIL) ?? 'null') as Profil | null

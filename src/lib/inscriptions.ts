@@ -1,5 +1,5 @@
 // Inscriptions : types de données, appels à la base, et préparation des exports.
-import { supabase } from './supabase'
+import { erreurEnregistrement, supabase } from './supabase'
 import { peutJouer, type Evenement, type TypeEvenement } from './evenements'
 import { LIBELLE_CATEGORIE, type Categorie, type Role } from './types'
 
@@ -84,8 +84,7 @@ function versBase(joueurs: JoueurSaisi[]) {
 function message(error: { message: string; code?: string }): string {
   if (error.code === '23505') return 'Un des joueurs est déjà inscrit à ce concours.'
   if (error.code === 'P0001') return error.message // messages en français écrits dans la base
-  if (/fetch|network/i.test(error.message)) return 'Pas de connexion internet. Réessayez plus tard.'
-  return 'L\'inscription n\'a pas pu être enregistrée. Essayez de vous déconnecter puis de vous reconnecter.'
+  return erreurEnregistrement(error, 'L\'inscription n\'a pas pu être enregistrée')
 }
 
 // Enregistre une nouvelle inscription, ou modifie une inscription existante (si id fourni).

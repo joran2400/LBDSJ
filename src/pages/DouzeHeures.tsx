@@ -1,12 +1,15 @@
 // Page « 12 Heures Boulistes » : visible par tout le monde, invités compris.
 // Pas d'inscription, mais un formulaire de liste d'attente ouvert à tous.
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { ChampPiege, envoyerFormulairePublic } from '../components/FormulairePublic'
 import { BoutonPartager } from '../components/BoutonPartager'
 import { Bouton, BoutonLien, Carte, Champ, Chargement, Message, Titre, ZoneTexte } from '../components/ui'
 import { dateCourte, dateLongue } from '../lib/dates'
-import { pageVide, urlAffiche, usePage12h } from '../lib/douzeHeures'
+import { RUBRIQUES_12H, contenu12h, pageVide, rempli12h, urlAffiche, usePage12h, type Page12h, type Rubrique12h } from '../lib/douzeHeures'
+import { marquerVu, useNouveautes } from '../lib/nouveautes'
+import { PointRouge } from '../components/MiseEnPage'
 
 export function DouzeHeures() {
   const { role } = useAuth()
@@ -23,6 +26,8 @@ export function DouzeHeures() {
       )}
       {erreur && <Message type="erreur">{erreur}</Message>}
       {!page && !erreur && <Chargement />}
+
+      {page && <Boutons12h page={page} />}
 
       {page && pageVide(page) && <Message type="info">Les informations des 12 Heures seront bientôt publiées.</Message>}
 
@@ -43,7 +48,7 @@ export function DouzeHeures() {
             </div>
           )}
           {/* Les infos clés, sur un bloc mauve */}
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl shadow-lg shadow-mauve/25 bg-gradient-to-br from-mauve-nuit via-mauve-fonce to-mauve">
+          {(page.date_evenement || page.horaires) && <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl shadow-lg shadow-mauve/25 bg-gradient-to-br from-mauve-nuit via-mauve-fonce to-mauve">
             {page.date_evenement && (
               <Info titre="Date" large>
                 <span className="first-letter:uppercase inline-block">
@@ -52,10 +57,8 @@ export function DouzeHeures() {
                 </span>
               </Info>
             )}
-            {page.horaires && <Info titre="Horaires">{page.horaires}</Info>}
-            {page.tirage && <Info titre="Tirage">{page.tirage}</Info>}
-            {page.repas && <Info titre="Repas" large>{page.repas}</Info>}
-          </dl>
+            {page.horaires && <Info titre="Horaires" large>{page.horaires}</Info>}
+          </dl>}
           {page.blocs.map((b, i) => (
             <Carte key={i}>
               <h2 className="text-lg font-extrabold text-mauve mb-2">{b.titre}</h2>
@@ -66,6 +69,70 @@ export function DouzeHeures() {
       )}
 
       <ListeAttente />
+    </div>
+  )
+}
+
+// ---------- Tirage, Repas, Tombola : grisés tant que l'admin ne les a pas remplis ----------
+function Boutons12h({ page }: { page: Page12h }) {
+  const [params, setParams] = useSearchParams()
+  const nouveautes = useNouveautes()
+  const ouvert = RUBRIQUES_12H.find((r) => r.code === params.get('voir') && rempli12h(page, r.code))
+  const ouvrir = (r: Rubrique12h | null) => setParams(r ? { voir: r } : {}, { replace: !r })
+  // Ouvert (aussi depuis une notification) : vu, le point rouge disparaît.
+  useEffect(() => { if (ouvert) marquerVu(`douze_${ouvert.code}`) }, [ouvert])
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-2">
+        {RUBRIQUES_12H.map((r) => {
+          const actif = rempli12h(page, r.code)
+          const nouveau = actif && nouveautes[`douze_${r.code}`] > 0
+          return (
+            <button key={r.code} type="button" disabled={!actif} onClick={() => ouvrir(r.code)}
+              aria-label={actif ? `${r.libelle}${nouveau ? ' (nouveau)' : ''}` : `${r.libelle} : pas encore publié`}
+              className={`relative min-h-20 rounded-2xl flex flex-col items-center justify-center gap-0.5 font-extrabold transition ${actif
+                ? 'bg-gradient-to-br from-mauve to-mauve-fonce text-white shadow-md shadow-mauve/25 active:scale-[.97]'
+                : 'bg-gray-100 text-gray-400 ring-1 ring-gray-200 cursor-not-allowed'}`}>
+              {nouveau && <span className="absolute top-2 right-2"><PointRouge /></span>}
+              <span className={`text-2xl ${actif ? '' : 'grayscale opacity-50'}`} aria-hidden="true">{r.icone}</span>
+              <span>{r.libelle}</span>
+              {!actif && <span className="text-[10px] font-semibold uppercase tracking-wide">Bientôt</span>}
+            </button>
+          )
+        })}
+      </div>
+      {ouvert && <Panneau12h page={page} code={ouvert.code} titre={`${ouvert.icone} ${ouvert.libelle}`} fermer={() => ouvrir(null)} />}
+    </>
+  )
+}
+
+function Panneau12h({ page, code, titre, fermer }: { page: Page12h; code: Rubrique12h; titre: string; fermer: () => void }) {
+  const c = contenu12h(page, code)
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => { if (e.key === 'Escape') fermer() }
+    document.addEventListener('keydown', touche)
+    const avant = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.removeEventListener('keydown', touche); document.body.style.overflow = avant }
+  }, [fermer])
+  return (
+    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center" role="dialog" aria-modal="true" aria-label={titre}>
+      <div className="absolute inset-0 bg-mauve-nuit/60 anim-fondu" onClick={fermer} />
+      <div className="relative w-full max-w-2xl max-h-[88dvh] overflow-y-auto bg-white rounded-t-3xl md:rounded-3xl p-5 shadow-2xl anim-fondu"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 1.25rem)' }}>
+        <div className="flex items-center gap-3 mb-3">
+          <h2 className="flex-1 text-xl font-extrabold text-mauve-nuit">{titre}</h2>
+          <button type="button" onClick={fermer} aria-label="Fermer" className="w-11 h-11 rounded-full grid place-items-center text-2xl text-mauve hover:bg-mauve-pale">×</button>
+        </div>
+        {c.texte && <p className="whitespace-pre-line text-base">{c.texte}</p>}
+        {c.image && (
+          <a href={urlAffiche(c.image)!} target="_blank" rel="noreferrer" className="block mt-3">
+            <img src={urlAffiche(c.image)!} alt={titre} className="w-full rounded-2xl ring-1 ring-mauve/10" />
+            <span className="block text-center text-sm text-mauve font-semibold mt-1">Toucher l'image pour l'agrandir</span>
+          </a>
+        )}
+        {c.maj && <p className="mt-3 text-xs text-gray-500">Mis à jour le {new Date(c.maj).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>}
+      </div>
     </div>
   )
 }

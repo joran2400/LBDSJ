@@ -14,8 +14,11 @@
   --color-succes: #1E6B34;
 }
 
-/* Taille de base 16 px (standard des applications mobiles). */
+/* Taille de base 16 px (standard des applications mobiles).
+   « light only » : l'application garde ses couleurs. Sans cela, le mode sombre de Samsung Internet
+   (et le « mode sombre forcé » de certains navigateurs) inverse les couleurs et rend des écrans illisibles. */
 html {
+  color-scheme: only light;
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
 }
@@ -42,6 +45,13 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 .defilement-x::-webkit-scrollbar { display: none; }
+
+/* Discussion : un appui long ne sélectionne pas le texte et n'ouvre pas le menu « Copier » du téléphone. */
+.sans-selection, .sans-selection * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 
 /* Apparition du menu latéral. */
 @keyframes glisser-gauche { from { transform: translateX(100%); } to { transform: translateX(0); } }

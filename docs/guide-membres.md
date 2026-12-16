@@ -1,9 +1,13 @@
 # Guide des membres – Application de La Boule du St Joseph
 
 ## Installer l'application sur mon téléphone
-Ouvrir l'adresse donnée par le club.
+Scanner le QR code (ou ouvrir l'adresse donnée par le club), puis **Menu → Installer l'application** : les
+étapes s'affichent pour **votre** navigateur (Chrome, Samsung Internet, Firefox, Edge, Opera, Safari).
 - **Android** (Chrome) : menu **⋮** → **Installer l'application**.
-- **iPhone** (Safari) : bouton **Partager** → **Sur l'écran d'accueil**.
+- **Samsung Internet** : **≡** → **Ajouter la page à** → **Écran d'accueil**.
+- **Firefox / Edge** : menu **⋮** / **⋯** → **Ajouter à l'écran d'accueil**.
+- **iPhone** (Safari, Chrome, Edge ou Firefox) : bouton **Partager** → **Sur l'écran d'accueil**.
+- Ouvert depuis un lecteur de QR code ou Facebook ? Choisir d'abord « Ouvrir dans le navigateur ».
 
 Le logo du club apparaît sur l'écran d'accueil : il suffit de toucher l'icône.
 
@@ -59,8 +63,8 @@ affiche le règlement dans l'application.
 **Menu → Coin des bénévoles** : pour chaque événement qui a besoin d'aide, je peux toucher
 **Je viens aider** (jour, heures, commentaire). Je vois mes propositions ; la liste complète est réservée à l'administrateur.
 
-## Occupation du boulodrome
-**Menu → Occupation du boulodrome** : j'annonce « Je vais jouer le … de …h à …h ».
+## Boulodrome
+**Menu → Boulodrome** : j'annonce « Je vais jouer le … de …h à …h ».
 Tout le monde voit qui vient jouer. Je peux modifier ou supprimer mes annonces.
 Les jours où le boulodrome est fermé sont affichés en haut (🔒) : on ne peut pas y annoncer de partie.
 
@@ -79,6 +83,9 @@ autant de fois que nécessaire. Je reçois une notification à chaque réponse d
 Menu → **Mon compte** → **Activer les notifications** (ou le bandeau 🔔 sur l'accueil) : vous recevez une
 notification pour chaque nouveau concours au calendrier et chaque nouvel article du club.
 Sur iPhone, installez d'abord l'application sur l'écran d'accueil.
+
+Sans notification, les **points rouges** indiquent aussi ce qui est nouveau depuis votre dernière visite : nouveaux
+concours, articles, photos du mur, tirage / repas / tombola des 12 Heures, annonces du boulodrome.
 
 ## Archives du club
 

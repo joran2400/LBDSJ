@@ -1,4 +1,4 @@
-// Occupation du boulodrome : « Je vais jouer le jj/mm de hh à hh ».
+// Boulodrome : annonces d'occupation « Je vais jouer le jj/mm de hh à hh ».
 // Simple annonce, visible par les membres. Le créateur ou l'admin peut la modifier ou la supprimer.
 // L'admin peut aussi FERMER le boulodrome certains jours (on ne peut alors plus y annoncer de partie).
 // Onglet « Prêt de matériel » : seulement pour les personnes choisies par l'admin (voir PretMateriel).
@@ -8,8 +8,10 @@ import { Bouton, CaseACocher, Carte, Champ, Chargement, Message, Titre } from '.
 import { prevenirLibre } from '../lib/notifications'
 import { PretMateriel, usePeutGererMateriel } from './PretMateriel'
 import { aujourdhui, dateCourte, dateLongue, heure } from '../lib/dates'
-import { supabase } from '../lib/supabase'
+import { erreurEnregistrement, supabase } from '../lib/supabase'
 import { useActualisation } from '../lib/direct'
+import { useNouveautes, useVu } from '../lib/nouveautes'
+import { PointRouge } from '../components/MiseEnPage'
 
 type Moment = 'journee' | 'matin' | 'apres_midi'
 type Fermeture = { id: string; jour_debut: string; jour_fin: string; motif: string | null; moment: Moment }
@@ -30,12 +32,15 @@ function chevauche(f: Fermeture, jour: string, debut: string, fin: string): bool
   if (f.moment === 'matin') return !!debut && debut < '12:00'
   return !!fin && fin > '12:00'
 }
-type Annonce = { id: string; profile_id: string; nom: string; prenom: string; jour: string; heure_debut: string; heure_fin: string }
+type Annonce = { id: string; profile_id: string; nom: string; prenom: string; jour: string; heure_debut: string; heure_fin: string; created_at?: string }
 
 export function Boulodrome() {
   const { profil, role } = useAuth()
   const peutMateriel = usePeutGererMateriel()
   const [onglet, setOnglet] = useState<'occupation' | 'materiel'>('occupation')
+  // Points rouges : nouvelles annonces (onglet Occupation) et nouveaux prêts (onglet Matériel).
+  const depuis = useVu(onglet === 'occupation' ? 'boulodrome' : null)
+  const nouveautes = useNouveautes()
   const [annonces, setAnnonces] = useState<Annonce[] | null>(null)
   const [fermetures, setFermetures] = useState<Fermeture[]>([])
   const [enModif, setEnModif] = useState<Annonce | null>(null)
@@ -70,7 +75,7 @@ export function Boulodrome() {
       ? await supabase.from('court_announcements').update(donnees).eq('id', enModif.id)
       : await supabase.from('court_announcements').insert({ ...donnees, profile_id: profil!.id })
     setEnvoi(false)
-    if (error) { setErreur('L\'enregistrement a échoué. Essayez de vous déconnecter puis de vous reconnecter.'); return }
+    if (error) { setErreur(erreurEnregistrement(error, 'L\'annonce n\'a pas pu être enregistrée')); return }
     setSucces(enModif ? 'Annonce modifiée.' : 'Annonce publiée.')
     vider()
     charger()
@@ -102,10 +107,11 @@ export function Boulodrome() {
 
   const onglets = peutMateriel && (
     <div role="tablist" className="grid grid-cols-2 gap-1.5 rounded-2xl bg-mauve-pale p-1">
-      {([['occupation', 'Occupation'], ['materiel', 'Prêt de matériel']] as const).map(([code, libelle]) => (
+      {([['occupation', 'Occupation', nouveautes.boulodrome], ['materiel', 'Prêt de matériel', nouveautes.materiel]] as const).map(([code, libelle, n]) => (
         <button key={code} type="button" role="tab" aria-selected={onglet === code} onClick={() => setOnglet(code)}
-          className={`min-h-11 rounded-xl font-bold transition ${onglet === code ? 'bg-mauve text-white shadow' : 'text-mauve hover:bg-white'}`}>
+          className={`min-h-11 rounded-xl font-bold transition inline-flex items-center justify-center gap-2 ${onglet === code ? 'bg-mauve text-white shadow' : 'text-mauve hover:bg-white'}`}>
           {libelle}
+          {n > 0 && onglet !== code && <PointRouge />}
         </button>
       ))}
     </div>
@@ -114,7 +120,7 @@ export function Boulodrome() {
   if (peutMateriel && onglet === 'materiel') {
     return (
       <div className="flex flex-col gap-4 max-w-3xl">
-        <Titre>Occupation du boulodrome</Titre>
+        <Titre>Boulodrome</Titre>
         {onglets}
         <PretMateriel />
       </div>
@@ -123,7 +129,7 @@ export function Boulodrome() {
 
   return (
     <div className="flex flex-col gap-4 max-w-2xl">
-      <Titre>Occupation du boulodrome</Titre>
+      <Titre>Boulodrome</Titre>
       {onglets}
 
       {/* Jours de fermeture décidés par l'admin */}
@@ -186,7 +192,8 @@ export function Boulodrome() {
           <ul className="flex flex-col gap-2">
             {liste.map((a) => (
               <li key={a.id} className="border-l-4 border-mauve pl-3">
-                <p><strong>{a.prenom} {a.nom}</strong> — de {heure(a.heure_debut)} à {heure(a.heure_fin)}</p>
+                <p><strong>{a.prenom} {a.nom}</strong> — de {heure(a.heure_debut)} à {heure(a.heure_fin)}
+                  {!!depuis && !!a.created_at && a.created_at > depuis && a.profile_id !== profil?.id && <> <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-erreur text-white align-middle"><span className="w-1.5 h-1.5 rounded-full bg-white" />Nouveau</span></>}</p>
                 {(a.profile_id === profil?.id || role === 'admin') && (
                   <div className="flex flex-wrap gap-2 mt-1">
                     <Bouton variante="secondaire" onClick={() => modifier(a)}>Modifier</Bouton>
@@ -222,7 +229,7 @@ function FermerBoulodrome({ apres }: { apres: () => void }) {
     setEnvoi(true)
     const { error } = await supabase.from('fermetures_boulodrome')
       .insert({ jour_debut: du, jour_fin: fin, moment, motif: motif.trim() || null })
-    if (error) { setEnvoi(false); setErreur("L'enregistrement a échoué. Essayez de vous déconnecter puis de vous reconnecter."); return }
+    if (error) { setEnvoi(false); setErreur(erreurEnregistrement(error, 'La fermeture n\'a pas pu être enregistrée')); return }
     if (prevenir) {
       const quand = fin !== du ? `du ${dateCourte(du)} au ${dateCourte(fin)}` : `le ${dateCourte(du)}`
       await prevenirLibre({

@@ -13,7 +13,7 @@ import {
   VISIBILITES, degradeRubrique, estPasse, etatInscriptions, formulesDe, libelleRubrique, oublierEvenements, publicDuType, useEvenements, useTypesEvenements,
 } from '../lib/evenements'
 import { texteNbJoueurs } from '../lib/inscriptions'
-import { supabase } from '../lib/supabase'
+import { erreurEnregistrement, supabase } from '../lib/supabase'
 
 export function DetailEvenement() {
   const { id } = useParams()
@@ -36,7 +36,7 @@ export function DetailEvenement() {
 
   const supprimer = async () => {
     const { error } = await supabase.from('events').delete().eq('id', e.id)
-    if (error) { setErreurSuppr('La suppression a échoué. Essayez de vous déconnecter puis de vous reconnecter.'); return }
+    if (error) { setErreurSuppr(erreurEnregistrement(error, 'La suppression a échoué')); return }
     oublierEvenements()
     naviguer(`/calendrier?r=${e.rubrique}`, { replace: true })
   }

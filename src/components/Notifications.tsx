@@ -2,8 +2,10 @@
 //  - BlocNotifications : réglage complet (page « Mon compte »)
 //  - BandeauNotifications : invitation discrète sur l'accueil, qu'on peut masquer
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
-import { activerNotifications, desactiverNotifications, testerNotifications, useEtatNotifications } from '../lib/notifications'
+import { activerNotifications, desactiverNotifications, raisonIndisponible, testerNotifications, useEtatNotifications } from '../lib/notifications'
+import { conseilsRetard, detecterNavigateur } from '../lib/navigateur'
 import { Bouton, Carte, CaseACocher, Message } from './ui'
 
 function texteQuoi(admin: boolean): string {
@@ -68,28 +70,25 @@ export function BlocNotifications() {
         <details className="text-sm text-gray-700">
           <summary className="font-semibold text-mauve cursor-pointer">Les notifications arrivent en retard ?</summary>
           <ul className="list-disc pl-5 mt-1 flex flex-col gap-1">
-            <li><strong>Android</strong> : Paramètres → Applications → <strong>Chrome</strong> (et LBDSJ s'il apparaît) →
-              Batterie → choisir <strong>« Non restreinte »</strong> (ou « Pas d'optimisation »).</li>
-            <li><strong>Samsung</strong> : Paramètres → Batterie → Limites d'utilisation en arrière-plan → retirer Chrome des
-              applications « en veille » ou « en veille prolongée ».</li>
-            <li>Vérifier que les notifications de Chrome sont autorisées et que le mode « Ne pas déranger » est coupé.</li>
-            <li><strong>iPhone</strong> : l'application doit être ouverte depuis l'icône de l'écran d'accueil, pas depuis Safari.</li>
+            {conseilsRetard(detecterNavigateur()).map((c) => <li key={c}>{c}</li>)}
           </ul>
         </details>
       )}
       {etat === 'inactives' && <Bouton disabled={occupe} onClick={() => agir(true)} className="self-start">Activer les notifications</Bouton>}
       {etat === 'refusees' && (
         <Message type="info">
-          Les notifications sont bloquées pour l'application. Pour les autoriser : réglages du téléphone → Notifications
-          (ou, dans le navigateur, le cadenas à côté de l'adresse → Notifications).
+          Les notifications sont bloquées pour l'application. Pour les autoriser : touchez le cadenas (ou ⓘ) à gauche de
+          l'adresse → Autorisations → Notifications. Application installée : réglages du téléphone → Applications →
+          LBDSJ (ou {detecterNavigateur().libelle}) → Notifications.
         </Message>
       )}
       {etat === 'iphone-a-installer' && (
         <Message type="info">
-          Sur iPhone, installez d'abord l'application : bouton Partager → « Sur l'écran d'accueil », puis ouvrez-la depuis l'icône.
+          Sur iPhone, installez d'abord l'application : bouton Partager → « Sur l'écran d'accueil », puis ouvrez-la depuis l'icône.{' '}
+          <Link to="/installer" className="font-bold underline">Voir comment faire</Link>
         </Message>
       )}
-      {etat === 'indisponible' && <Message type="info">Ce navigateur ne permet pas les notifications.</Message>}
+      {etat === 'indisponible' && <Message type="info">{raisonIndisponible()}</Message>}
       {erreur && <Message type="erreur">{erreur}</Message>}
     </Carte>
   )

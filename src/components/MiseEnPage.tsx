@@ -11,6 +11,8 @@ import { entreesBarre, sectionsMenu } from './menu'
 import { useEnLigne } from './useEnLigne'
 import { useAlertesAdmin } from '../lib/alertesAdmin'
 import { useAccesBureau, useNonLusBureau } from '../lib/bureau'
+import { nouveautesDe, useNouveautes, useSuiviNouveautes } from '../lib/nouveautes'
+import { estInstallee } from '../lib/navigateur'
 
 export function MiseEnPage() {
   const { role, profil } = useAuth()
@@ -19,6 +21,12 @@ export function MiseEnPage() {
   const alertes = useAlertesAdmin()  // compteur rouge sur « Admin » (toujours 0 pour les autres)
   const accesBureau = useAccesBureau()
   const nonLus = useNonLusBureau()
+  useSuiviNouveautes() // points rouges « nouveau » de toutes les rubriques
+  const nouveautes = useNouveautes()
+  const totalAdmin = alertes.total + nouveautes.admin_inscriptions
+  // Bouton « Menu » : point rouge si une rubrique absente de la barre du bas a du nouveau.
+  const menuNouveau = sectionsMenu(role).flatMap((x) => x.entrees)
+    .some((e) => !liens.some((l) => l.vers === e.vers) && nouveautesDe(e.vers, nouveautes) > 0)
   const { pathname } = useLocation()
   const [menuOuvert, setMenuOuvert] = useState(false)
   const fermerMenu = useCallback(() => setMenuOuvert(false), [])
@@ -66,7 +74,8 @@ export function MiseEnPage() {
                   }`}
               >
                 {l.icone(18)}{l.court ?? l.libelle}
-                {l.vers === '/admin' && <PastilleRouge n={alertes.total} />}
+                {l.vers === '/admin' && <PastilleRouge n={totalAdmin} />}
+                {nouveautesDe(l.vers, nouveautes) > 0 && pathname !== l.vers && <PointRouge />}
               </NavLink>
             ))}
           </nav>
@@ -120,7 +129,8 @@ export function MiseEnPage() {
                       isActive ? 'bg-mauve text-white' : 'text-mauve-fonce/70 group-hover:bg-mauve-clair'
                     }`}>
                       {l.icone(22)}
-                      {l.vers === '/admin' && <PastilleRouge n={alertes.total} flottante />}
+                      {l.vers === '/admin' && <PastilleRouge n={totalAdmin} flottante />}
+                      {nouveautesDe(l.vers, nouveautes) > 0 && !isActive && <PointRouge flottant />}
                     </span>
                     <span className={`text-[11px] leading-tight text-center ${isActive ? 'font-bold text-mauve' : 'font-medium text-gray-600'}`}>
                       {l.court ?? l.libelle}
@@ -138,6 +148,7 @@ export function MiseEnPage() {
             >
               <span className={`relative grid place-items-center w-14 h-8 rounded-full ${menuOuvert ? 'bg-mauve text-white' : 'text-mauve-fonce/70 group-hover:bg-mauve-clair'}`}>
                 <IconeMenu taille={22} />
+                {menuNouveau && !menuOuvert && <PointRouge flottant />}
               </span>
               <span className="text-[11px] leading-tight font-medium text-gray-600">Menu</span>
             </button>
@@ -192,6 +203,7 @@ function MenuLateral({ fermer }: { fermer: () => void }) {
   const alertes = useAlertesAdmin()
   const accesBureau = useAccesBureau()
   const nonLus = useNonLusBureau()
+  const nouveautes = useNouveautes()
   const naviguer = useNavigate()
   const panneau = useRef<HTMLDivElement>(null)
 
@@ -266,7 +278,8 @@ function MenuLateral({ fermer }: { fermer: () => void }) {
                     >
                       <span className="w-9 h-9 rounded-lg bg-mauve/10 text-mauve grid place-items-center shrink-0">{l.icone(20)}</span>
                       <span className="flex-1">{l.libelle}</span>
-                      {l.vers === '/admin' && <PastilleRouge n={alertes.total} />}
+                      {l.vers === '/admin' && <PastilleRouge n={alertes.total + nouveautes.admin_inscriptions} />}
+                      {nouveautesDe(l.vers, nouveautes) > 0 && <PointRouge />}
                       <IconeChevron taille={18} className="text-mauve/40" />
                     </NavLink>
                   </li>
@@ -274,6 +287,14 @@ function MenuLateral({ fermer }: { fermer: () => void }) {
               </ul>
             </div>
           ))}
+          {!estInstallee() && (
+            <NavLink to="/installer" onClick={fermer}
+              className="flex items-center gap-3 min-h-12 px-3 rounded-xl font-semibold text-gray-800 hover:bg-mauve-pale">
+              <span className="w-9 h-9 rounded-lg bg-mauve/10 grid place-items-center shrink-0 text-lg" aria-hidden="true">📲</span>
+              <span className="flex-1">Installer l'application</span>
+              <IconeChevron taille={18} className="text-mauve/40" />
+            </NavLink>
+          )}
         </nav>
 
         {role !== 'invite' && (
@@ -290,6 +311,14 @@ function MenuLateral({ fermer }: { fermer: () => void }) {
         )}
       </div>
     </div>
+  )
+}
+
+// Point rouge sans chiffre : « il y a du nouveau ici ».
+export function PointRouge({ flottant = false }: { flottant?: boolean }) {
+  return (
+    <span aria-label="Nouveau" role="img"
+      className={`w-2.5 h-2.5 rounded-full bg-erreur ring-2 ring-white shrink-0 ${flottant ? 'absolute top-0 right-2.5' : ''}`} />
   )
 }
 

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { useActualisation } from './direct'
 import { reduirePhoto } from './archives'
 import { prevenirDepotPhoto } from './notifications'
-import { supabase } from './supabase'
+import { erreurEnregistrement, supabase } from './supabase'
 
 const BUCKET = 'mur'
 export const MAX_PHOTOS = 10
@@ -66,9 +66,9 @@ export async function deposer(fichiers: File[], legende: string, authUserId: str
     if (error || !data) throw error ?? new Error()
     // L'admin est prévenu (pas grave si ça échoue : il voit le dépôt dans son espace).
     await prevenirDepotPhoto(data.id).catch(() => undefined)
-  } catch {
+  } catch (e) {
     await effacerPhotos(chemins)
-    throw new Error("L'envoi a échoué. Essayez de vous déconnecter puis de vous reconnecter.")
+    throw new Error(erreurEnregistrement(e as { message?: string }, "L'envoi des photos a échoué"))
   }
 }
 

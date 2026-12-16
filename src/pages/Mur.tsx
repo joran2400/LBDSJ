@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '../auth/Auth'
 import { Visionneuse, type PhotoVue } from '../components/Visionneuse'
 import { Bouton, Carte, Chargement, Message, Titre } from '../components/ui'
+import { useVu } from '../lib/nouveautes'
 import { MAX_LEGENDE, MAX_PHOTOS, deposer, retirer, urlPhotoMur, useMur, type PostMur } from '../lib/mur'
 
 const formatDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' })
@@ -14,6 +15,7 @@ export function Mur() {
   const { posts, erreur } = useMur()
   const [vue, setVue] = useState<{ photos: PhotoVue[]; depart: number } | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const depuis = useVu('mur') // photos arrivées depuis ma dernière visite : « Nouveau »
 
   const validees = (posts ?? []).filter((p) => p.statut === 'validee')
   // Mes dépôts en attente (l'admin les gère dans son espace).
@@ -40,7 +42,8 @@ export function Mur() {
       {!posts && !erreur && <Chargement />}
       {posts && validees.length === 0 && <Message type="info">Aucune photo pour le moment.</Message>}
       <div className="flex flex-col gap-3">
-        {validees.map((p) => <CartePost key={p.id} post={p} ouvrir={setVue} />)}
+        {validees.map((p) => <CartePost key={p.id} post={p} ouvrir={setVue}
+          nouveau={!!depuis && !!p.valide_at && p.valide_at > depuis && p.auteur_id !== profil?.id} />)}
       </div>
 
       {vue && <Visionneuse photos={vue.photos} depart={vue.depart} fermer={() => setVue(null)} />}
@@ -48,8 +51,8 @@ export function Mur() {
   )
 }
 
-export function CartePost({ post: p, ouvrir, attente = false, actions }: {
-  post: PostMur; ouvrir: (v: { photos: PhotoVue[]; depart: number }) => void; attente?: boolean; actions?: ReactNode
+export function CartePost({ post: p, ouvrir, attente = false, actions, nouveau = false }: {
+  post: PostMur; ouvrir: (v: { photos: PhotoVue[]; depart: number }) => void; attente?: boolean; actions?: ReactNode; nouveau?: boolean
 }) {
   const { role, profil } = useAuth()
   const [confirmer, setConfirmer] = useState(false)
@@ -73,6 +76,7 @@ export function CartePost({ post: p, ouvrir, attente = false, actions }: {
             className="aspect-square rounded-xl bg-mauve text-white font-extrabold text-xl">+{n - 5}</button>
         )}
       </div>
+      {nouveau && <span className="self-start inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold bg-erreur text-white"><span className="w-1.5 h-1.5 rounded-full bg-white" />Nouveau</span>}
       <p className="whitespace-pre-line">{p.legende}</p>
       <p className="text-sm text-gray-600">
         {attente ? <span className="font-bold text-amber-700">⏳ En attente de validation · </span> : null}

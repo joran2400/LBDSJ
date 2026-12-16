@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/Auth'
 import { reduirePhoto } from './archives'
 import { useActualisation } from './direct'
-import { supabase } from './supabase'
+import { erreurEnregistrement, supabase } from './supabase'
 
 const BUCKET = 'bureau'
 export const MAX_TEXTE = 4000
@@ -134,14 +134,14 @@ export async function envoyerMessage(texte: string, photo: File | null, authUser
     .select('id, auteur_id, auteur_nom, texte, photo, created_at').single()
   if (error || !data) {
     if (chemin) await supabase.storage.from(BUCKET).remove([chemin, chemin.replace(/\.jpg$/, '-mini.jpg')])
-    throw new Error("Le message n'est pas parti. Essayez de vous déconnecter puis de vous reconnecter.")
+    throw new Error(erreurEnregistrement(error, "Le message n'est pas parti"))
   }
   return data as MessageBureau
 }
 
 export async function supprimerMessage(m: MessageBureau) {
   const { error } = await supabase.from('bureau_messages').delete().eq('id', m.id)
-  if (error) throw new Error('La suppression a échoué. Essayez de vous déconnecter puis de vous reconnecter.')
+  if (error) throw new Error(erreurEnregistrement(error, 'La suppression a échoué'))
   if (m.photo) await supabase.storage.from(BUCKET).remove([m.photo, m.photo.replace(/\.jpg$/, '-mini.jpg')])
 }
 
@@ -197,11 +197,11 @@ export async function enregistrerAccesBureau(ids: string[]) {
   const ajouter = ids.filter((id) => !avant.includes(id))
   if (retirer.length) {
     const { error } = await supabase.from('bureau_membres').delete().in('profile_id', retirer)
-    if (error) throw new Error("La liste n'a pas pu être enregistrée. Essayez de vous déconnecter puis de vous reconnecter.")
+    if (error) throw new Error(erreurEnregistrement(error, "La liste n'a pas pu être enregistrée"))
   }
   if (ajouter.length) {
     const { error } = await supabase.from('bureau_membres').insert(ajouter.map((profile_id) => ({ profile_id })))
-    if (error) throw new Error("La liste n'a pas pu être enregistrée. Essayez de vous déconnecter puis de vous reconnecter.")
+    if (error) throw new Error(erreurEnregistrement(error, "La liste n'a pas pu être enregistrée"))
   }
 }
 
@@ -243,12 +243,12 @@ export function useReactionsBureau(actif: boolean) {
     if (mienne?.emoji === emoji) {
       setReactions(autres)
       const { error } = await supabase.from('bureau_reactions').delete().eq('message_id', messageId).eq('profile_id', profilId)
-      if (error) { setReactions(avant); throw new Error("La réaction n'a pas pu être retirée. Essayez de vous déconnecter puis de vous reconnecter.") }
+      if (error) { setReactions(avant); throw new Error(erreurEnregistrement(error, "La réaction n'a pas pu être retirée")) }
     } else {
       setReactions([...autres, { message_id: messageId, profile_id: profilId, emoji }])
       const { error } = await supabase.from('bureau_reactions')
         .upsert({ message_id: messageId, profile_id: profilId, emoji }, { onConflict: 'message_id,profile_id' })
-      if (error) { setReactions(avant); throw new Error("La réaction n'a pas pu être envoyée. Essayez de vous déconnecter puis de vous reconnecter.") }
+      if (error) { setReactions(avant); throw new Error(erreurEnregistrement(error, "La réaction n'a pas pu être envoyée")) }
     }
   }
   return { reactions, reagir }

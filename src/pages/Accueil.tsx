@@ -11,6 +11,8 @@ import { BandeauNotifications } from '../components/Notifications'
 import { Chargement, Message } from '../components/ui'
 import { dateLongue, heure } from '../lib/dates'
 import { useAlertesAdmin } from '../lib/alertesAdmin'
+import { nouveautesDe, useNouveautes } from '../lib/nouveautes'
+import { PointRouge } from '../components/MiseEnPage'
 import {
   COULEURS_RUBRIQUE, estPasse, etatInscriptions, libelleRubrique, trierParDate, useEvenements, useTypesEvenements, type Evenement,
 } from '../lib/evenements'
@@ -28,6 +30,7 @@ export function Accueil() {
   const typeDe = (e: Evenement) => types?.find((t) => t.code === e.type_code)
 
   const tuiles = tuilesAccueil(role)
+  const nouveautes = useNouveautes()
 
   return (
     <div className="flex flex-col gap-6">
@@ -76,8 +79,14 @@ export function Accueil() {
               ) : (
                 <Link
                   to={l.vers}
-                  className={`h-full flex items-center justify-center gap-1.5 text-center rounded-2xl bg-white p-3 shadow-sm ring-1 ring-mauve/10 hover:ring-mauve/30 active:scale-[.98] transition flex-col`}
+                  className={`relative h-full flex items-center justify-center gap-1.5 text-center rounded-2xl bg-white p-3 shadow-sm ring-1 active:scale-[.98] transition flex-col ${
+                    nouveautesDe(l.vers, nouveautes) > 0 ? 'ring-erreur/40' : 'ring-mauve/10 hover:ring-mauve/30'}`}
                 >
+                  {nouveautesDe(l.vers, nouveautes) > 0 && (
+                    <span className="absolute top-2 right-2 flex items-center gap-1 text-[10px] font-extrabold uppercase text-erreur">
+                      <PointRouge />
+                    </span>
+                  )}
                   <span className="w-11 h-11 rounded-xl bg-mauve-clair text-mauve grid place-items-center">{l.icone(22)}</span>
                   <span className="text-xs font-bold leading-tight text-gray-800">{l.court ?? l.libelle}</span>
                 </Link>
@@ -152,13 +161,17 @@ function ProchainEvenement({ e, etat }: { e: Evenement; etat: string | null }) {
 
 // Admin : ce qui attend, bien visible en rouge (demandes de compte, liste d'attente, messages).
 function AlertesAccueil() {
-  const { demandes, attente, messages, total } = useAlertesAdmin()
+  const { demandes, attente, messages, photos, total: totalAlertes } = useAlertesAdmin()
+  const { admin_inscriptions: inscrits } = useNouveautes()
+  const total = totalAlertes + inscrits
   if (!total) return null
   const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
   const lignes = [
     demandes > 0 && { vers: '/admin/comptes', texte: `${pluriel(demandes, 'demande')} de compte sociétaire à valider` },
     attente > 0 && { vers: '/admin/liste-attente', texte: `${pluriel(attente, 'nouvelle inscription')} en liste d'attente (12 Heures)` },
     messages > 0 && { vers: '/admin/messages', texte: `${pluriel(messages, 'message')} non lu${messages > 1 ? 's' : ''}` },
+    photos > 0 && { vers: '/admin/mur', texte: `${pluriel(photos, 'photo')} du mur à valider` },
+    inscrits > 0 && { vers: '/admin/inscriptions', texte: `${pluriel(inscrits, 'nouvelle inscription')} aux concours` },
   ].filter((x): x is { vers: string; texte: string } => !!x)
   return (
     <section aria-label="À traiter" className="rounded-2xl bg-red-50 ring-2 ring-erreur p-3 flex flex-col gap-1.5">

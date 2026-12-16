@@ -1,4 +1,4 @@
-// Prêt de matériel : onglet de « Occupation du boulodrome ».
+// Prêt de matériel : onglet de la rubrique « Boulodrome ».
 // Visible seulement par les personnes choisies par l'admin (et l'admin).
 //  - noter un prêt : quoi, combien, à qui (personne extérieure, ou « pour nous-mêmes »), date ;
 //  - tableau des prêts en cours, avec un bouton « Rendu » (pour la personne qui a créé
@@ -9,8 +9,9 @@ import { useAuth } from '../auth/Auth'
 import { Bouton, CaseACocher, Carte, Champ, Message } from '../components/ui'
 import { aujourdhui, dateCourte } from '../lib/dates'
 import { useActualisation } from '../lib/direct'
+import { useVu } from '../lib/nouveautes'
 import { chargerMembres, nomComplet, type MembreClub } from '../lib/inscriptions'
-import { supabase } from '../lib/supabase'
+import { erreurEnregistrement, supabase } from '../lib/supabase'
 
 type Pret = {
   id: string
@@ -22,6 +23,7 @@ type Pret = {
   date_pret: string
   cree_par: string | null
   date_retour_prevue: string | null
+  created_at: string
 }
 
 // Accès à l'onglet : la base répond (admin ou personne choisie).
@@ -41,6 +43,7 @@ export function PretMateriel() {
   const [prets, setPrets] = useState<Pret[] | null>(null)
   const [membres, setMembres] = useState<MembreClub[]>([])
   const [erreur, setErreur] = useState<string | null>(null)
+  const depuis = useVu('materiel') // prêts notés depuis ma dernière visite : « Nouveau »
 
   const charger = useCallback(() => {
     supabase.from('prets_materiel').select('*').order('date_pret', { ascending: false }).order('created_at', { ascending: false })
@@ -83,7 +86,8 @@ export function PretMateriel() {
         <h2 className="text-lg font-extrabold text-mauve">Prêts en cours ({enCours.length})</h2>
         {prets && enCours.length === 0 && <p className="text-gray-700">Aucun matériel prêté en ce moment.</p>}
         {enCours.length > 0 && (
-          <TableauPrets prets={enCours} aQui={aQui} nomMembre={nomMembre} peutRendre={peutRendre} rendre={rendre} />
+          <TableauPrets prets={enCours} aQui={aQui} nomMembre={nomMembre} peutRendre={peutRendre} rendre={rendre}
+            nouveau={(p) => !!depuis && p.created_at > depuis && p.cree_par !== profil?.id} />
         )}
       </Carte>
 
@@ -95,7 +99,8 @@ export function PretMateriel() {
 // ---------------------------------------------------------------------
 // Tableau des prêts (lignes empilées sur téléphone, vrai tableau sur ordinateur)
 // ---------------------------------------------------------------------
-function TableauPrets({ prets, aQui, nomMembre, peutRendre, rendre }: {
+function TableauPrets({ prets, aQui, nomMembre, peutRendre, rendre, nouveau }: {
+  nouveau: (p: Pret) => boolean
   prets: Pret[]
   aQui: (p: Pret) => string
   nomMembre: (id: string | null) => string
@@ -146,7 +151,7 @@ function TableauPrets({ prets, aQui, nomMembre, peutRendre, rendre }: {
         {prets.map((p) => (
           <li key={p.id} className="py-2.5 flex items-center gap-3">
             <div className="flex-1 min-w-0">
-              <p className="font-bold">{p.quantite ? `${p.quantite} × ` : ''}{p.materiel}</p>
+              <p className="font-bold">{p.quantite ? `${p.quantite} × ` : ''}{p.materiel} {nouveau(p) && <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-erreur text-white align-middle"><span className="w-1.5 h-1.5 rounded-full bg-white" />Nouveau</span>}</p>
               <p className="text-sm">à <strong>{aQui(p)}</strong></p>
               <p className="text-xs text-gray-600">
                 le {dateCourte(p.date_pret)}
@@ -174,7 +179,7 @@ function TableauPrets({ prets, aQui, nomMembre, peutRendre, rendre }: {
         <tbody>
           {prets.map((p) => (
             <tr key={p.id} className="border-b border-mauve/10 last:border-0">
-              <td className="py-2 pr-3 font-bold">{p.materiel}</td>
+              <td className="py-2 pr-3 font-bold">{p.materiel} {nouveau(p) && <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-erreur text-white align-middle"><span className="w-1.5 h-1.5 rounded-full bg-white" />Nouveau</span>}</td>
               <td className="py-2 pr-3">{p.quantite ?? '—'}</td>
               <td className="py-2 pr-3">{aQui(p)}</td>
               <td className="py-2 pr-3">{dateCourte(p.date_pret)}</td>
@@ -221,7 +226,7 @@ function NouveauPret({ apres }: { apres: () => void }) {
       date_retour_prevue: retour || null,
     })
     setEnvoi(false)
-    if (error) { setErreur('Le prêt n\'a pas pu être enregistré. Essayez de vous déconnecter puis de vous reconnecter.'); return }
+    if (error) { setErreur(erreurEnregistrement(error, 'Le prêt n\'a pas pu être enregistré')); return }
     setSucces('Prêt enregistré.')
     setMateriel(''); setQuantite(''); setPourNous(false); setPrenom(''); setNom(''); setDate(aujourdhui()); setRetour('')
     apres()

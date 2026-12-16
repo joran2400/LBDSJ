@@ -5,6 +5,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { IconeOeil, IconeOeilBarre } from '../components/Icones'
 import { Bouton, Champ, Message } from '../components/ui'
+import { detecterNavigateur, estInstallee } from '../lib/navigateur'
 
 export function Connexion() {
   const { session, profil, seConnecter, entrerEnInvite } = useAuth()
@@ -98,6 +99,22 @@ export function Connexion() {
           className="w-full min-h-14 rounded-2xl bg-mauve-nuit text-white text-lg font-extrabold shadow-lg shadow-mauve-nuit/20 hover:bg-mauve-fonce active:scale-[.99] transition">
           Entrer en visiteur
         </button>
+
+        {/* Pas encore installée : lien vers les étapes adaptées au navigateur */}
+        {!estInstallee() && (
+          <Link to="/installer"
+            className={`flex items-center gap-3 rounded-2xl p-3 ring-1 active:scale-[.99] transition ${detecterNavigateur().nom === 'integre'
+              ? 'bg-red-50 ring-erreur/40' : 'bg-white/70 ring-mauve/20'}`}>
+            <span className="text-2xl" aria-hidden="true">📲</span>
+            <span className="flex-1 text-sm">
+              <b className="text-mauve-nuit">Installer l'application sur mon téléphone</b>
+              {detecterNavigateur().nom === 'integre' && (
+                <span className="block text-erreur font-semibold">Vous êtes dans le navigateur d'une autre application : ouvrez la page dans votre navigateur habituel.</span>
+              )}
+            </span>
+            <span className="text-mauve text-xl font-bold" aria-hidden="true">›</span>
+          </Link>
+        )}
       </div>
     </div>
   )

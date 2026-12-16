@@ -25,11 +25,20 @@ export function ChangerMotDePasse() {
     if (error) {
       setEnvoi(false)
       setErreur(/different/i.test(error.message)
-        ? 'Choisissez un mot de passe différent du mot de passe provisoire.'
-        : 'Le changement a échoué. Essayez de vous déconnecter puis de vous reconnecter.')
+        ? 'C\'est déjà votre mot de passe actuel : choisissez-en un autre (différent du mot de passe provisoire).'
+        : /weak|pwned|leaked/i.test(error.message)
+          ? 'Ce mot de passe est trop facile à deviner. Choisissez-en un autre (mélangez lettres et chiffres).'
+          : /fetch|network|load failed/i.test(error.message) || !navigator.onLine
+            ? 'Pas de connexion internet : votre mot de passe n\'a pas été changé. Réessayez une fois connecté.'
+            : /session|jwt|expired|reauth/i.test(error.message)
+              ? 'Votre session a expiré. Déconnectez-vous, reconnectez-vous avec le mot de passe provisoire, puis recommencez.'
+              : 'Le changement n\'a pas abouti. Réessayez dans un instant.')
       return
     }
-    await supabase.rpc('mot_de_passe_change')
+    // Nouveau mot de passe enregistré : la base lève d'elle-même l'obligation de le changer.
+    // (Appel gardé par sécurité, avec un deuxième essai en cas de souci passager.)
+    const { error: e1 } = await supabase.rpc('mot_de_passe_change')
+    if (e1) await supabase.rpc('mot_de_passe_change')
     await rechargerProfil()
     setEnvoi(false)
     naviguer('/', { replace: true, state: { message: 'Votre mot de passe a été changé.' } })

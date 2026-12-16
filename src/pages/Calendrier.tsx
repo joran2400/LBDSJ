@@ -7,6 +7,7 @@ import { useAuth } from '../auth/Auth'
 import { CarteEvenement } from '../components/CarteEvenement'
 import { BoutonLien, Chargement, Message, Titre } from '../components/ui'
 import { aujourdhui, dateLongue } from '../lib/dates'
+import { IdsNouveaux, useIdsNouveaux, useVu } from '../lib/nouveautes'
 import {
   COULEURS_RUBRIQUE, RUBRIQUES, aLieuLe, casesDuMois, estPasse, nomDuMois, trierParDate, useEvenements, useTypesEvenements,
   type Evenement, type Rubrique, type TypeEvenement,
@@ -21,6 +22,8 @@ export function Calendrier() {
   const vue = params.get('vue') === 'mois' ? 'mois' : 'liste'
   const { evenements, erreur } = useEvenements()
   const types = useTypesEvenements()
+  // Nouveaux événements depuis ma dernière visite : marqués « Nouveau ».
+  const nouveaux = useIdsNouveaux('evenement', useVu('calendrier'))
 
   const changer = (r: Filtre, v: string) =>
     setParams(r === 'tout' ? { vue: v } : { r, vue: v }, { replace: true })
@@ -35,6 +38,7 @@ export function Calendrier() {
     (evenements ?? []).filter((e) => !estPasse(e) && (r === 'tout' || e.rubrique === r)).length
 
   return (
+    <IdsNouveaux.Provider value={nouveaux}>
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <Titre>Calendrier et inscriptions</Titre>
@@ -100,6 +104,7 @@ export function Calendrier() {
       {evenements && vue === 'liste' && <VueListe liste={filtres} typeDe={typeDe} avecRubrique={filtre === 'tout'} />}
       {evenements && vue === 'mois' && <VueMois liste={filtres} typeDe={typeDe} avecRubrique={filtre === 'tout'} />}
     </div>
+    </IdsNouveaux.Provider>
   )
 }
 

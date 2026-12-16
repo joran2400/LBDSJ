@@ -21,6 +21,7 @@ function aLaDemande<N extends string>(charger: () => Promise<Record<N, Component
 }
 
 const MotDePasseOublie = aLaDemande(() => import('./pages/MotDePasseOublie'), 'MotDePasseOublie')
+const Installer = aLaDemande(() => import('./pages/Installer'), 'Installer')
 const DemandeCompte = aLaDemande(() => import('./pages/DemandeCompte'), 'DemandeCompte')
 const ChangerMotDePasse = aLaDemande(() => import('./pages/ChangerMotDePasse'), 'ChangerMotDePasse')
 const Plus = aLaDemande(() => import('./pages/Plus'), 'Plus')
@@ -83,6 +84,7 @@ export default function App() {
       <Suspense fallback={<Chargement />}><Routes>
         <Route path="/demande-compte" element={<DemandeCompte />} />
         <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
+        <Route path="/installer" element={<Installer />} />
         <Route path="*" element={<Connexion />} />
       </Routes></Suspense>
     )
@@ -111,6 +113,7 @@ export default function App() {
       <Route path="/connexion" element={<Connexion />} />
       <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
       <Route path="/demande-compte" element={<DemandeCompte />} />
+      <Route path="/installer" element={<Installer />} />
       <Route element={<MiseEnPage />}>
         <Route path="/" element={<Accueil />} />
         <Route path="/calendrier" element={<Calendrier />} />

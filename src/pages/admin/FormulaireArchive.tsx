@@ -10,7 +10,7 @@ import {
   CATEGORIES_ARCHIVES, effacerFichiers, envoyerDocument, envoyerPhoto, lecteurVideo, oublierArchives, urlMiniature,
   type Article, type CategorieArchive, type Document,
 } from '../../lib/archives'
-import { supabase } from '../../lib/supabase'
+import { erreurEnregistrement, supabase } from '../../lib/supabase'
 import { OptionsPublication } from '../../components/Notifications'
 import { apresPublication } from '../../lib/actualite'
 
@@ -113,7 +113,7 @@ export function FormulaireArchive() {
       : await supabase.from('archives').insert(valeurs).select('id').single()
     if (r.error || !r.data) {
       setEnregistrement(false)
-      setErreur("L'enregistrement a échoué. Essayez de vous déconnecter puis de vous reconnecter.")
+      setErreur(erreurEnregistrement(r.error, "L'enregistrement a échoué"))
       return
     }
     const encoreUtilises = new Set([...photos, ...documents.map((d) => d.chemin)])

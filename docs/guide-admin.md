@@ -82,8 +82,16 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
   rien pour les concours sociétaires.
 
 ## 12 Heures Boulistes
-- **Page 12 Heures** : téléverser l'**affiche** (photo ou image), date, horaires, repas, tirage,
+- **Page 12 Heures** : téléverser l'**affiche** (photo ou image), date, horaires,
   et ajouter des **blocs** libres (titre + texte) : règlement, lots… Puis **Enregistrer la page**.
+- **Tirage, Repas, Tombola** : trois boutons en haut de la page, **grisés** tant qu'ils sont vides. Remplissez
+  le texte (et une image si besoin) : le bouton s'active avec un **point rouge** pour tout le monde. La case
+  « 🔔 Prévenir tout le monde » se coche toute seule quand vous modifiez : une notification part à l'enregistrement.
+
+## Points rouges
+Sur l'accueil, le menu et l'espace admin, un **point rouge** signale ce qui est nouveau depuis votre dernière visite :
+nouvelles inscriptions aux concours (avec le nombre par concours), messages, demandes de compte, photos à valider,
+liste d'attente, annonces du boulodrome et prêts de matériel.
 - **Liste d'attente 12 Heures** : les personnes dans l'ordre d'arrivée, export Excel/CSV, impression.
 
 ## Messages reçus
@@ -147,11 +155,11 @@ Tout le monde peut les lire, même sans compte.
 ## Bénévoles et boulodrome
 - **Coin des bénévoles** : vous seul voyez qui s'est proposé (les membres ne voient que leurs propres
   propositions). Vous pouvez supprimer n'importe quelle proposition.
-- **Occupation du boulodrome** : vous pouvez supprimer n'importe quelle annonce.
-- **Fermer le boulodrome** : Occupation du boulodrome → **🔒 Fermer le boulodrome…** → un jour ou plusieurs
+- **Boulodrome** (onglet Occupation) : vous pouvez supprimer n'importe quelle annonce.
+- **Fermer le boulodrome** : Boulodrome → **🔒 Fermer le boulodrome…** → un jour ou plusieurs
   jours de suite, **toute la journée, le matin (avant 12h) ou l'après-midi (à partir de 12h)**, avec un motif si vous voulez. Les membres voient « Boulodrome fermé » et ne peuvent plus
   annoncer de partie ces jours-là. Bouton **Rouvrir** pour annuler la fermeture.
-- **Prêt de matériel** (onglet d'Occupation du boulodrome) : en bas, **Qui a accès au prêt de
+- **Prêt de matériel** (onglet de la rubrique Boulodrome) : en bas, **Qui a accès au prêt de
   matériel ?** → cochez les licenciés ou sociétaires autorisés. Eux seuls (et vous) voient l'onglet.
   Ils notent ce qui est prêté, combien, à qui (club facultatif) ou « pour moi-même », la date et,
   si on veut, la date de retour prévue (en rouge si elle est dépassée).

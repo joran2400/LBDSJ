@@ -13,7 +13,7 @@ const E = {
   calendrier: { vers: '/calendrier', libelle: 'Calendrier et inscriptions', icone: (t: number) => <IconeCalendrier taille={t} /> },
   douze: { vers: '/12-heures', libelle: '12 Heures Boulistes', court: '12 Heures', icone: (t: number) => <IconeHorloge taille={t} /> },
   inscriptions: { vers: '/mes-inscriptions', libelle: 'Mes inscriptions', icone: (t: number) => <IconeListe taille={t} /> },
-  boulodrome: { vers: '/boulodrome', libelle: 'Occupation du boulodrome', icone: (t: number) => <IconeBoules taille={t} /> },
+  boulodrome: { vers: '/boulodrome', libelle: 'Boulodrome', icone: (t: number) => <IconeBoules taille={t} /> },
   archives: { vers: '/archives', libelle: 'Archives du club', court: 'Archives', icone: (t: number) => <IconeArchives taille={t} /> },
   mur: { vers: '/mur', libelle: 'Mur des photos', icone: (t: number) => <IconePhoto taille={t} /> },
   documents: { vers: '/documents', libelle: 'Documents', icone: (t: number) => <IconeDocument taille={t} /> },

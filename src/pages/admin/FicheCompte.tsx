@@ -4,7 +4,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../auth/Auth'
-import { appelerFonction, supabase } from '../../lib/supabase'
+import { appelerFonction, erreurEnregistrement, supabase } from '../../lib/supabase'
 import { genererMotDePasse, verifierMembre, veteranSelonAge, type MembreSaisi } from '../../lib/membres'
 import { aujourdhui, dateCourte } from '../../lib/dates'
 import { CATEGORIES, LIBELLE_CATEGORIE, type Categorie, type Profil, type Role } from '../../lib/types'
@@ -83,7 +83,7 @@ export function FicheCompte() {
       if (resultat.veteran !== veteran || (resultat.date_naissance ?? null) !== naissance) {
         const { data, error } = await supabase.from('profiles').update({ veteran, date_naissance: naissance })
           .eq('id', resultat.id).select().single()
-        if (error || !data) throw new Error('La date de naissance ou la case Vétéran n’a pas pu être enregistrée. Essayez de vous déconnecter puis de vous reconnecter.')
+        if (error || !data) throw new Error(erreurEnregistrement(error, 'La date de naissance ou la case Vétéran n’a pas pu être enregistrée'))
         resultat = data as Profil
       }
       setM((avant) => ({ ...avant, veteran: resultat.veteran }))

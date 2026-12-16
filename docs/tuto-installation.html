@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installer l'application LBDSJ – tuto</title>
+<style>
+  :root { --mauve: #7B2D8E; --fonce: #5E2170; --nuit: #3E1449; --clair: #F1E6F5; --pale: #F8F3FA; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #1f1023; background: var(--pale); line-height: 1.45; }
+  .page { max-width: 820px; margin: 0 auto; padding: 24px 20px 40px; }
+  header { background: linear-gradient(135deg, var(--nuit), var(--fonce) 55%, var(--mauve)); color: #fff; border-radius: 22px; padding: 22px 24px; }
+  header h1 { margin: 0 0 4px; font-size: 28px; }
+  header p { margin: 0; opacity: .9; font-weight: 600; }
+  h2 { color: var(--nuit); margin: 28px 0 10px; font-size: 21px; }
+  .etapes-qr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+  .etapes-qr div { background: #fff; border-radius: 16px; padding: 12px; border: 1px solid #e6d6ec; }
+  .etapes-qr b { display: block; color: var(--mauve); font-size: 22px; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .carte { background: #fff; border-radius: 18px; padding: 14px 16px; border: 1px solid #e6d6ec; break-inside: avoid; }
+  .carte h3 { margin: 0 0 8px; font-size: 17px; color: var(--fonce); display: flex; align-items: center; gap: 8px; }
+  .carte h3 span { font-size: 22px; }
+  .carte ol { margin: 0; padding-left: 20px; }
+  .carte li { margin: 4px 0; }
+  .note { background: var(--clair); border-radius: 14px; padding: 10px 14px; margin-top: 10px; font-size: 14px; }
+  .alerte { background: #fdecea; border: 1px solid #f3b7b1; border-radius: 14px; padding: 10px 14px; }
+  kbd { background: var(--clair); border-radius: 6px; padding: 0 6px; font-family: inherit; font-weight: 700; color: var(--fonce); }
+  .adresse { font-weight: 800; color: var(--mauve); word-break: break-all; }
+  footer { margin-top: 28px; font-size: 13px; color: #555; text-align: center; }
+  @media (max-width: 640px) { .grille, .etapes-qr { grid-template-columns: 1fr; } }
+  @media print {
+    body { background: #fff; font-size: 11.5pt; }
+    .page { padding: 0; max-width: none; }
+    header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    h2 { margin-top: 16px; }
+    .saut { break-before: page; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>📲 Installer l'application du club</h1>
+    <p>La Boule du St Joseph – Mauves · calendrier, inscriptions, 12 Heures, photos…</p>
+  </header>
+
+  <h2>1. Scanner le QR code</h2>
+  <div class="etapes-qr">
+    <div><b>①</b>Ouvrez l'<strong>appareil photo</strong> du téléphone et visez le QR code (sur Samsung : appareil photo ou « Scanner QR » dans les réglages rapides).</div>
+    <div><b>②</b>Touchez le <strong>lien</strong> qui apparaît. La page de l'application s'ouvre dans votre navigateur.</div>
+    <div><b>③</b>Suivez les étapes de <strong>votre navigateur</strong> ci-dessous. L'application vous les affiche aussi (« Installer l'application »).</div>
+  </div>
+  <p class="alerte" style="margin-top:12px">
+    <strong>Important :</strong> si la page s'est ouverte <strong>dans une autre application</strong> (lecteur de QR code, Facebook, Messenger,
+    Google…), l'installation et les notifications ne marchent pas. Touchez <kbd>⋮</kbd> ou <kbd>⋯</kbd> puis
+    « <strong>Ouvrir dans le navigateur</strong> » (ou « Ouvrir dans Chrome / Safari »).
+  </p>
+  <p class="note">Adresse de l'application (à taper si besoin) : <span class="adresse">lbdsj.joranmonneronn.workers.dev</span></p>
+
+  <h2>2. Android</h2>
+  <div class="grille">
+    <div class="carte">
+      <h3><span>🟢</span>Chrome</h3>
+      <ol>
+        <li>Touchez <kbd>⋮</kbd> en haut à droite.</li>
+        <li>Touchez « <strong>Installer l'application</strong> » (ou « Ajouter à l'écran d'accueil » puis « Installer »).</li>
+        <li>Confirmez avec « <strong>Installer</strong> ».</li>
+      </ol>
+    </div>
+    <div class="carte">
+      <h3><span>🟣</span>Samsung Internet</h3>
+      <ol>
+        <li>Touchez l'icône <kbd>⬇</kbd> dans la barre d'adresse si elle apparaît. Sinon :</li>
+        <li>Touchez <kbd>≡</kbd> en bas à droite → « <strong>Ajouter la page à</strong> » → « <strong>Écran d'accueil</strong> ».</li>
+        <li>Confirmez avec « <strong>Ajouter</strong> ».</li>
+      </ol>
+      <p class="note"><strong>Couleurs bizarres ou écran tout noir ?</strong> C'est le mode sombre de Samsung Internet :
+        <kbd>≡</kbd> → désactiver « <strong>Mode sombre</strong> » (ou <kbd>≡</kbd> → Paramètres → Labs → « Utiliser le thème sombre du site »).</p>
+    </div>
+    <div class="carte">
+      <h3><span>🦊</span>Firefox</h3>
+      <ol>
+        <li>Touchez <kbd>⋮</kbd> (à côté de l'adresse, en haut ou en bas).</li>
+        <li>Touchez « <strong>Ajouter à l'écran d'accueil</strong> » (ou « Installer »).</li>
+        <li>Confirmez avec « <strong>Ajouter</strong> ».</li>
+      </ol>
+    </div>
+    <div class="carte">
+      <h3><span>🔵</span>Edge</h3>
+      <ol>
+        <li>Touchez <kbd>⋯</kbd> en bas au milieu.</li>
+        <li>Touchez « <strong>Ajouter au téléphone</strong> » (ou « Ajouter à l'écran d'accueil »).</li>
+        <li>Confirmez avec « <strong>Installer</strong> ».</li>
+      </ol>
+    </div>
+    <div class="carte">
+      <h3><span>🔴</span>Opera</h3>
+      <ol>
+        <li>Touchez <kbd>⋮</kbd> en haut à droite.</li>
+        <li>Touchez « <strong>Ajouter à</strong> » → « <strong>Écran d'accueil</strong> ».</li>
+        <li>Confirmez avec « <strong>Ajouter</strong> ».</li>
+      </ol>
+    </div>
+    <div class="carte">
+      <h3><span>❓</span>Autre navigateur</h3>
+      <ol>
+        <li>Ouvrez le menu (<kbd>⋮</kbd>, <kbd>⋯</kbd> ou <kbd>≡</kbd>).</li>
+        <li>Cherchez « Installer » ou « Ajouter à l'écran d'accueil ».</li>
+        <li>Si rien n'existe : ouvrez l'adresse dans Chrome ou Samsung Internet.</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2 class="saut">3. iPhone et iPad</h2>
+  <div class="grille">
+    <div class="carte">
+      <h3><span>🧭</span>Safari</h3>
+      <ol>
+        <li>Touchez le bouton <strong>Partager</strong> (carré avec une flèche vers le haut, en bas de l'écran).</li>
+        <li>Faites défiler et touchez « <strong>Sur l'écran d'accueil</strong> ».</li>
+        <li>Touchez « <strong>Ajouter</strong> » en haut à droite.</li>
+      </ol>
+    </div>
+    <div class="carte">
+      <h3><span>🟢🔵</span>Chrome ou Edge (iOS 16.4 et plus)</h3>
+      <ol>
+        <li>Touchez le bouton <strong>Partager</strong> (en haut à droite, à côté de l'adresse).</li>
+        <li>Touchez « <strong>Sur l'écran d'accueil</strong> » (si besoin : « Modifier les actions » pour l'ajouter).</li>
+        <li>Touchez « <strong>Ajouter</strong> ».</li>
+      </ol>
+    </div>
+    <div class="carte">
+      <h3><span>🦊</span>Firefox (iOS 16.4 et plus)</h3>
+      <ol>
+        <li>Touchez <kbd>☰</kbd> en bas à droite, puis « <strong>Partager</strong> ».</li>
+        <li>Touchez « <strong>Sur l'écran d'accueil</strong> ».</li>
+        <li>Touchez « <strong>Ajouter</strong> ».</li>
+      </ol>
+    </div>
+    <div class="carte">
+      <h3><span>⚠️</span>À savoir sur iPhone</h3>
+      <ol>
+        <li>Ouvrez toujours l'application depuis sa <strong>nouvelle icône</strong> LBDSJ, pas depuis le navigateur.</li>
+        <li>Les <strong>notifications</strong> ne marchent que dans l'application installée (iOS 16.4 ou plus récent).</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2>4. Ordinateur</h2>
+  <div class="grille">
+    <div class="carte">
+      <h3><span>💻</span>Chrome ou Edge</h3>
+      <ol>
+        <li>Cliquez sur l'icône d'installation à droite de la barre d'adresse (écran avec une flèche).</li>
+        <li>Cliquez sur « <strong>Installer</strong> ».</li>
+      </ol>
+    </div>
+    <div class="carte">
+      <h3><span>🦊</span>Firefox, Safari (Mac)</h3>
+      <ol>
+        <li>Firefox ordinateur : gardez la page en favori (<kbd>Ctrl</kbd> + <kbd>D</kbd>).</li>
+        <li>Safari sur Mac : menu Fichier → « <strong>Ajouter au Dock</strong> ».</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2>5. Après l'installation</h2>
+  <div class="carte">
+    <ol>
+      <li>Ouvrez l'application depuis l'icône <strong>LBDSJ</strong>.</li>
+      <li>Connectez-vous (licenciés et sociétaires) ou touchez « <strong>Entrer en visiteur</strong> ».</li>
+      <li>Activez les <strong>notifications</strong> : bandeau 🔔 de l'accueil, ou Menu → Mon compte → « Activer les notifications », puis « <strong>Autoriser</strong> ».</li>
+      <li>Les <strong>points rouges</strong> sur les rubriques signalent ce qui est nouveau depuis votre dernière visite.</li>
+    </ol>
+    <p class="note">Notifications en retard sur Android ? Paramètres du téléphone → Applications → votre navigateur (Chrome, Samsung Internet,
+      Firefox ou Edge) → Batterie → « <strong>Non restreinte</strong> ».</p>
+  </div>
+
+  <footer>La Boule du St Joseph – Mauves · Un souci ? Menu → Contact dans l'application.</footer>
+</div>
+</body>
+</html>

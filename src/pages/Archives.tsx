@@ -2,7 +2,8 @@
 // Recherche, rubriques, années, et une vue « Photos » qui montre toutes les photos.
 // Les filtres sont dans l'adresse (ex. /archives?c=championnats_france&a=2013) :
 // le bouton « retour » du téléphone ramène au bon endroit.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { IdsNouveaux, useIdsNouveaux, useVu } from '../lib/nouveautes'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { IconeArchives, IconeChevron, IconeDocument, IconePhoto, IconeRecherche } from '../components/Icones'
@@ -25,6 +26,8 @@ export function Archives() {
   const vue = params.get('vue') === 'photos' ? 'photos' : 'articles'
   const [recherche, setRecherche] = useState(params.get('q') ?? '')
   const [nombre, setNombre] = useState(() => Number(sessionStorage.getItem('archives-nombre')) || PAR_PAGE)
+  // Articles nouveaux (ou avec de nouvelles photos) depuis ma dernière visite.
+  const nouveaux = useIdsNouveaux('archive', useVu('archives'))
 
   useEffect(() => { document.title = 'Archives – Boule du St Joseph' }, [])
 
@@ -92,6 +95,7 @@ export function Archives() {
   const premiereAnnee = annees[annees.length - 1]
 
   return (
+    <IdsNouveaux.Provider value={nouveaux}>
     <div className="flex flex-col gap-4">
       {/* Bandeau */}
       <section className="-mx-4 -mt-5 px-4 pt-5 pb-5 bg-gradient-to-br from-mauve-nuit via-mauve-fonce to-mauve text-white rounded-b-[2rem] shadow-lg shadow-mauve/20 relative overflow-hidden">
@@ -174,6 +178,7 @@ export function Archives() {
         : <MurDePhotos articles={filtres} nombre={nombre * 4} auClic={memoriserPosition} />}
       {nombre < (vue === 'articles' ? filtres.length : Infinity) && <div ref={fin} className="h-px" />}
     </div>
+    </IdsNouveaux.Provider>
   )
 }
 
@@ -217,6 +222,7 @@ function PuceCategorie({ code, claire = false }: { code: string; claire?: boolea
 // Le dernier article, en grand.
 function ALaUne({ a, auClic }: { a: Article; auClic: () => void }) {
   const c = categorieArchive(a.categorie)
+  const nouveau = useContext(IdsNouveaux).has(a.id)
   return (
     <Link to={`/archives/${a.id}`} onClick={auClic}
       className="group block rounded-3xl overflow-hidden shadow-md ring-1 ring-mauve/10 bg-white active:scale-[.99] transition">
@@ -226,7 +232,7 @@ function ALaUne({ a, auClic }: { a: Article; auClic: () => void }) {
           : <div className="w-full h-full" style={{ background: `linear-gradient(135deg, ${c.couleur}, #3E1449)` }} />}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-white/80 mb-1">Dernier article</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-white/80 mb-1 flex items-center gap-2">Dernier article {nouveau && <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-erreur text-white"><span className="w-1.5 h-1.5 rounded-full bg-white" />Nouveau</span>}</p>
           <p className="text-xl font-extrabold leading-tight">{a.titre}</p>
           <div className="mt-2 flex items-center gap-2 text-sm text-white/85">
             <PuceCategorie code={a.categorie} claire />
@@ -241,6 +247,7 @@ function ALaUne({ a, auClic }: { a: Article; auClic: () => void }) {
 function CarteArticle({ a, auClic }: { a: Article; auClic: () => void }) {
   const c = categorieArchive(a.categorie)
   const resume = extrait(a.texte, 110)
+  const nouveau = useContext(IdsNouveaux).has(a.id)
   return (
     <Link to={`/archives/${a.id}`} onClick={auClic}
       className="group flex gap-3 rounded-2xl bg-white p-2.5 shadow-sm ring-1 ring-mauve/10 hover:ring-mauve/30 active:scale-[.99] transition">
@@ -260,6 +267,7 @@ function CarteArticle({ a, auClic }: { a: Article; auClic: () => void }) {
         <div className="flex items-center gap-2 text-xs">
           <span className="font-bold" style={{ color: c.couleur }}>{c.libelle}</span>
           <span className="text-gray-500">· {dateCourte(a.publie_le)}</span>
+          {nouveau && <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-erreur text-white"><span className="w-1.5 h-1.5 rounded-full bg-white" />Nouveau</span>}
         </div>
         <p className="font-bold leading-snug text-gray-900 line-clamp-2 mt-0.5">{a.titre}</p>
         {resume && <p className="text-sm text-gray-600 leading-snug line-clamp-2 mt-0.5">{resume}</p>}

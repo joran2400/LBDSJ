@@ -12,7 +12,7 @@ import {
   blocsTexte, categorieArchive, effacerFichiers, oublierArchives, urlFichier, urlMiniature, useArchives,
   type Article, type Morceau,
 } from '../lib/archives'
-import { supabase } from '../lib/supabase'
+import { erreurEnregistrement, supabase } from '../lib/supabase'
 
 export function ArticleArchive() {
   const { id } = useParams()
@@ -40,7 +40,7 @@ export function ArticleArchive() {
 
   const supprimer = async () => {
     const { error } = await supabase.from('archives').delete().eq('id', a.id)
-    if (error) { setErreurSuppr('La suppression a échoué. Essayez de vous déconnecter puis de vous reconnecter.'); return }
+    if (error) { setErreurSuppr(erreurEnregistrement(error, 'La suppression a échoué')); return }
     await effacerFichiers([...a.photos, ...a.documents.map((d) => d.chemin)])
     oublierArchives()
     naviguer('/archives', { replace: true })

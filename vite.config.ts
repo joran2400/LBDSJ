@@ -111,6 +111,9 @@ export default defineConfig({
     }),
   ],
   build: {
+    // Code compris aussi par les navigateurs un peu anciens (Samsung Internet pas à jour,
+    // Firefox, Edge, anciens iPhone), et pas seulement par les toutes dernières versions.
+    target: ['es2020', 'chrome87', 'edge88', 'firefox78', 'safari14'],
     rolldownOptions: {
       output: {
         // Bibliothèques à part : elles changent rarement, donc une mise à jour de l'application

@@ -6,9 +6,11 @@ import {
 } from '../../components/Icones'
 import { Titre } from '../../components/ui'
 import { useAlertesAdmin } from '../../lib/alertesAdmin'
+import { useNouveautes } from '../../lib/nouveautes'
 
 export function AdminAccueil() {
   const { messages: nonLus, demandes, attente, photos } = useAlertesAdmin()
+  const n = useNouveautes()
 
   const tuiles: { vers: string; titre: string; detail: string; icone: ReactNode; pastille?: number }[] = [
     { vers: '/admin/tableau-de-bord', titre: 'Tableau de bord', detail: 'Connexions et chiffres', icone: <span className="text-xl" aria-hidden="true">📊</span> },
@@ -16,12 +18,12 @@ export function AdminAccueil() {
     { vers: '/admin/actualite', titre: "Actualité de l'accueil", detail: 'Ce qui est mis en avant', icone: <span className="text-xl" aria-hidden="true">⭐</span> },
     { vers: '/archives/nouveau', titre: 'Nouvel article', detail: 'Archives du club', icone: <IconeArchives /> },
     { vers: '/admin/evenements', titre: 'Événements', detail: 'Calendrier du club', icone: <IconeCalendrier /> },
-    { vers: '/admin/inscriptions', titre: 'Inscriptions', detail: 'Listes et exports', icone: <IconeListe /> },
+    { vers: '/admin/inscriptions', titre: 'Inscriptions', detail: n.admin_inscriptions ? `${n.admin_inscriptions} nouvelle${n.admin_inscriptions > 1 ? 's' : ''}` : 'Listes et exports', icone: <IconeListe />, pastille: n.admin_inscriptions },
     { vers: '/admin/messages', titre: 'Messages reçus', detail: nonLus ? `${nonLus} non lu${nonLus > 1 ? 's' : ''}` : 'Formulaire de contact', icone: <IconeMessage />, pastille: nonLus },
-    { vers: '/admin/12-heures', titre: 'Page 12 Heures', detail: 'Affiche et informations', icone: <IconeHorloge /> },
+    { vers: '/admin/12-heures', titre: 'Page 12 Heures', detail: 'Affiche, tirage, repas, tombola', icone: <IconeHorloge /> },
     { vers: '/admin/liste-attente', titre: "Liste d'attente", detail: attente ? `${attente} nouvelle${attente > 1 ? 's' : ''} inscription${attente > 1 ? 's' : ''}` : '12 Heures', icone: <IconeListe />, pastille: attente },
     { vers: '/admin/mur', titre: 'Mur des photos', detail: photos ? `${photos} à valider` : 'Photos des membres', icone: <span className="text-xl" aria-hidden="true">📸</span>, pastille: photos },
-    { vers: '/boulodrome', titre: 'Boulodrome', detail: 'Annonces d\'occupation', icone: <IconeBoules /> },
+    { vers: '/boulodrome', titre: 'Boulodrome', detail: n.boulodromeTout ? 'Du nouveau' : 'Occupation et prêts', icone: <IconeBoules />, pastille: n.boulodromeTout },
   ]
 
   return (

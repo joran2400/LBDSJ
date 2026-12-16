@@ -12,7 +12,7 @@ import {
   COLONNES_EVENEMENT, RUBRIQUES, RUBRIQUES_PROGRAMME, VISIBILITES, formulesDe, texteDivisions, oublierEvenements, publicDuType,
   useTypesEvenements, type Evenement, type PieceConcours, type Rubrique, type Visibilite,
 } from '../../lib/evenements'
-import { supabase } from '../../lib/supabase'
+import { erreurEnregistrement, supabase } from '../../lib/supabase'
 import { OptionsPublication } from '../../components/Notifications'
 import { ChoixInvites } from '../../components/ChoixInvites'
 import { prevenirInscriptions, prevenirPiece } from '../../lib/notifications'
@@ -164,7 +164,7 @@ export function FormulaireEvenement() {
       ? supabase.from('events').update(donnees).eq('id', id!).select('id').single()
       : supabase.from('events').insert(donnees).select('id').single()
     const { data, error } = await requete
-    if (error || !data) { setEnvoi(false); setErreur('L\'enregistrement a échoué. Essayez de vous déconnecter puis de vous reconnecter.'); return }
+    if (error || !data) { setEnvoi(false); setErreur(erreurEnregistrement(error, 'L\'enregistrement a échoué')); return }
 
     const problemes: string[] = []
     // Personnes conviées (avant la notification, qui leur est envoyée).
