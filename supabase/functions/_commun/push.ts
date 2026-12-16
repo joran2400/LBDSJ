@@ -99,3 +99,20 @@ export async function enregistrerAbonnement(
   )
   return error ? 'Impossible d\'enregistrer l\'abonnement.' : null
 }
+
+// Diagnostic : envoie tout de suite à UN téléphone et rend la réponse du service de notifications
+// (Google pour Chrome / Samsung / Edge, Mozilla pour Firefox, Apple pour l'iPhone).
+export async function envoyerDiagnostic(endpoint: string, p256dh: string, auth: string, n: Notification):
+  Promise<{ ok: boolean; statut: number | null; service: string; detail: string }> {
+  const service = (() => { try { return new URL(endpoint).hostname } catch { return '?' } })()
+  if (!configurer()) return { ok: false, statut: null, service, detail: 'Clés VAPID absentes sur le serveur.' }
+  try {
+    const r = await webpush.sendNotification({ endpoint, keys: { p256dh, auth } }, JSON.stringify(n), {
+      TTL: 60 * 60, urgency: 'high',
+    })
+    return { ok: true, statut: r.statusCode ?? 201, service, detail: '' }
+  } catch (e) {
+    const err = e as { statusCode?: number; body?: string; message?: string }
+    return { ok: false, statut: err.statusCode ?? null, service, detail: String(err.body || err.message || '').slice(0, 300) }
+  }
+}

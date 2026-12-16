@@ -10,6 +10,8 @@
 //   reponse     : (admin) prévient l'auteur d'un message que l'administrateur lui a répondu
 //   tester      : envoie une notification d'essai à ce téléphone, 10 secondes plus tard
 //                 (le temps de fermer l'application pour vérifier qu'elle arrive)
+//   diagnostic  : envoie TOUT DE SUITE une notification à ce téléphone et rend la réponse du service
+//                 de notifications (accepté, refusé, abonnement périmé…) pour savoir ce qui bloque
 //   renouveler  : le téléphone a changé d'abonnement tout seul (service worker) :
 //                 le nouveau remplace l'ancien, relié au même compte
 //   mur_depot   : (membre) prévient l'admin qu'une photo attend sa validation
@@ -18,7 +20,7 @@
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { CORS, cleServeur, erreur, reponse } from '../_commun/outils.ts'
-import { clePubliqueVapid, enregistrerAbonnement, notifier, type Destinataires } from '../_commun/push.ts'
+import { clePubliqueVapid, enregistrerAbonnement, envoyerDiagnostic, notifier, type Destinataires } from '../_commun/push.ts'
 
 function dateFr(jour: string): string {
   return new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })
@@ -108,6 +110,23 @@ Deno.serve(async (req) => {
       } else return erreur('Décision inconnue.')
       const envoyes = auteur ? await notifier(base, { compte: auteur }, n) : 0
       return reponse({ envoyes })
+    }
+    case 'diagnostic': {
+      const endpoint = typeof corps.endpoint === 'string' ? corps.endpoint : ''
+      const { data: abo } = await base.from('abonnements_push').select('id, p256dh, auth').eq('endpoint', endpoint).maybeSingle()
+      if (!abo) return reponse({ enregistre: false })
+      const r = await envoyerDiagnostic(endpoint, abo.p256dh, abo.auth, {
+        titre: 'Notification de test ✅',
+        texte: 'Les notifications de La Boule du St Joseph fonctionnent sur ce téléphone.',
+        url: '/compte',
+      })
+      // Abonnement refusé par le service (périmé, ou créé avec d'anciennes clés) : on l'oublie,
+      // le téléphone en refait un neuf.
+      if (r.statut === 404 || r.statut === 410 || r.statut === 403 || r.statut === 401) {
+        await base.from('abonnements_push').delete().eq('id', abo.id)
+      }
+      console.log('Diagnostic notification :', r.service, r.statut, r.detail)
+      return reponse({ enregistre: true, ...r })
     }
     case 'tester': {
       const endpoint = typeof corps.endpoint === 'string' ? corps.endpoint : ''

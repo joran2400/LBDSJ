@@ -208,3 +208,70 @@ export function useEtatNotifications() {
   useEffect(actualiser, [actualiser])
   return { etat, actualiser }
 }
+
+// ---------------------------------------------------------------------
+// Diagnostic (bouton « Tester ») : vérifie chaque étape séparément pour savoir ce qui bloque.
+//   1) le téléphone sait-il AFFICHER une notification ? (sans passer par internet)
+//   2) le serveur arrive-t-il à l'ENVOYER ? (réponse du service Google / Mozilla / Apple)
+//   3) le téléphone la REÇOIT-il ? (le service worker prévient l'application)
+// Un abonnement refusé par le service (périmé, anciennes clés) est refait automatiquement.
+// ---------------------------------------------------------------------
+export type Diagnostic = {
+  affichage: { ok: boolean; detail?: string }
+  envoi: { ok: boolean; statut: number | null; service: string; detail: string } | null
+  reception: { ok: boolean; erreur?: string | null } | null
+  reabonne: boolean
+}
+
+type ReponseDiagnostic = { enregistre: boolean; ok?: boolean; statut?: number | null; service?: string; detail?: string }
+
+export async function diagnostiquer(): Promise<Diagnostic> {
+  const reg = await enregistrement()
+  if (!reg) throw new Error("L'application finit de se charger. Patientez quelques secondes, rechargez la page puis réessayez.")
+  const resultat: Diagnostic = { affichage: { ok: false }, envoi: null, reception: null, reabonne: false }
+
+  // 1) Affichage direct, sans internet.
+  try {
+    await avecDelai(reg.showNotification('Test 1 : affichage ✅', {
+      body: 'Ce téléphone sait afficher les notifications de La Boule du St Joseph.',
+      icon: '/pwa-192.png', tag: 'lbdsj-test-local',
+    }), 8000, "Le téléphone n'a pas répondu.")
+    resultat.affichage = { ok: true }
+  } catch (e) {
+    resultat.affichage = { ok: false, detail: (e as Error).message }
+  }
+
+  // 3) (préparé avant l'envoi) écoute de la réception par le service worker.
+  const reception = new Promise<{ ok: boolean; erreur?: string | null }>((ok) => {
+    const ecoute = (ev: MessageEvent) => {
+      if (ev.data?.type !== 'lbdsj-push') return
+      navigator.serviceWorker.removeEventListener('message', ecoute)
+      clearTimeout(t)
+      ok({ ok: true, erreur: ev.data.erreur ?? null })
+    }
+    navigator.serviceWorker.addEventListener('message', ecoute)
+    const t = setTimeout(() => { navigator.serviceWorker.removeEventListener('message', ecoute); ok({ ok: false }) }, 25_000)
+  })
+
+  // 2) Envoi par le serveur, tout de suite.
+  const envoyer = async (): Promise<ReponseDiagnostic> => {
+    const abo = await creerAbonnement()
+    await appelerFonction('notifications', { action: 'abonner', abonnement: abo.toJSON() })
+    return avecDelai(appelerFonction<ReponseDiagnostic>('notifications', { action: 'diagnostic', endpoint: abo.endpoint }), 25_000,
+      'Le serveur du club ne répond pas. Vérifiez votre connexion internet puis réessayez.')
+  }
+  let r = await envoyer()
+  if (!r.ok && [401, 403, 404, 410].includes(r.statut ?? 0)) {
+    // Abonnement refusé : on en refait un tout neuf et on réessaie.
+    const ancien = await reg.pushManager.getSubscription()
+    await ancien?.unsubscribe().catch(() => undefined)
+    resultat.reabonne = true
+    r = await envoyer()
+  }
+  resultat.envoi = r.enregistre
+    ? { ok: !!r.ok, statut: r.statut ?? null, service: r.service ?? '?', detail: r.detail ?? '' }
+    : { ok: false, statut: null, service: '?', detail: "L'abonnement n'a pas été enregistré par le serveur." }
+
+  resultat.reception = resultat.envoi.ok ? await reception : null
+  return resultat
+}

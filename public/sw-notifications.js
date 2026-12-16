@@ -15,16 +15,31 @@ self.addEventListener('push', (event) => {
       } catch { /* pas grave */ }
     })())
   }
-  event.waitUntil(self.registration.showNotification(n.titre, {
+  const options = {
     body: n.texte,
     icon: '/pwa-192.png',
     // Petite icône de la barre d'état (Android) : silhouette blanche du logo (boules + raisin).
     badge: '/badge-96.png',
-    lang: 'fr',
     data: { url: n.url },
     // Messages du bureau : vibration pour qu'ils se remarquent (Android).
     ...(n.url === '/bureau' ? { vibrate: [200, 100, 200] } : {}),
-  }))
+  }
+  event.waitUntil((async () => {
+    let erreur = null
+    try {
+      await self.registration.showNotification(n.titre, options)
+    } catch (e) {
+      // Certains navigateurs refusent une option : on réessaie avec le strict minimum.
+      erreur = String((e && e.message) || e)
+      try { await self.registration.showNotification(n.titre, { body: n.texte, icon: '/pwa-192.png', data: { url: n.url } }); erreur = null }
+      catch (e2) { erreur = String((e2 && e2.message) || e2) }
+    }
+    // Prévenir l'application ouverte (diagnostic « Tester ») que la notification est bien arrivée.
+    try {
+      const fenetres = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      for (const f of fenetres) f.postMessage({ type: 'lbdsj-push', titre: n.titre, erreur })
+    } catch { /* pas grave */ }
+  })())
 })
 
 self.addEventListener('notificationclick', (event) => {

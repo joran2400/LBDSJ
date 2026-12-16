@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
-import { activerNotifications, commentAutoriser, desactiverNotifications, raisonIndisponible, testerNotifications, useEtatNotifications } from '../lib/notifications'
+import { activerNotifications, commentAutoriser, desactiverNotifications, diagnostiquer, type Diagnostic, raisonIndisponible, testerNotifications, useEtatNotifications } from '../lib/notifications'
 import { conseilsRetard, detecterNavigateur } from '../lib/navigateur'
 import { Bouton, Carte, CaseACocher, Message } from './ui'
 
@@ -20,6 +20,16 @@ export function BlocNotifications() {
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const [test, setTest] = useState(false)
+  const [diag, setDiag] = useState<Diagnostic | null>(null)
+  const [enDiag, setEnDiag] = useState(false)
+
+  // Bouton « Tester » : vérifie affichage, envoi et réception, et dit ce qui bloque.
+  const lancerDiagnostic = async () => {
+    setOccupe(true); setEnDiag(true); setErreur(null); setTest(false); setDiag(null)
+    try { setDiag(await diagnostiquer()) } catch (e) { setErreur((e as Error).message) }
+    setOccupe(false); setEnDiag(false)
+    actualiser()
+  }
 
   const tester = async () => {
     setOccupe(true); setErreur(null); setTest(false)
@@ -34,14 +44,18 @@ export function BlocNotifications() {
 
   const agir = async (activer: boolean) => {
     setOccupe(true); setErreur(null)
+    let reussi = false
     try {
       if (activer) await activerNotifications()
       else await desactiverNotifications()
+      reussi = true
     } catch (e) {
       setErreur((e as Error).message)
     }
     setOccupe(false)
     actualiser()
+    // Juste activées : on vérifie aussitôt qu'une notification arrive vraiment.
+    if (activer && reussi) void lancerDiagnostic()
   }
 
   return (
@@ -56,9 +70,16 @@ export function BlocNotifications() {
       {etat === 'actives' && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-bold text-succes">✓ Activées</span>
-          <Bouton variante="secondaire" disabled={occupe} onClick={tester}>Tester</Bouton>
+          <Bouton variante="secondaire" disabled={occupe} onClick={lancerDiagnostic}>{enDiag ? 'Test en cours…' : 'Tester'}</Bouton>
           <Bouton variante="secondaire" disabled={occupe} onClick={() => agir(false)}>Couper</Bouton>
         </div>
+      )}
+      {enDiag && <p className="text-sm text-gray-700">Vérification en cours (jusqu'à 30 secondes)… Deux notifications de test vont s'afficher.</p>}
+      {diag && <ResultatDiagnostic d={diag} />}
+      {diag?.reception?.ok && (
+        <button type="button" onClick={tester} disabled={occupe} className="self-start text-sm font-semibold text-mauve underline min-h-9">
+          Dernier essai : tester avec l'application fermée (notification dans 10 s)
+        </button>
       )}
       {test && (
         <Message type="succes">
@@ -139,4 +160,50 @@ export function OptionsPublication({ prevenir, aLaUne, changer }: {
       <CaseACocher libelle="⭐ Mettre en actualité sur l'accueil" coche={aLaUne} onChange={(v) => changer({ prevenir, aLaUne: v })} />
     </fieldset>
   )
+}
+
+// Résultat du test, étape par étape, avec la solution adaptée.
+function ResultatDiagnostic({ d }: { d: Diagnostic }) {
+  const ligne = (ok: boolean | null, texte: string) => (
+    <li className="flex gap-2"><span aria-hidden="true">{ok === null ? '–' : ok ? '✅' : '❌'}</span><span>{texte}</span></li>
+  )
+  const nav = detecterNavigateur()
+  const nomNav = nav.nom === 'autre' || nav.nom === 'integre' ? 'votre navigateur' : nav.libelle
+  let conseil: string
+  let type: 'succes' | 'erreur' | 'info' = 'info'
+  if (!d.affichage.ok) {
+    type = 'erreur'
+    conseil = `Le téléphone refuse d'afficher les notifications. ${commentAutoriser()}`
+  } else if (!d.envoi?.ok) {
+    type = 'erreur'
+    conseil = `Le serveur n'a pas pu envoyer la notification (${d.envoi?.statut ?? 'pas de réponse'}${d.envoi?.detail ? ` : ${d.envoi.detail}` : ''}). `
+      + 'Touchez « Couper », puis « Activer » de nouveau. Si cela continue, envoyez une capture de cet écran à l\'administrateur.'
+  } else if (!d.reception?.ok) {
+    type = 'erreur'
+    conseil = `Le serveur a bien envoyé la notification, mais le téléphone ne l'a pas reçue. Le téléphone bloque ${nomNav} en arrière-plan : `
+      + conseilsRetard(nav).join(' ')
+      + (nav.android ? ' Vérifiez aussi que les « Services Google Play » sont à jour (Play Store) et que les données en arrière-plan sont autorisées pour ' + nomNav + '.' : '')
+  } else if (d.reception.erreur) {
+    type = 'erreur'
+    conseil = `La notification est arrivée mais n'a pas pu s'afficher (${d.reception.erreur}). ${commentAutoriser()}`
+  } else {
+    type = 'succes'
+    conseil = 'Tout fonctionne : vous avez dû voir 2 notifications de test. Si vous n\'avez rien vu, les notifications de '
+      + `${nomNav} sont masquées : Réglages du téléphone → Notifications → ${nomNav}${estInstalleeTexte()} → activer toutes les catégories (dont « Sites » / « Notifications des sites »).`
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <ul className="text-sm flex flex-col gap-1 rounded-xl bg-mauve-pale p-3">
+        {ligne(d.affichage.ok, 'Le téléphone sait afficher une notification')}
+        {ligne(d.envoi ? d.envoi.ok : null, `Le serveur l'envoie${d.envoi?.service && d.envoi.service !== '?' ? ` (${d.envoi.service})` : ''}`)}
+        {ligne(d.reception ? d.reception.ok && !d.reception.erreur : null, 'Le téléphone la reçoit')}
+        {d.reabonne && <li className="text-gray-600">Abonnement périmé remplacé automatiquement.</li>}
+      </ul>
+      <Message type={type}>{conseil}</Message>
+    </div>
+  )
+}
+
+function estInstalleeTexte(): string {
+  return window.matchMedia?.('(display-mode: standalone)').matches ? ' (et LBDSJ)' : ''
 }
