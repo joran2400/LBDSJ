@@ -89,14 +89,14 @@ function Boutons12h({ page }: { page: Page12h }) {
           const nouveau = actif && nouveautes[`douze_${r.code}`] > 0
           return (
             <button key={r.code} type="button" disabled={!actif} onClick={() => ouvrir(r.code)}
-              aria-label={actif ? `${r.libelle}${nouveau ? ' (nouveau)' : ''}` : `${r.libelle} : pas encore publié`}
+              aria-label={actif ? `${r.libelle}${nouveau ? ' (nouveau)' : ''}` : `${r.libelle} : à suivre`}
               className={`relative min-h-20 rounded-2xl flex flex-col items-center justify-center gap-0.5 font-extrabold transition ${actif
                 ? 'bg-gradient-to-br from-mauve to-mauve-fonce text-white shadow-md shadow-mauve/25 active:scale-[.97]'
                 : 'bg-gray-100 text-gray-400 ring-1 ring-gray-200 cursor-not-allowed'}`}>
               {nouveau && <span className="absolute top-2 right-2"><PointRouge /></span>}
               <span className={`text-2xl ${actif ? '' : 'grayscale opacity-50'}`} aria-hidden="true">{r.icone}</span>
               <span>{r.libelle}</span>
-              {!actif && <span className="text-[10px] font-semibold uppercase tracking-wide">Bientôt</span>}
+              {!actif && <span className="text-[11px] font-bold uppercase tracking-wide">À suivre</span>}
             </button>
           )
         })}
