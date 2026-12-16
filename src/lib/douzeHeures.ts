@@ -31,8 +31,15 @@ export const RUBRIQUES_12H = [
 ] as const
 export type Rubrique12h = typeof RUBRIQUES_12H[number]['code']
 
+// « À suivre », « Bientôt », « - »… saisis à la main comptent comme vide (bouton grisé).
+const ATTENTE = /^[\s\-–.…]*(à|a) suivre[\s.!…]*$|^[\s\-–.…]*(bient[oô]t|prochainement|en attente)[\s.!…]*$|^[\s\-–.…?]*$/i
+export function texte12h(t: string | null | undefined): string | null {
+  const v = t?.trim()
+  return v && !ATTENTE.test(v) ? v : null
+}
+
 export function contenu12h(p: Page12h, r: Rubrique12h): { texte: string | null; image: string | null; maj: string | null } {
-  return { texte: p[r]?.trim() || null, image: p[`${r}_image`] ?? null, maj: p[`${r}_maj`] ?? null }
+  return { texte: texte12h(p[r]), image: p[`${r}_image`] ?? null, maj: p[`${r}_maj`] ?? null }
 }
 export function rempli12h(p: Page12h, r: Rubrique12h): boolean {
   const c = contenu12h(p, r)

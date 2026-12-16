@@ -84,7 +84,7 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
 ## 12 Heures Boulistes
 - **Page 12 Heures** : téléverser l'**affiche** (photo ou image), date, horaires,
   et ajouter des **blocs** libres (titre + texte) : règlement, lots… Puis **Enregistrer la page**.
-- **Tirage, Repas, Tombola** : trois boutons en haut de la page, **grisés avec « À suivre »** tant qu'ils sont vides. Remplissez
+- **Tirage, Repas, Tombola** : trois boutons sous l'affiche, **grisés avec « À suivre »** tant qu'ils sont vides. Remplissez
   le texte (et une image si besoin) : le bouton s'active avec un **point rouge** pour tout le monde. La case
   « 🔔 Prévenir tout le monde » se coche toute seule quand vous modifiez : une notification part à l'enregistrement.
 

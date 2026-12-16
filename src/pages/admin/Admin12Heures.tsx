@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bouton, CaseACocher, Carte, Champ, Chargement, Message, Titre, ZoneTexte } from '../../components/ui'
 import { prevenirLibre } from '../../lib/notifications'
-import { RUBRIQUES_12H, urlAffiche, usePage12h, type Bloc, type Page12h, type Rubrique12h } from '../../lib/douzeHeures'
+import { RUBRIQUES_12H, texte12h, urlAffiche, usePage12h, type Bloc, type Page12h, type Rubrique12h } from '../../lib/douzeHeures'
 import { erreurEnregistrement, supabase } from '../../lib/supabase'
 
 export function Admin12Heures() {
@@ -89,7 +89,7 @@ export function Admin12Heures() {
       setImages({})
       let texte = 'Page enregistrée.'
       // Tirage, repas, tombola publiés : tout le monde est prévenu (si la case est cochée).
-      const publies = RUBRIQUES_12H.filter((r) => prevenirR[r.code] && (p[r.code]?.trim() || p[`${r.code}_image`] || nouvellesImages[`${r.code}_image`]))
+      const publies = RUBRIQUES_12H.filter((r) => prevenirR[r.code] && (texte12h(p[r.code]) || p[`${r.code}_image`] || nouvellesImages[`${r.code}_image`]))
       if (publies.length) {
         const noms = publies.map((r) => r.libelle.toLowerCase())
         const liste = noms.length === 1 ? noms[0] : `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`
@@ -158,7 +158,7 @@ export function Admin12Heures() {
         <Carte className="flex flex-col gap-4">
           <div>
             <h2 className="text-lg font-extrabold text-mauve">Tirage, repas, tombola</h2>
-            <p className="text-sm text-gray-600">Les trois boutons du haut de la page. Tant qu'un bouton est vide, il reste grisé.
+            <p className="text-sm text-gray-600">Les trois boutons sous l'affiche. Tant qu'un bouton est vide (ou contient seulement « À suivre »), il reste grisé avec « À suivre ».
               Dès qu'il est rempli, il s'active avec un point rouge « nouveau ».</p>
           </div>
           {RUBRIQUES_12H.map((r) => {

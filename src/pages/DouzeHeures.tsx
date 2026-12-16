@@ -27,9 +27,9 @@ export function DouzeHeures() {
       {erreur && <Message type="erreur">{erreur}</Message>}
       {!page && !erreur && <Chargement />}
 
-      {page && <Boutons12h page={page} />}
 
       {page && pageVide(page) && <Message type="info">Les informations des 12 Heures seront bientôt publiées.</Message>}
+      {page && pageVide(page) && <Boutons12h page={page} />}
 
       {page && !pageVide(page) && (
         <>
@@ -47,6 +47,8 @@ export function DouzeHeures() {
                 url="/12-heures" image={urlAffiche(page.affiche_path)!} />
             </div>
           )}
+          {/* Tirage, Repas, Tombola : juste sous l'affiche */}
+          <Boutons12h page={page} />
           {/* Les infos clés, sur un bloc mauve */}
           {(page.date_evenement || page.horaires) && <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl shadow-lg shadow-mauve/25 bg-gradient-to-br from-mauve-nuit via-mauve-fonce to-mauve">
             {page.date_evenement && (
