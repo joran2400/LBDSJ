@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
-import { activerNotifications, desactiverNotifications, raisonIndisponible, testerNotifications, useEtatNotifications } from '../lib/notifications'
+import { activerNotifications, commentAutoriser, desactiverNotifications, raisonIndisponible, testerNotifications, useEtatNotifications } from '../lib/notifications'
 import { conseilsRetard, detecterNavigateur } from '../lib/navigateur'
 import { Bouton, Carte, CaseACocher, Message } from './ui'
 
@@ -74,12 +74,13 @@ export function BlocNotifications() {
           </ul>
         </details>
       )}
-      {etat === 'inactives' && <Bouton disabled={occupe} onClick={() => agir(true)} className="self-start">Activer les notifications</Bouton>}
+      {etat === 'inactives' && <Bouton disabled={occupe} onClick={() => agir(true)} className="self-start">{occupe ? 'Activation…' : 'Activer les notifications'}</Bouton>}
+      {etat === 'inactives' && occupe && (
+        <p className="text-sm text-gray-700">Une fenêtre va vous demander d'autoriser les notifications : touchez « <b>Autoriser</b> ».</p>
+      )}
       {etat === 'refusees' && (
         <Message type="info">
-          Les notifications sont bloquées pour l'application. Pour les autoriser : touchez le cadenas (ou ⓘ) à gauche de
-          l'adresse → Autorisations → Notifications. Application installée : réglages du téléphone → Applications →
-          LBDSJ (ou {detecterNavigateur().libelle}) → Notifications.
+          Les notifications sont bloquées pour l'application. Pour les autoriser : {commentAutoriser()} Puis rouvrez l'application.
         </Message>
       )}
       {etat === 'iphone-a-installer' && (
@@ -119,7 +120,7 @@ export function BandeauNotifications() {
       </div>
       <div className="flex gap-2 justify-end">
         <Bouton variante="secondaire" onClick={masquer} className="!min-h-10">Plus tard</Bouton>
-        <Bouton onClick={activer} disabled={occupe} className="!min-h-10">Activer</Bouton>
+        <Bouton onClick={activer} disabled={occupe} className="!min-h-10">{occupe ? 'Activation…' : 'Activer'}</Bouton>
       </div>
       {erreur && <Message type="erreur">{erreur}</Message>}
     </div>

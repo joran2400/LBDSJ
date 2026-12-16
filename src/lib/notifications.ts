@@ -28,6 +28,31 @@ export function raisonIndisponible(): string {
   return `${n.libelle === 'ce navigateur' ? 'Ce navigateur' : n.libelle} ne permet pas les notifications sur cet appareil. Essayez avec Chrome, Samsung Internet, Firefox ou Edge.`
 }
 
+// Chaque étape a un délai maximum : certains navigateurs (Samsung Internet notamment) ne répondent
+// parfois jamais, et le bouton restait alors grisé pour toujours.
+function avecDelai<T>(p: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise<T>((ok, ko) => {
+    const t = setTimeout(() => ko(new Error(message)), ms)
+    p.then((v) => { clearTimeout(t); ok(v) }, (e) => { clearTimeout(t); ko(e) })
+  })
+}
+
+// Comment autoriser les notifications à la main, selon le navigateur.
+export function commentAutoriser(): string {
+  const n = detecterNavigateur()
+  const installee = estInstallee()
+  if (n.ios) return 'Réglages de l\'iPhone → Notifications → LBDSJ → Autoriser les notifications.'
+  if (n.nom === 'samsung') {
+    return (installee ? 'Réglages du téléphone → Applications → LBDSJ (ou Samsung Internet) → Notifications → Autoriser. ' : '')
+      + 'Dans Samsung Internet : ≡ → Paramètres → Sites et téléchargements (ou Confidentialité) → Notifications → autoriser les demandes, '
+      + 'puis Autorisations de site → Notifications → autoriser ce site. Vérifiez aussi : Réglages du téléphone → Applications → Samsung Internet → Notifications → Autoriser.'
+  }
+  const nav = n.nom === 'autre' || n.nom === 'integre' ? 'votre navigateur' : n.libelle
+  return (installee ? 'Réglages du téléphone → Applications → LBDSJ → Notifications → Autoriser. ' : '')
+    + `Dans ${nav} : touchez le cadenas (ou ⓘ) à gauche de l'adresse → Autorisations → Notifications → Autoriser. `
+    + `Vérifiez aussi : Réglages du téléphone → Applications → ${nav} → Notifications → Autoriser.`
+}
+
 // Demande d'autorisation compatible avec les anciens navigateurs (réponse par « rappel »).
 function demanderPermission(): Promise<NotificationPermission> {
   return new Promise((ok) => {
@@ -51,7 +76,10 @@ async function enregistrement(): Promise<ServiceWorkerRegistration | null> {
 
 export async function abonnementActuel(): Promise<PushSubscription | null> {
   const reg = await enregistrement()
-  return reg ? reg.pushManager.getSubscription() : null
+  if (!reg) return null
+  // Pas de réponse en 8 s : on considère « pas abonné » (sinon l'écran attendrait pour toujours).
+  return Promise.race([reg.pushManager.getSubscription(), new Promise<null>((ok) => setTimeout(() => ok(null), 8000))])
+    .catch(() => null)
 }
 
 export async function etatNotifications(): Promise<EtatNotifications> {
@@ -76,23 +104,29 @@ export async function creerAbonnement(): Promise<PushSubscription> {
       ? "Sur iPhone, installez d'abord l'application sur l'écran d'accueil (Partager → Sur l'écran d'accueil), puis ouvrez-la depuis l'icône."
       : raisonIndisponible())
   }
-  const permission = await demanderPermission()
+  const permission = await avecDelai(demanderPermission(), 30_000,
+    `La demande d'autorisation ne s'est pas affichée. Autorisez les notifications à la main : ${commentAutoriser()} Puis touchez de nouveau « Activer ».`)
   if (permission !== 'granted') {
     const nav = detecterNavigateur().libelle
+    void nav
     throw new Error(permission === 'denied'
-      ? `Les notifications sont bloquées. Pour les autoriser : touchez le cadenas (ou ⓘ) à gauche de l'adresse → Autorisations → Notifications, ou réglages du téléphone → Applications → ${nav === 'ce navigateur' ? 'votre navigateur' : nav} → Notifications.`
+      ? `Les notifications sont bloquées. Pour les autoriser : ${commentAutoriser()}`
       : 'Vous n\'avez pas répondu à la demande d\'autorisation. Touchez de nouveau « Activer » puis « Autoriser ».')
   }
   const reg = await enregistrement()
   if (!reg) throw new Error("L'application finit de se charger. Patientez quelques secondes, rechargez la page puis réessayez.")
-  const existant = await reg.pushManager.getSubscription()
+  const existant = await avecDelai(reg.pushManager.getSubscription(), 10_000, 'Le téléphone ne répond pas (abonnement). Fermez complètement l\'application, rouvrez-la et réessayez.')
   if (existant) return existant
-  const { cle } = await appelerFonction<{ cle: string }>('notifications', { action: 'cle' })
+  const { cle } = await avecDelai(appelerFonction<{ cle: string }>('notifications', { action: 'cle' }), 20_000,
+    'Le serveur du club ne répond pas. Vérifiez votre connexion internet puis réessayez.')
   try {
-    return await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: versUint8(cle) })
+    return await avecDelai(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: versUint8(cle) }), 25_000,
+      'Le service de notifications du téléphone ne répond pas. Vérifiez la connexion internet et que les « Services Google Play » sont à jour, puis réessayez. Si cela continue, activez les notifications depuis Chrome.')
   } catch (e) {
     const n = detecterNavigateur()
     const m = (e as Error).message ?? ''
+    if (/ne répond pas/.test(m)) throw e
+    if ((e as Error).name === 'NotAllowedError') throw new Error(`Les notifications sont bloquées. Pour les autoriser : ${commentAutoriser()}`)
     if (/push service|registration failed|AbortError|not available/i.test(m + (e as Error).name)) {
       throw new Error(n.nom === 'samsung' || n.nom === 'chrome' || n.nom === 'edge' || n.nom === 'opera'
         ? `Le service de notifications du téléphone ne répond pas. Vérifiez la connexion internet, que les « Services Google Play » sont à jour, puis réessayez. Si cela continue, essayez depuis Chrome.`
@@ -104,7 +138,8 @@ export async function creerAbonnement(): Promise<PushSubscription> {
 
 export async function activerNotifications(): Promise<void> {
   const abo = await creerAbonnement()
-  await appelerFonction('notifications', { action: 'abonner', abonnement: abo.toJSON() })
+  await avecDelai(appelerFonction('notifications', { action: 'abonner', abonnement: abo.toJSON() }), 20_000,
+    'Le serveur du club ne répond pas. Vérifiez votre connexion internet puis réessayez.')
 }
 
 // Notification d'essai : le serveur l'envoie 10 secondes plus tard, le temps de fermer l'application.
