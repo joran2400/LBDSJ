@@ -81,6 +81,24 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
 - Les membres ne voient que le **nombre d'équipes** (secteurs, fédéraux) ; jamais les noms ;
   rien pour les concours sociétaires.
 
+## Concours officiels : inscriptions sur demande
+- À la création (rubrique **Concours officiels**), **Inscription dans l'application** : *pas d'inscription*,
+  *les licenciés du club* ou *tout le monde* (licenciés et joueurs extérieurs). Les **sociétaires ne peuvent jamais**
+  s'inscrire. Choisir la **formation** (simple, double, quadrette) ; « Demander le nombre de repas » ; « 🚫 Complet »
+  bloque les nouvelles inscriptions et affiche « Complet ».
+- Seules les infos du **capitaine** sont demandées. Un licencié s'inscrit en un toucher (infos de sa fiche,
+  division M3, M4, F3 ou F4 obligatoire). Un visiteur donne nom, prénom, club, division, téléphone,
+  e-mail et n° de licence (facultatifs), et les repas.
+- Chaque inscription est une **demande** : **Voir les inscrits** → **✓ Confirmer** ou **Refuser** (après avoir appelé
+  la personne). Elle est prévenue par notification si elle les a activées. **+ Inscrire quelqu'un** : directement confirmé.
+- Documents : **Tirage**, **Menu du repas** (si les repas sont demandés) et **Affiche**, grisés tant qu'ils ne sont
+  pas ajoutés, visibles par tout le monde. Les inscrits sont prévenus quand vous les ajoutez.
+
+## Liens vers une rubrique (@)
+Dans les textes (blocs des 12 Heures, articles, descriptions d'événements), tapez **@** puis le début du nom
+d'une rubrique (ex. « @arch ») et touchez la rubrique proposée : le texte affiche un **bouton** qui l'ouvre
+(ex. le bloc « Rétro » des 12 Heures → @[Archives du club]). Le bouton « @ Lien vers une rubrique » fait la même chose.
+
 ## 12 Heures Boulistes
 - **Page 12 Heures** : téléverser l'**affiche** (photo ou image), date, horaires,
   et ajouter des **blocs** libres (titre + texte) : règlement, lots… Puis **Enregistrer la page**.

@@ -50,7 +50,40 @@ export type Evenement = {
   programme_type: string | null
   tirage_chemin: string | null
   tirage_type: string | null
+  // Concours officiels : qui s'inscrit dans l'application, formation, complet, menu et affiche
+  inscription_officiel: InscriptionOfficiel
+  formation: Formation | null
+  complet: boolean
+  menu_chemin: string | null
+  menu_type: string | null
+  affiche_chemin: string | null
+  affiche_type: string | null
   inscriptions_possibles?: boolean // calculé par la base
+}
+
+export type InscriptionOfficiel = 'aucune' | 'licencies' | 'tous'
+export type Formation = 'simple' | 'double' | 'quadrette'
+export const FORMATIONS: { code: Formation; libelle: string }[] = [
+  { code: 'simple', libelle: 'Simple' },
+  { code: 'double', libelle: 'Double' },
+  { code: 'quadrette', libelle: 'Quadrette' },
+]
+export const INSCRIPTIONS_OFFICIEL: { code: InscriptionOfficiel; libelle: string; aide: string }[] = [
+  { code: 'aucune', libelle: "Pas d'inscription dans l'application", aide: '' },
+  { code: 'licencies', libelle: 'Les licenciés du club', aide: 'Les sociétaires ne peuvent pas s’inscrire.' },
+  { code: 'tous', libelle: 'Tout le monde (licenciés et joueurs extérieurs)', aide: 'Les visiteurs remplissent un formulaire (capitaine seulement). Les sociétaires ne peuvent pas s’inscrire.' },
+]
+// Divisions acceptées aux concours officiels.
+export const DIVISIONS_OFFICIEL = ['M3', 'M4', 'F3', 'F4'] as const
+
+// Concours officiel avec inscription dans l'application ?
+export function inscriptionOfficielle(e: Pick<Evenement, 'rubrique' | 'inscription_officiel'>): boolean {
+  return e.rubrique === 'concours_officiels' && !!e.inscription_officiel && e.inscription_officiel !== 'aucune'
+}
+
+// L'événement a-t-il des inscriptions dans l'application ?
+export function avecInscription(e: Pick<Evenement, 'rubrique' | 'inscription_officiel'>, type: TypeEvenement | undefined): boolean {
+  return inscriptionOfficielle(e) || (!!type && type.format !== 'aucune')
 }
 
 export type Visibilite = 'tous' | 'membres' | 'licencies' | 'societaires' | 'choix'
@@ -64,7 +97,12 @@ export const VISIBILITES: { code: Visibilite; libelle: string }[] = [
 
 // Rubriques qui ont un programme et un tirage.
 export const RUBRIQUES_PROGRAMME: Rubrique[] = ['secteurs', 'federaux', 'championnats_france']
-export type PieceConcours = 'programme' | 'tirage'
+// Documents d'un concours : programme et tirage ; concours officiels : tirage, menu du repas et affiche.
+export type PieceConcours = 'programme' | 'tirage' | 'menu' | 'affiche'
+export function piecesDe(e: Pick<Evenement, 'rubrique' | 'repas_midi'>): PieceConcours[] {
+  if (e.rubrique === 'concours_officiels') return e.repas_midi ? ['tirage', 'menu', 'affiche'] : ['tirage', 'affiche']
+  return RUBRIQUES_PROGRAMME.includes(e.rubrique) ? ['programme', 'tirage'] : []
+}
 
 // Adresse « Ajouter à mon agenda » : Google Agenda sur Android, fichier .ics ailleurs
 // (sur iPhone, le fichier .ics ouvre directement « Ajouter au calendrier »).
@@ -184,14 +222,20 @@ export function nomDuMois(annee: number, mois: number): string {
 
 // Texte d'état des inscriptions affiché sur un événement.
 export function etatInscriptions(e: Evenement, type: TypeEvenement | undefined): string | null {
-  if (!type || type.format === 'aucune') return null
+  if (!avecInscription(e, type)) return null
+  if (e.complet && !estPasse(e)) return 'Complet'
   if (e.inscriptions_possibles) return 'Inscriptions ouvertes'
   if (e.inscriptions_ouvertes && e.date_limite && !estPasse(e)) return 'Inscriptions closes (date limite passée)'
   return 'Inscriptions fermées'
 }
 
 // Qui peut s'inscrire à ce type ? (texte d'information)
-export function publicDuType(type: TypeEvenement | undefined): string | null {
+export function publicDuType(type: TypeEvenement | undefined, e?: Pick<Evenement, 'rubrique' | 'inscription_officiel'>): string | null {
+  if (e && inscriptionOfficielle(e)) {
+    return e.inscription_officiel === 'tous'
+      ? 'Ouvert à tous (licenciés et joueurs extérieurs), sur demande confirmée par le club.'
+      : 'Réservé aux licenciés du club, sur demande confirmée par le club.'
+  }
   if (!type || type.format === 'aucune') return 'Pas d\'inscription dans l\'application.'
   if (type.reserve_licencies) return 'Réservé aux licenciés.'
   return 'Ouvert aux licenciés et aux sociétaires.'

@@ -5,8 +5,8 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/Auth'
 import type { Evenement, TypeEvenement } from '../lib/evenements'
-import { estPasse, formulesDe, formulesPermises, peutJouer, texteDivisions, useTypesEvenements } from '../lib/evenements'
-import { texteNbJoueurs } from '../lib/inscriptions'
+import { FORMATIONS, estPasse, formulesDe, formulesPermises, peutJouer, texteDivisions, useTypesEvenements } from '../lib/evenements'
+import { CLE_DEMANDE, texteNbJoueurs } from '../lib/inscriptions'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { BoutonLien, Carte, Message } from './ui'
@@ -98,6 +98,81 @@ export function BlocInscription({ evenement: e, type }: { evenement: Evenement; 
         <div className="flex flex-wrap gap-2">
           <BoutonLien to={`/admin/inscriptions/${e.id}`}>Voir les inscrits</BoutonLien>
           <BoutonLien to={`/admin/inscriptions/${e.id}/ajouter`} variante="secondaire">Inscrire quelqu'un</BoutonLien>
+        </div>
+      )}
+    </Carte>
+  )
+}
+
+// ---------------------------------------------------------------------
+// Concours officiels : inscription sur demande (confirmée par l'admin).
+//  - licenciés : un toucher, leurs infos viennent de leur fiche ;
+//  - visiteurs (si ouvert à tous) : formulaire du capitaine ;
+//  - sociétaires : pas d'inscription.
+// ---------------------------------------------------------------------
+export function BlocOfficiel({ evenement: e }: { evenement: Evenement }) {
+  const { role, profil } = useAuth()
+  const [mienne, setMienne] = useState<{ statut: 'attente' | 'confirmee' } | null | undefined>(undefined)
+  const passe = estPasse(e)
+  const ouvert = !!e.inscriptions_possibles
+  const tous = e.inscription_officiel === 'tous'
+  // Visiteur : demande déjà envoyée depuis ce téléphone ?
+  const demandeEnvoyee = role === 'invite' && localStorage.getItem(CLE_DEMANDE(e.id)) === '1'
+
+  useEffect(() => {
+    if (!profil || role === 'invite' || role === 'admin') return
+    supabase.from('registration_players').select('registrations!inner(statut)').eq('event_id', e.id).eq('profile_id', profil.id)
+      .then(({ data }) => {
+        const r = (data?.[0] as unknown as { registrations: { statut: 'attente' | 'confirmee' } } | undefined)?.registrations
+        setMienne(r ? { statut: r.statut } : null)
+      })
+  }, [e.id, profil, role])
+
+  const formation = FORMATIONS.find((f) => f.code === e.formation)?.libelle
+  return (
+    <Carte className="flex flex-col gap-3">
+      <h2 className="text-lg font-extrabold text-mauve">Inscriptions</h2>
+      <p className="text-gray-700">
+        {formation && <><strong>{formation}</strong> · </>}
+        {tous ? 'ouvert à tous (licenciés et joueurs extérieurs)' : 'réservé aux licenciés du club'} · divisions M3, M4, F3, F4.
+      </p>
+      {e.complet && !passe && <Message type="info">🚫 Ce concours est <b>complet</b>.</Message>}
+
+      {role === 'societaire' && <Message type="info">Les sociétaires ne peuvent pas s'inscrire à ce concours.</Message>}
+
+      {role === 'licencie' && mienne !== undefined && (
+        mienne
+          ? (
+            <>
+              <Message type={mienne.statut === 'confirmee' ? 'succes' : 'info'}>
+                {mienne.statut === 'confirmee'
+                  ? 'Votre inscription est confirmée.'
+                  : 'Votre demande d\'inscription a été envoyée. Le club vous recontactera pour la confirmer.'}
+              </Message>
+              <BoutonLien to="/mes-inscriptions" variante="secondaire">Voir mes inscriptions</BoutonLien>
+            </>
+          )
+          : ouvert
+            ? <BoutonLien to={`/evenement/${e.id}/demande`} pleineLargeur>S'inscrire</BoutonLien>
+            : !passe && !e.complet && <p>Les inscriptions sont fermées.</p>
+      )}
+
+      {role === 'invite' && !passe && (
+        demandeEnvoyee
+          ? <Message type="succes">Votre demande d'inscription a été envoyée depuis ce téléphone. Le club vous recontactera pour la confirmer.</Message>
+          : !tous
+            ? <p>Réservé aux licenciés du club : <Link to="/connexion" className="font-bold text-mauve underline">connectez-vous</Link> pour vous inscrire.</p>
+            : ouvert
+              ? <BoutonLien to={`/evenement/${e.id}/demande`} pleineLargeur>S'inscrire</BoutonLien>
+              : !e.complet && <p>Les inscriptions sont fermées.</p>
+      )}
+
+      <BoutonsPieces evenement={e} />
+
+      {role === 'admin' && (
+        <div className="flex flex-wrap gap-2">
+          <BoutonLien to={`/admin/inscriptions/${e.id}`}>Voir les inscrits</BoutonLien>
+          <BoutonLien to={`/evenement/${e.id}/demande`} variante="secondaire">Inscrire quelqu'un</BoutonLien>
         </div>
       )}
     </Carte>

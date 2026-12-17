@@ -1,16 +1,17 @@
 // Un article des archives : texte, photos (visionneuse plein écran), documents PDF, vidéos.
 // L'administrateur peut le modifier ou le supprimer.
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { IconeChevron, IconeDocument, IconePhoto } from '../components/Icones'
 import { Bouton, BoutonLien, Chargement, Message } from '../components/ui'
 import { Visionneuse } from '../components/Visionneuse'
 import { BoutonPartager } from '../components/BoutonPartager'
+import { TexteRiche } from '../components/TexteRiche'
 import { dateLongue } from '../lib/dates'
 import {
-  blocsTexte, categorieArchive, effacerFichiers, oublierArchives, urlFichier, urlMiniature, useArchives,
-  type Article, type Morceau,
+  categorieArchive, effacerFichiers, oublierArchives, urlFichier, urlMiniature, useArchives,
+  type Article,
 } from '../lib/archives'
 import { erreurEnregistrement, supabase } from '../lib/supabase'
 
@@ -90,7 +91,7 @@ export function ArticleArchive() {
         </button>
       )}
 
-      {a.texte && <TexteArticle texte={a.texte} />}
+      {a.texte && <TexteRiche texte={a.texte} />}
 
       {/* Les autres photos */}
       {autres.length > 0 && (
@@ -168,30 +169,3 @@ function Voisin({ a, sens }: { a: Article; sens: 'ancien' | 'recent' }) {
   )
 }
 
-// Texte de l'article : paragraphes, listes, gras et liens.
-export function TexteArticle({ texte }: { texte: string }) {
-  const rendu = (m: Morceau, i: number): ReactNode => {
-    if (m.type === 'gras') return <strong key={i} className="font-bold text-mauve-nuit">{m.texte}</strong>
-    if (m.type === 'lien') {
-      return <a key={i} href={m.url} target="_blank" rel="noreferrer" className="text-mauve font-semibold underline underline-offset-2 break-words">{m.texte}</a>
-    }
-    return m.texte
-  }
-  return (
-    <div className="flex flex-col gap-3 text-[1.05rem] leading-relaxed text-gray-800">
-      {blocsTexte(texte).map((b, i) =>
-        b.type === 'liste' ? (
-          <ul key={i} className="flex flex-col gap-1 pl-1">
-            {b.elements.map((el, j) => (
-              <li key={j} className="flex gap-2"><span className="text-mauve font-bold">•</span><span>{el.map(rendu)}</span></li>
-            ))}
-          </ul>
-        ) : (
-          <p key={i}>
-            {b.lignes.map((l, j) => <span key={j}>{j > 0 && <br />}{l.map(rendu)}</span>)}
-          </p>
-        ),
-      )}
-    </div>
-  )
-}

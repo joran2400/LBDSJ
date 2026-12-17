@@ -1,5 +1,5 @@
 // Inscriptions : types de données, appels à la base, et préparation des exports.
-import { erreurEnregistrement, supabase } from './supabase'
+import { appelerFonction, erreurEnregistrement, supabase } from './supabase'
 import { peutJouer, type Evenement, type TypeEvenement } from './evenements'
 import { LIBELLE_CATEGORIE, type Categorie, type Role } from './types'
 
@@ -27,6 +27,10 @@ export type Inscription = {
   nb_repas: number
   created_at: string
   type_code: string | null // formule choisie (fédéraux), ex. 'fed_simple_f4'
+  // Concours officiels : demande à confirmer par l'admin, et contact du capitaine.
+  statut: 'attente' | 'confirmee'
+  telephone: string | null
+  email: string | null
   registration_players: Joueur[]
   events?: Evenement
 }
@@ -134,6 +138,15 @@ export function verifierEquipe(joueurs: JoueurSaisi[], type: TypeEvenement): str
   return null
 }
 
+// ---------- Concours officiels ----------
+// Admin : confirme ou refuse une demande (la personne est prévenue par notification).
+export async function deciderDemande(id: string, decision: 'confirmer' | 'refuser'): Promise<void> {
+  await appelerFonction('notifications', { action: 'decision_officiel', id, decision })
+}
+
+// Mémoire du téléphone : demande déjà envoyée par ce visiteur pour ce concours.
+export const CLE_DEMANDE = (eventId: string) => `lbdsj-demande:${eventId}`
+
 // Texte « 4 ou 5 joueurs »
 export function texteNbJoueurs(type: TypeEvenement): string {
   const { joueurs_min: min, joueurs_max: max } = type
@@ -152,7 +165,21 @@ const cat = (c: Categorie | null) => (c ? LIBELLE_CATEGORIE[c] : '')
 //  - épreuves par équipes : une feuille « Inscrits », une ligne par joueur, colonne « Équipe » ;
 //  - concours sociétaires : feuilles « Joueurs » et « Repas » (avec le total des repas) ;
 //  - fédéraux avec catégories (formules) : une feuille « Inscrits » par catégorie (ex. « Simple F3 »).
-export function feuillesExport(type: TypeEvenement, inscriptions: Inscription[], formules: TypeEvenement[] = []): Feuille[] {
+export function feuillesExport(type: TypeEvenement, inscriptions: Inscription[], formules: TypeEvenement[] = [], officiel = false): Feuille[] {
+  if (officiel) {
+    // Concours officiel : une ligne par équipe (capitaine), avec son contact et son statut.
+    const lignes = [...inscriptions].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((i, n) => {
+      const j = joueursTries(i)[0]
+      return [n + 1, i.statut === 'attente' ? 'À confirmer' : 'Confirmée', j?.nom ?? '', j?.prenom ?? '',
+        j?.profile_id ? 'LBDSJ' : j?.club ?? '', cat(j?.categorie ?? null), j?.n_licence ?? '', i.telephone ?? '', i.email ?? '', i.nb_repas]
+    })
+    const total = inscriptions.reduce((s, i) => s + i.nb_repas, 0)
+    return [{
+      nom: 'Inscrits',
+      titres: ['N°', 'Statut', 'Nom (capitaine)', 'Prénom', 'Club', 'Division', 'N° de licence', 'Téléphone', 'E-mail', 'Repas'],
+      lignes: total > 0 ? [...lignes, ['', '', 'TOTAL REPAS', '', '', '', '', '', '', total]] : lignes,
+    }]
+  }
   if (formules.length > 0) {
     return formules.map((f) => ({
       ...feuillesExport(f, inscriptions.filter((i) => i.type_code === f.code))[0],

@@ -66,7 +66,7 @@ export function Contact() {
       // Notification automatique de la réponse : ce téléphone est abonné d'office
       // (le téléphone peut demander l'autorisation la première fois ; si elle est refusée, le message part quand même).
       if (notificationsPossibles()) {
-        try { abonnement = (await creerAbonnement()).toJSON() } catch { /* refusé : le message part quand même */ }
+        try { abonnement = (await creerAbonnement({ attente: 12_000 })).toJSON() } catch { /* refusé : le message part quand même */ }
       }
       await envoyerFormulairePublic('contact', d, piege, abonnement, jetonDuTelephone(true)!)
       setSucces(true)

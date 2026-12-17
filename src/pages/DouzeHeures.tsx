@@ -8,12 +8,14 @@ import { BoutonPartager } from '../components/BoutonPartager'
 import { Bouton, BoutonLien, Carte, Champ, Chargement, Message, Titre, ZoneTexte } from '../components/ui'
 import { dateCourte, dateLongue } from '../lib/dates'
 import { RUBRIQUES_12H, contenu12h, pageVide, rempli12h, urlAffiche, usePage12h, type Page12h, type Rubrique12h } from '../lib/douzeHeures'
-import { marquerVu, useNouveautes } from '../lib/nouveautes'
+import { marquerVu, useNouveautes, useVu } from '../lib/nouveautes'
 import { PointRouge } from '../components/MiseEnPage'
+import { TexteRiche } from '../components/TexteRiche'
 
 export function DouzeHeures() {
   const { role } = useAuth()
   const { page, erreur } = usePage12h()
+  useVu('douze_page') // contenu de la page vu : le point rouge du menu disparaît
 
   return (
     <div className="flex flex-col gap-4 max-w-2xl">
@@ -64,7 +66,7 @@ export function DouzeHeures() {
           {page.blocs.map((b, i) => (
             <Carte key={i}>
               <h2 className="text-lg font-extrabold text-mauve mb-2">{b.titre}</h2>
-              <p className="whitespace-pre-line">{b.texte}</p>
+              <TexteRiche texte={b.texte} className="text-base leading-relaxed" />
             </Carte>
           ))}
         </>
@@ -126,7 +128,7 @@ function Panneau12h({ page, code, titre, fermer }: { page: Page12h; code: Rubriq
           <h2 className="flex-1 text-xl font-extrabold text-mauve-nuit">{titre}</h2>
           <button type="button" onClick={fermer} aria-label="Fermer" className="w-11 h-11 rounded-full grid place-items-center text-2xl text-mauve hover:bg-mauve-pale">×</button>
         </div>
-        {c.texte && <p className="whitespace-pre-line text-base">{c.texte}</p>}
+        {c.texte && <TexteRiche texte={c.texte} className="text-base leading-relaxed" />}
         {c.image && (
           <a href={urlAffiche(c.image)!} target="_blank" rel="noreferrer" className="block mt-3">
             <img src={urlAffiche(c.image)!} alt={titre} className="w-full rounded-2xl ring-1 ring-mauve/10" />

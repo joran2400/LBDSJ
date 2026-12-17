@@ -16,7 +16,9 @@
 //                 le nouveau remplace l'ancien, relié au même compte
 //   mur_depot   : (membre) prévient l'admin qu'une photo attend sa validation
 //   mur_decision: (admin) valide ou refuse une photo du mur, et prévient son auteur
-// Types d'envoi supplémentaires : « programme » et « tirage » d'un concours.
+//   decision_officiel : (admin) confirme ou refuse une demande d'inscription à un concours
+//                 officiel, et prévient la personne (compte ou téléphone du visiteur)
+// Types d'envoi supplémentaires : « programme », « tirage », « menu » et « affiche » d'un concours.
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { CORS, cleServeur, erreur, reponse } from '../_commun/outils.ts'
@@ -143,6 +145,30 @@ Deno.serve(async (req) => {
       else await envoi
       return reponse({ ok: true })
     }
+    case 'decision_officiel': {
+      if (!compte) return erreur('Vous devez être connecté.', 401)
+      const { data: appelant } = await base.from('profiles').select('role, actif').eq('auth_user_id', compte).maybeSingle()
+      if (!appelant || appelant.role !== 'admin' || !appelant.actif) return erreur("Réservé à l'administrateur.", 403)
+      const id = typeof corps.id === 'string' ? corps.id : ''
+      const { data: r } = await base.from('registrations')
+        .select('id, statut, endpoint, cree_par, events!inner(id, titre, date_debut), profiles:cree_par(auth_user_id)')
+        .eq('id', id).maybeSingle()
+      if (!r) return erreur('Demande introuvable.', 404)
+      const ev = r.events as unknown as { id: string; titre: string; date_debut: string }
+      const confirmer = corps.decision === 'confirmer'
+      const { error } = confirmer
+        ? await base.from('registrations').update({ statut: 'confirmee' }).eq('id', id)
+        : await base.from('registrations').delete().eq('id', id)
+      if (error) return erreur("L'enregistrement a échoué.", 500)
+      const n = confirmer
+        ? { titre: `Inscription confirmée : ${ev.titre}`, texte: `Votre inscription du ${dateFr(ev.date_debut)} est confirmée. À bientôt !`, url: `/evenement/${ev.id}` }
+        : { titre: `Inscription non retenue : ${ev.titre}`, texte: "Votre demande n'a pas pu être retenue. Contactez le club pour en savoir plus.", url: `/evenement/${ev.id}` }
+      const auth = (r.profiles as unknown as { auth_user_id: string | null } | null)?.auth_user_id
+      let envoyes = 0
+      if (auth) envoyes += await notifier(base, { compte: auth }, n)
+      if (r.endpoint && !envoyes) envoyes += await notifier(base, { endpoint: r.endpoint as string }, n)
+      return reponse({ ok: true, envoyes })
+    }
     case 'envoyer':
     case 'reponse': {
       if (!compte) return erreur('Vous devez être connecté.', 401)
@@ -183,11 +209,13 @@ Deno.serve(async (req) => {
       }
       if (corps.type === 'inscriptions') {
         // Inscriptions ouvertes / fermées : seulement ceux qui peuvent s'inscrire.
-        const { data: e } = await base.from('events').select('id, titre, inscriptions_ouvertes, type_code').eq('id', id).maybeSingle()
+        const { data: e } = await base.from('events').select('id, titre, inscriptions_ouvertes, type_code, inscription_officiel').eq('id', id).maybeSingle()
         if (!e) return erreur('Événement introuvable.', 404)
         const { data: t } = await base.from('event_types').select('reserve_licencies').eq('code', e.type_code).maybeSingle()
-        const roles = t?.reserve_licencies ? ['licencie', 'admin'] : ['licencie', 'societaire', 'admin']
-        const n = await notifier(base, { roles }, {
+        // Concours officiel ouvert à tous : tous les téléphones abonnés (visiteurs compris).
+        const qui: Destinataires = e.inscription_officiel === 'tous' ? 'tous'
+          : { roles: t?.reserve_licencies || e.inscription_officiel === 'licencies' ? ['licencie', 'admin'] : ['licencie', 'societaire', 'admin'] }
+        const n = await notifier(base, qui, {
           titre: e.inscriptions_ouvertes ? `Inscriptions ouvertes : ${e.titre}` : `Inscriptions fermées : ${e.titre}`,
           texte: e.inscriptions_ouvertes ? 'Vous pouvez vous inscrire dans l’application.' : 'Les inscriptions à ce concours sont closes.',
           url: `/evenement/${e.id}`,
@@ -207,27 +235,28 @@ Deno.serve(async (req) => {
         const n = await notifier(base, pour, { titre, texte: texte(corps.texte, 200), url })
         return reponse({ envoyes: n })
       }
-      if (corps.type === 'programme' || corps.type === 'tirage') {
-        // Programme ou tirage ajouté : les inscrits (ou tous les licenciés s'il n'y a pas d'inscription).
-        const { data: e } = await base.from('events').select('id, titre, type_code').eq('id', id).maybeSingle()
+      if (corps.type === 'programme' || corps.type === 'tirage' || corps.type === 'menu' || corps.type === 'affiche') {
+        // Document ajouté : les inscrits (ou tous les licenciés s'il n'y a pas d'inscription).
+        const { data: e } = await base.from('events').select('id, titre, type_code, inscription_officiel').eq('id', id).maybeSingle()
         if (!e) return erreur('Événement introuvable.', 404)
         const { data: t } = await base.from('event_types').select('format').eq('code', e.type_code).maybeSingle()
-        let qui: Destinataires
-        if (t?.format === 'aucune') qui = { roles: ['licencie', 'admin'] }
-        else {
-          const { data: joueurs } = await base.from('registration_players')
-            .select('profiles!inner(auth_user_id)').eq('event_id', e.id).not('profile_id', 'is', null)
-          qui = {
-            comptes: ((joueurs ?? []) as unknown as { profiles: { auth_user_id: string | null } }[])
-              .map((j) => j.profiles.auth_user_id ?? ''),
-          }
-        }
-        const quoi = corps.type === 'programme' ? 'Programme' : 'Tirage'
-        const n = await notifier(base, qui, {
-          titre: `${quoi} disponible : ${e.titre}`,
-          texte: `Le ${quoi.toLowerCase()} est dans l'application.`,
+        const quoi = { programme: 'Le programme', tirage: 'Le tirage', menu: 'Le menu du repas', affiche: "L'affiche" }[corps.type]
+        const notif = {
+          titre: `${{ programme: 'Programme', tirage: 'Tirage', menu: 'Menu du repas', affiche: 'Affiche' }[corps.type]} disponible : ${e.titre}`,
+          texte: `${quoi} est dans l'application.`,
           url: `/evenement/${e.id}/${corps.type}`,
-        })
+        }
+        if (t?.format === 'aucune' && e.inscription_officiel === 'aucune') {
+          return reponse({ envoyes: await notifier(base, { roles: ['licencie', 'admin'] }, notif) })
+        }
+        const { data: joueurs } = await base.from('registration_players')
+          .select('profiles!inner(auth_user_id)').eq('event_id', e.id).not('profile_id', 'is', null)
+        const comptes = ((joueurs ?? []) as unknown as { profiles: { auth_user_id: string | null } }[])
+          .map((j) => j.profiles.auth_user_id ?? '')
+        // Visiteurs inscrits à un concours officiel : leur téléphone, s'ils ont accepté les notifications.
+        const { data: visiteurs } = await base.from('registrations').select('endpoint').eq('event_id', e.id).not('endpoint', 'is', null)
+        let n = await notifier(base, { comptes }, notif)
+        n += await notifier(base, { endpoints: (visiteurs ?? []).map((v) => v.endpoint as string) }, notif)
         return reponse({ envoyes: n })
       }
       return erreur('Type inconnu.')

@@ -54,6 +54,8 @@ export function commentAutoriser(): string {
 }
 
 // Demande d'autorisation compatible avec les anciens navigateurs (réponse par « rappel »).
+// Certains navigateurs (Samsung Internet notamment) ne répondent jamais : la promesse reste
+// alors en attente, et on vérifie l'autorisation par d'autres moyens (voir attendreAutorisation).
 function demanderPermission(): Promise<NotificationPermission> {
   return new Promise((ok) => {
     try {
@@ -65,13 +67,58 @@ function demanderPermission(): Promise<NotificationPermission> {
   })
 }
 
+// Service worker déjà prêt (gardé dès l'ouverture de l'écran : le toucher « Activer » va plus vite).
+let regPrete: ServiceWorkerRegistration | null = null
+
 async function enregistrement(): Promise<ServiceWorkerRegistration | null> {
   if (!notificationsPossibles()) return null
+  if (regPrete) return regPrete
   // Le service worker est installé par la PWA au chargement ; on attend qu'il soit prêt (10 s au plus : plus long sur certains navigateurs).
-  return Promise.race([
+  const reg = await Promise.race([
     navigator.serviceWorker.ready,
     new Promise<null>((ok) => setTimeout(() => ok(null), 10000)),
-  ])
+  ]).catch(() => null)
+  if (reg) regPrete = reg
+  return reg
+}
+
+// Clé publique du serveur, gardée sur le téléphone : l'abonnement part tout de suite au toucher.
+const CLE_VAPID = 'lbdsj-cle-vapid'
+async function clePublique(): Promise<string> {
+  const gardee = localStorage.getItem(CLE_VAPID)
+  if (gardee) return gardee
+  const { cle } = await avecDelai(appelerFonction<{ cle: string }>('notifications', { action: 'cle' }), 20_000,
+    'Le serveur du club ne répond pas. Vérifiez votre connexion internet puis réessayez.')
+  localStorage.setItem(CLE_VAPID, cle)
+  return cle
+}
+
+// À l'affichage d'un écran qui propose les notifications : prépare le service worker et la clé.
+export function preparerNotifications() {
+  if (!notificationsPossibles()) return
+  void enregistrement()
+  void appelerFonction<{ cle: string }>('notifications', { action: 'cle' })
+    .then((r) => { if (r?.cle) localStorage.setItem(CLE_VAPID, r.cle) }, () => undefined)
+}
+
+// « Couper » touché : on ne réabonne plus tout seul ce téléphone.
+const CLE_COUPEES = 'lbdsj-notifications-coupees'
+const coupees = () => localStorage.getItem(CLE_COUPEES) === '1'
+
+// Autorisation réelle : Samsung Internet (et d'autres) peuvent répondre « pas encore demandé »
+// alors que le site est autorisé dans les réglages. On interroge donc aussi les autres sources.
+export async function permissionReelle(reg?: ServiceWorkerRegistration | null): Promise<NotificationPermission> {
+  if (!notificationsPossibles()) return 'default'
+  if (Notification.permission === 'granted') return 'granted'
+  let site: string | null = null
+  try {
+    site = (await avecDelai(navigator.permissions.query({ name: 'notifications' as PermissionName }), 2000, '')).state
+  } catch { /* pas disponible */ }
+  if (site === 'granted') return 'granted'
+  try {
+    if (reg && await avecDelai(reg.pushManager.permissionState({ userVisibleOnly: true }), 2000, '') === 'granted') return 'granted'
+  } catch { /* pas disponible */ }
+  return Notification.permission === 'denied' || site === 'denied' ? 'denied' : 'default'
 }
 
 export async function abonnementActuel(): Promise<PushSubscription | null> {
@@ -82,11 +129,28 @@ export async function abonnementActuel(): Promise<PushSubscription | null> {
     .catch(() => null)
 }
 
-export async function etatNotifications(): Promise<EtatNotifications> {
+// Une seule vérification à la fois (elle est relancée à chaque retour dans l'application).
+let verification: Promise<EtatNotifications> | null = null
+export function etatNotifications(): Promise<EtatNotifications> {
+  verification ??= calculerEtat().finally(() => { verification = null })
+  return verification
+}
+
+async function calculerEtat(): Promise<EtatNotifications> {
   if (!notificationsPossibles()) return estIphoneNonInstalle() ? 'iphone-a-installer' : 'indisponible'
-  if (Notification.permission === 'denied') return 'refusees'
-  const abo = Notification.permission === 'granted' ? await abonnementActuel() : null
-  return abo ? 'actives' : 'inactives'
+  const reg = await enregistrement()
+  const abo = reg ? await abonnementActuel() : null
+  const permission = await permissionReelle(reg)
+  if (abo && permission !== 'denied') return 'actives'
+  if (permission === 'denied') return 'refusees'
+  // Autorisé (par exemple à la main dans les réglages) mais pas encore abonné : on abonne tout seul.
+  if (permission === 'granted' && reg && !coupees()) {
+    try {
+      await activerNotifications({ attente: 15_000 })
+      return 'actives'
+    } catch { /* on laisse le bouton « Activer » */ }
+  }
+  return 'inactives'
 }
 
 function versUint8(base64: string): Uint8Array<ArrayBuffer> {
@@ -97,47 +161,94 @@ function versUint8(base64: string): Uint8Array<ArrayBuffer> {
   return tab
 }
 
+const pause = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms))
+
+// Attend la réponse à la demande d'autorisation, OU l'autorisation donnée autrement (fenêtre
+// discrète du navigateur, réglages du site…), vérifiée chaque seconde. 'attente' = rien de clair.
+async function attendreAutorisation(reponse: () => NotificationPermission | null, reg: ServiceWorkerRegistration, ms: number):
+  Promise<NotificationPermission | 'attente'> {
+  const fin = Date.now() + ms
+  do {
+    const r = reponse()
+    if (r === 'granted' || r === 'denied') return r
+    const reelle = await permissionReelle(reg)
+    if (reelle === 'granted' || r === 'default') return reelle
+    await pause(1000)
+  } while (Date.now() < fin)
+  return 'attente'
+}
+
+const MSG_SERVICE = 'Le service de notifications du téléphone ne répond pas. Vérifiez la connexion internet et que les « Services Google Play » sont à jour, puis réessayez.'
+const bloquees = () => new Error(`Les notifications sont bloquées. Pour les autoriser : ${commentAutoriser()}`)
+
 // Demande l'autorisation et abonne ce téléphone. Renvoie l'abonnement (ou une erreur en français).
-export async function creerAbonnement(): Promise<PushSubscription> {
+// attente : temps laissé à la personne pour répondre (plus court depuis un formulaire).
+export async function creerAbonnement(options: { attente?: number } = {}): Promise<PushSubscription> {
   if (!notificationsPossibles()) {
     throw new Error(estIphoneNonInstalle()
       ? "Sur iPhone, installez d'abord l'application sur l'écran d'accueil (Partager → Sur l'écran d'accueil), puis ouvrez-la depuis l'icône."
       : raisonIndisponible())
   }
-  const permission = await avecDelai(demanderPermission(), 30_000,
-    `La demande d'autorisation ne s'est pas affichée. Autorisez les notifications à la main : ${commentAutoriser()} Puis touchez de nouveau « Activer ».`)
-  if (permission !== 'granted') {
-    const nav = detecterNavigateur().libelle
-    void nav
-    throw new Error(permission === 'denied'
-      ? `Les notifications sont bloquées. Pour les autoriser : ${commentAutoriser()}`
-      : 'Vous n\'avez pas répondu à la demande d\'autorisation. Touchez de nouveau « Activer » puis « Autoriser ».')
-  }
+  const attente = options.attente ?? 60_000
+  // 1) La demande d'autorisation part TOUT DE SUITE (encore dans le toucher de la personne).
+  let reponse: NotificationPermission | null = Notification.permission === 'granted' ? 'granted' : null
+  if (!reponse) void demanderPermission().then((p) => { reponse = p })
   const reg = await enregistrement()
   if (!reg) throw new Error("L'application finit de se charger. Patientez quelques secondes, rechargez la page puis réessayez.")
-  const existant = await avecDelai(reg.pushManager.getSubscription(), 10_000, 'Le téléphone ne répond pas (abonnement). Fermez complètement l\'application, rouvrez-la et réessayez.')
+  const existant = await avecDelai(reg.pushManager.getSubscription(), 10_000, '').catch(() => null)
   if (existant) return existant
-  const { cle } = await avecDelai(appelerFonction<{ cle: string }>('notifications', { action: 'cle' }), 20_000,
-    'Le serveur du club ne répond pas. Vérifiez votre connexion internet puis réessayez.')
-  try {
-    return await avecDelai(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: versUint8(cle) }), 25_000,
-      'Le service de notifications du téléphone ne répond pas. Vérifiez la connexion internet et que les « Services Google Play » sont à jour, puis réessayez. Si cela continue, activez les notifications depuis Chrome.')
-  } catch (e) {
-    const n = detecterNavigateur()
-    const m = (e as Error).message ?? ''
-    if (/ne répond pas/.test(m)) throw e
-    if ((e as Error).name === 'NotAllowedError') throw new Error(`Les notifications sont bloquées. Pour les autoriser : ${commentAutoriser()}`)
-    if (/push service|registration failed|AbortError|not available/i.test(m + (e as Error).name)) {
-      throw new Error(n.nom === 'samsung' || n.nom === 'chrome' || n.nom === 'edge' || n.nom === 'opera'
-        ? `Le service de notifications du téléphone ne répond pas. Vérifiez la connexion internet, que les « Services Google Play » sont à jour, puis réessayez. Si cela continue, essayez depuis Chrome.`
-        : 'Le service de notifications du navigateur ne répond pas. Vérifiez la connexion internet puis réessayez dans un instant.')
+  const cle = await clePublique()
+
+  const abonner = async (): Promise<PushSubscription> => {
+    const essai = (k: string) => avecDelai(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: versUint8(k) }), 25_000, MSG_SERVICE)
+    try {
+      return await essai(cle)
+    } catch (e) {
+      const err = e as Error
+      const m = `${err.message ?? ''} ${err.name ?? ''}`
+      if (err.message === MSG_SERVICE) throw e
+      if (err.name === 'NotAllowedError') throw Object.assign(new Error('refus'), { refus: true })
+      if (/applicationServerKey|InvalidAccessError|InvalidStateError/i.test(m)) {
+        // Clé gardée périmée (ou ancien abonnement avec une autre clé) : on repart de zéro une fois.
+        localStorage.removeItem(CLE_VAPID)
+        await (await reg.pushManager.getSubscription().catch(() => null))?.unsubscribe().catch(() => undefined)
+        return essai(await clePublique())
+      }
+      if (/push service|registration failed|AbortError|not available/i.test(m)) {
+        const n = detecterNavigateur()
+        throw new Error(n.android ? `${MSG_SERVICE} Si cela continue, essayez depuis Chrome.`
+          : 'Le service de notifications du navigateur ne répond pas. Vérifiez la connexion internet puis réessayez dans un instant.')
+      }
+      throw new Error(`L'activation des notifications n'a pas abouti (${err.name || err.message}). Réessayez dans un instant.`)
     }
-    throw new Error('L\'activation des notifications n\'a pas abouti. Réessayez dans un instant.')
   }
+  const estRefus = (e: unknown) => !!(e as { refus?: boolean }).refus
+
+  // 2) On attend la réponse… mais si rien ne vient en 6 s (Samsung Internet : la fenêtre de
+  //    demande peut rester invisible), on tente l'abonnement directement : il réussit si
+  //    l'autorisation est en fait déjà donnée, et sinon affiche souvent la demande lui-même.
+  let permission = await attendreAutorisation(() => reponse, reg, Math.min(6000, attente))
+  if (permission === 'denied') throw bloquees()
+  try {
+    return await abonner()
+  } catch (e) {
+    if (!estRefus(e)) throw e
+    if (permission === 'granted') throw bloquees()
+  }
+  // 3) Toujours rien : on laisse encore le temps de répondre (ou d'autoriser à la main).
+  if (permission === 'attente') permission = await attendreAutorisation(() => reponse, reg, Math.max(0, attente - 6000))
+  if (permission === 'granted') {
+    try { return await abonner() } catch (e) { throw estRefus(e) ? bloquees() : e }
+  }
+  if (permission === 'denied') throw bloquees()
+  throw new Error(permission === 'default'
+    ? `Vous n'avez pas autorisé les notifications. Touchez de nouveau « Activer » puis « Autoriser ». Si aucune fenêtre ne s'affiche : ${commentAutoriser()}`
+    : `La demande d'autorisation ne s'est pas affichée. Autorisez les notifications à la main : ${commentAutoriser()} Revenez ensuite dans l'application : l'activation se fera toute seule.`)
 }
 
-export async function activerNotifications(): Promise<void> {
-  const abo = await creerAbonnement()
+export async function activerNotifications(options: { attente?: number } = {}): Promise<void> {
+  localStorage.removeItem(CLE_COUPEES)
+  const abo = await creerAbonnement(options)
   await avecDelai(appelerFonction('notifications', { action: 'abonner', abonnement: abo.toJSON() }), 20_000,
     'Le serveur du club ne répond pas. Vérifiez votre connexion internet puis réessayez.')
 }
@@ -152,6 +263,7 @@ export async function testerNotifications(): Promise<void> {
 }
 
 export async function desactiverNotifications(): Promise<void> {
+  localStorage.setItem(CLE_COUPEES, '1')
   const abo = await abonnementActuel()
   if (!abo) return
   await appelerFonction('notifications', { action: 'desabonner', endpoint: abo.endpoint }).catch(() => undefined)
@@ -161,10 +273,37 @@ export async function desactiverNotifications(): Promise<void> {
 // Après une connexion / déconnexion : l'abonnement de ce téléphone suit le compte.
 export async function relierAbonnement(): Promise<void> {
   try {
-    if (!notificationsPossibles() || Notification.permission !== 'granted') return
+    if (!notificationsPossibles() || Notification.permission === 'denied') return
     const abo = await abonnementActuel()
     if (abo) await appelerFonction('notifications', { action: 'abonner', abonnement: abo.toJSON() })
   } catch { /* pas grave : ce sera refait à la prochaine connexion */ }
+}
+
+// Informations techniques (pour comprendre un problème sur un téléphone précis).
+export async function infosTechniques(): Promise<string[]> {
+  const n = detecterNavigateur()
+  const version = navigator.userAgent.match(/(SamsungBrowser|EdgA|Edg|OPR|Firefox|Chrome|Version)\/[\d.]+/)?.[0] ?? '?'
+  const lignes = [
+    `Navigateur : ${n.libelle}${n.android ? ' (Android)' : n.ios ? ' (iPhone)' : ''} · ${version}`,
+    `Application installée : ${estInstallee() ? 'oui' : 'non'}`,
+    `Notifications possibles : ${notificationsPossibles() ? 'oui' : 'non'}`,
+  ]
+  if (!notificationsPossibles()) return lignes
+  lignes.push(`Autorisation (page) : ${Notification.permission}`)
+  try {
+    lignes.push(`Autorisation (site) : ${(await avecDelai(navigator.permissions.query({ name: 'notifications' as PermissionName }), 2000, 'pas de réponse')).state}`)
+  } catch (e) { lignes.push(`Autorisation (site) : ${(e as Error).message || 'inconnue'}`) }
+  const reg = await enregistrement()
+  lignes.push(`Service worker : ${reg ? (reg.active ? 'actif' : 'en installation') : 'pas prêt'}`)
+  if (reg) {
+    try {
+      lignes.push(`Autorisation (push) : ${await avecDelai(reg.pushManager.permissionState({ userVisibleOnly: true }), 2000, 'pas de réponse')}`)
+    } catch (e) { lignes.push(`Autorisation (push) : ${(e as Error).message || 'inconnue'}`) }
+    const abo = await abonnementActuel()
+    lignes.push(`Abonnement : ${abo ? `oui (${new URL(abo.endpoint).hostname})` : 'non'}`)
+  }
+  lignes.push(`Coupées à la main : ${coupees() ? 'oui' : 'non'}`)
+  return lignes
 }
 
 // Admin : prévenir tout le monde d'un nouvel événement ou d'un nouvel article.
@@ -173,8 +312,8 @@ export async function prevenirTousLesAbonnes(type: 'evenement' | 'archive', id: 
   return r.envoyes
 }
 
-// Admin : programme ou tirage ajouté (prévient les inscrits, ou les licenciés s'il n'y a pas d'inscription).
-export async function prevenirPiece(id: string, piece: 'programme' | 'tirage'): Promise<number> {
+// Admin : programme, tirage, menu ou affiche ajouté (prévient les inscrits, ou les licenciés s'il n'y a pas d'inscription).
+export async function prevenirPiece(id: string, piece: 'programme' | 'tirage' | 'menu' | 'affiche'): Promise<number> {
   const r = await appelerFonction<{ envoyes: number }>('notifications', { action: 'envoyer', type: piece, id })
   return r.envoyes
 }
@@ -205,7 +344,23 @@ export async function prevenirLibre(n: { titre: string; texte?: string; url: str
 export function useEtatNotifications() {
   const [etat, setEtat] = useState<EtatNotifications | null>(null)
   const actualiser = useCallback(() => { void etatNotifications().then(setEtat) }, [])
-  useEffect(actualiser, [actualiser])
+  useEffect(() => {
+    preparerNotifications()
+    actualiser()
+    // Retour dans l'application (par exemple après avoir autorisé les notifications dans les
+    // réglages) : on revérifie, et l'abonnement se fait tout seul si c'est maintenant autorisé.
+    const auRetour = () => { if (document.visibilityState === 'visible') actualiser() }
+    document.addEventListener('visibilitychange', auRetour)
+    window.addEventListener('focus', auRetour)
+    let statut: PermissionStatus | null = null
+    navigator.permissions?.query({ name: 'notifications' as PermissionName })
+      .then((st) => { statut = st; st.onchange = () => actualiser() }, () => undefined)
+    return () => {
+      document.removeEventListener('visibilitychange', auRetour)
+      window.removeEventListener('focus', auRetour)
+      if (statut) statut.onchange = null
+    }
+  }, [actualiser])
   return { etat, actualiser }
 }
 

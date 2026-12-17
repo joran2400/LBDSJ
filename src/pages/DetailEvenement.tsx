@@ -3,14 +3,15 @@
 import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
-import { BlocInscription } from '../components/BlocInscription'
+import { BlocInscription, BlocOfficiel } from '../components/BlocInscription'
 import { BlocPresence, BoutonAgenda, CartePieces } from '../components/BlocsEvenement'
 import { PastilleDate } from '../components/CarteEvenement'
+import { TexteRiche } from '../components/TexteRiche'
 import { IconeCalendrier, IconeLieu } from '../components/Icones'
 import { Bouton, BoutonLien, Carte, Chargement, Message, Titre } from '../components/ui'
 import { dateLongue, heure } from '../lib/dates'
 import {
-  VISIBILITES, degradeRubrique, estPasse, etatInscriptions, formulesDe, libelleRubrique, oublierEvenements, publicDuType, useEvenements, useTypesEvenements,
+  FORMATIONS, VISIBILITES, avecInscription, degradeRubrique, inscriptionOfficielle, estPasse, etatInscriptions, formulesDe, libelleRubrique, oublierEvenements, publicDuType, useEvenements, useTypesEvenements,
 } from '../lib/evenements'
 import { texteNbJoueurs } from '../lib/inscriptions'
 import { erreurEnregistrement, supabase } from '../lib/supabase'
@@ -84,7 +85,8 @@ export function DetailEvenement() {
       <Carte className="!py-1.5">
         <dl>
           {ligne('Rubrique', libelleRubrique(e.rubrique))}
-          {type && e.rubrique !== 'club' && ligne('Inscription', publicDuType(type) ?? '')}
+          {type && e.rubrique !== 'club' && ligne('Inscription', publicDuType(type, e) ?? '')}
+          {inscriptionOfficielle(e) && e.formation && ligne('Formation', `${FORMATIONS.find((f) => f.code === e.formation)?.libelle} · infos du capitaine seulement`)}
           {e.rubrique === 'club' && role === 'admin' && ligne('Visible par', VISIBILITES.find((v) => v.code === e.visibilite)?.libelle ?? '')}
           {type && types && type.formules.length > 0 && ligne('Catégories',
             formulesDe(type, types).map((f) => `${f.libelle} (${texteNbJoueurs(f)})`).join(' · '))}
@@ -94,15 +96,16 @@ export function DetailEvenement() {
         </dl>
       </Carte>
 
-      {type && <BlocInscription evenement={e} type={type} />}
-      {type?.format === 'aucune' && <CartePieces evenement={e} />}
+      {inscriptionOfficielle(e) ? <BlocOfficiel evenement={e} />
+        : type && <BlocInscription evenement={e} type={type} />}
+      {!avecInscription(e, type) && <CartePieces evenement={e} />}
       {e.rubrique === 'club' && <BlocPresence evenement={e} />}
       <BoutonAgenda evenement={e} />
 
       {e.description && (
         <Carte>
           <h2 className="text-lg font-extrabold text-mauve mb-2">Informations</h2>
-          <p className="whitespace-pre-line">{e.description}</p>
+          <TexteRiche texte={e.description} className="text-base leading-relaxed" />
         </Carte>
       )}
 

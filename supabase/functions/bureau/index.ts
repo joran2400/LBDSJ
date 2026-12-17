@@ -6,7 +6,8 @@
 //               notification à tous les membres du groupe, sauf l'auteur
 //   entretien : appelée toutes les 5 minutes (tâche pg_cron « lbdsj-bureau ») :
 //               renvoie les notifications qui n'ont pas pu partir, et efface les messages
-//               (et leurs photos) de plus de 30 jours
+//               (et leurs photos) de plus de 15 mois ; une fois par heure, retire aussi les
+//               photos qui ne sont plus reliées à aucun message
 //
 // Sans secret : chaque message n'est notifié qu'une seule fois (colonne « notifie »),
 // donc un appel en trop n'a aucun effet.
@@ -15,7 +16,36 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { CORS, cleServeur, reponse } from '../_commun/outils.ts'
 import { notifier } from '../_commun/push.ts'
 
-const DUREE_CONSERVATION_JOURS = 30
+const DUREE_CONSERVATION_MOIS = 15
+
+// Date limite de conservation : il y a 15 mois, jour pour jour.
+function limiteConservation(maintenant: number): string {
+  const d = new Date(maintenant)
+  d.setUTCMonth(d.getUTCMonth() - DUREE_CONSERVATION_MOIS)
+  return d.toISOString()
+}
+
+// Photos du stockage qui ne sont plus reliées à aucun message (messages effacés en direct
+// dans la base, par exemple lors de la remise à zéro de la discussion).
+async function photosOrphelines(base: SupabaseClient): Promise<number> {
+  const { data: dossiers } = await base.storage.from('bureau').list('', { limit: 1000 })
+  const fichiers: string[] = []
+  for (const d of dossiers ?? []) {
+    if (d.id) continue // un fichier à la racine (pas un dossier)
+    const { data } = await base.storage.from('bureau').list(d.name, { limit: 1000 })
+    for (const f of data ?? []) {
+      // Fichiers de moins d'une heure ignorés : une photo peut être envoyée juste avant son message.
+      if (f.created_at && Date.now() - new Date(f.created_at).getTime() < 3600_000) continue
+      fichiers.push(`${d.name}/${f.name}`)
+    }
+  }
+  if (!fichiers.length) return 0
+  const { data: messages } = await base.from('bureau_messages').select('photo').not('photo', 'is', null)
+  const gardes = new Set((messages ?? []).flatMap((m) => [m.photo as string, (m.photo as string).replace(/\.jpg$/, '-mini.jpg')]))
+  const aRetirer = fichiers.filter((f) => !gardes.has(f))
+  for (let i = 0; i < aRetirer.length; i += 100) await base.storage.from('bureau').remove(aRetirer.slice(i, i + 100))
+  return aRetirer.length
+}
 
 type Message = { id: string; auteur_id: string | null; auteur_nom: string; texte: string | null; photo: string | null }
 
@@ -70,14 +100,16 @@ Deno.serve(async (req) => {
       const m = await reserver(base, id as string)
       if (m) envoyes += await prevenir(base, m)
     }
-    // 2) Messages de plus de 30 jours : photos puis messages effacés.
-    const limite = new Date(maintenant - DUREE_CONSERVATION_JOURS * 24 * 3600_000).toISOString()
+    // 2) Messages de plus de 15 mois : photos puis messages effacés.
+    const limite = limiteConservation(maintenant)
     const { data: vieux } = await base.from('bureau_messages').select('id, photo').lt('created_at', limite).limit(500)
     const photos = (vieux ?? []).map((v) => v.photo as string | null).filter((p): p is string => !!p)
       .flatMap((p) => [p, p.replace(/\.jpg$/, '-mini.jpg')])
     if (photos.length) await base.storage.from('bureau').remove(photos)
     if (vieux?.length) await base.from('bureau_messages').delete().in('id', vieux.map((v) => v.id))
-    return reponse({ envoyes, effaces: vieux?.length ?? 0 })
+    // 3) Une fois par heure : photos qui ne correspondent plus à aucun message.
+    const orphelines = new Date(maintenant).getUTCMinutes() < 5 ? await photosOrphelines(base).catch(() => 0) : 0
+    return reponse({ envoyes, effaces: vieux?.length ?? 0, orphelines })
   }
 
   return reponse({ erreur: 'Action inconnue.' }, 400)

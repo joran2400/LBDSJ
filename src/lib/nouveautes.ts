@@ -6,7 +6,8 @@
 //   calendrier     : nouveaux événements, inscriptions ouvertes
 //   archives       : nouveaux articles, nouvelles photos d'un article
 //   mur            : nouvelles photos du mur (validées, d'un autre membre)
-//   douze_*        : tirage, repas, tombola des 12 Heures publiés ou modifiés
+//   douze_*        : tirage, repas, tombola des 12 Heures publiés ou modifiés ;
+//                    douze_page : autre contenu de la page (blocs, affiche, dates, horaires)
 //   boulodrome     : nouvelle annonce d'occupation (membres)
 //   materiel       : nouveau prêt de matériel (personnes autorisées)
 //   admin_inscriptions : nouvelles inscriptions aux concours (admin)
@@ -15,10 +16,10 @@ import { useAuth } from '../auth/Auth'
 import { useActualisation } from './direct'
 import { supabase } from './supabase'
 
-export type CleNouveaute = 'calendrier' | 'archives' | 'mur' | 'douze_tirage' | 'douze_repas' | 'douze_tombola'
+export type CleNouveaute = 'calendrier' | 'archives' | 'mur' | 'douze_tirage' | 'douze_repas' | 'douze_tombola' | 'douze_page'
   | 'boulodrome' | 'materiel' | 'admin_inscriptions'
 
-const CLES: CleNouveaute[] = ['calendrier', 'archives', 'mur', 'douze_tirage', 'douze_repas', 'douze_tombola',
+const CLES: CleNouveaute[] = ['calendrier', 'archives', 'mur', 'douze_tirage', 'douze_repas', 'douze_tombola', 'douze_page',
   'boulodrome', 'materiel', 'admin_inscriptions']
 
 export type Nouveautes = Record<CleNouveaute, number>
@@ -103,6 +104,7 @@ async function calculer() {
     douze_tirage: nouveau('tirage_maj', 'douze_tirage'),
     douze_repas: nouveau('repas_maj', 'douze_repas'),
     douze_tombola: nouveau('tombola_maj', 'douze_tombola'),
+    douze_page: nouveau('contenu_maj', 'douze_page'),
   })
 }
 
@@ -133,7 +135,7 @@ export function useNouveautes(): Nouveautes & { douze: number; boulodromeTout: n
     () => etat,
     () => etat,
   )
-  return { ...e, douze: e.douze_tirage + e.douze_repas + e.douze_tombola, boulodromeTout: e.boulodrome + e.materiel }
+  return { ...e, douze: e.douze_tirage + e.douze_repas + e.douze_tombola + e.douze_page, boulodromeTout: e.boulodrome + e.materiel }
 }
 
 // Écran d'une rubrique : la marque « vue » (à l'ouverture, pendant l'affichage et en sortant).

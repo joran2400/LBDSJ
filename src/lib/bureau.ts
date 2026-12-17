@@ -1,6 +1,6 @@
 // Discussion du bureau : un seul groupe, choisi par l'admin. Messages texte et photos,
 // en direct chez tout le monde ; notification à chaque nouveau message (envoyée par la base) ;
-// effacés au bout de 30 jours.
+// effacés au bout de 15 mois.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/Auth'
 import { reduirePhoto } from './archives'
@@ -84,7 +84,7 @@ export function useMessagesBureau(actif: boolean) {
     if (!actif) return
     let vivant = true
     supabase.from('bureau_messages').select('id, auteur_id, auteur_nom, texte, photo, created_at')
-      .order('created_at', { ascending: false }).limit(1000)
+      .order('created_at', { ascending: false }).limit(3000)
       .then(({ data, error }) => {
         if (!vivant) return
         if (error) { setErreur('Impossible de charger les messages. Vérifiez votre connexion.'); return }

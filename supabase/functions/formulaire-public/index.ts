@@ -6,6 +6,9 @@
 //   - formulaire "demande_compte": un sociétaire demande un compte. Son compte de connexion
 //                                  est créé BLOQUÉ ; il ne pourra se connecter qu'après
 //                                  validation par l'administrateur (Admin > Comptes).
+//   - formulaire "inscription_officiel" : demande d'inscription à un concours officiel
+//                                  (licencié connecté, visiteur si c'est ouvert à tous, ou admin
+//                                  qui inscrit quelqu'un : alors directement confirmée)
 //
 // Protection contre le spam :
 //   1) champ piège "site_web" : invisible pour les humains, les robots le remplissent ;
@@ -100,7 +103,7 @@ Deno.serve(async (req) => {
     return reponse({ messages: data ?? [] })
   }
 
-  if (formulaire !== 'contact' && formulaire !== 'liste_attente' && formulaire !== 'demande_compte') {
+  if (formulaire !== 'contact' && formulaire !== 'liste_attente' && formulaire !== 'demande_compte' && formulaire !== 'inscription_officiel') {
     return erreur('Formulaire inconnu.')
   }
   const d = (corps.donnees ?? {}) as Record<string, unknown>
@@ -120,6 +123,48 @@ Deno.serve(async (req) => {
   }
   if ((await compter(ilYa(10))) >= LIMITE_10_MIN || (await compter(ilYa(24 * 60))) >= LIMITE_JOUR) {
     return erreur('Vous avez déjà envoyé plusieurs formulaires. Merci de réessayer plus tard.', 429)
+  }
+
+  // Demande d'inscription à un concours officiel : les règles sont vérifiées par la base.
+  if (formulaire === 'inscription_officiel') {
+    const compte = await compteAppelant(base, req)
+    const { data: moi } = compte
+      ? await base.from('profiles').select('id, role, actif, prenom, nom').eq('auth_user_id', compte).eq('actif', true).maybeSingle()
+      : { data: null }
+    const admin = moi?.role === 'admin'
+    if (moi && !admin && moi.role === 'societaire') return erreur('Les sociétaires ne peuvent pas s\'inscrire à ce concours.')
+    // Visiteur : le téléphone à prévenir (confirmation, tirage, menu, affiche), s'il l'a accepté.
+    let endpoint: string | null = null
+    if (!moi && corps.abonnement && !(await enregistrerAbonnement(base, corps.abonnement, null))) {
+      endpoint = (corps.abonnement as { endpoint: string }).endpoint
+    }
+    const nbRepas = Number.parseInt(String(d.nb_repas ?? '0'), 10)
+    const { data: id, error } = await base.rpc('demande_officiel', {
+      p_event: champ(d.event_id, 40),
+      p_profile: moi && !admin ? moi.id : null,
+      p_admin: admin,
+      p_nom: champ(d.nom, 100), p_prenom: champ(d.prenom, 100), p_club: champ(d.club, 100),
+      p_division: champ(d.division, 5).toUpperCase(), p_telephone: champ(d.telephone, 30),
+      p_email: champ(d.email, 200), p_licence: champ(d.n_licence, 30),
+      p_nb_repas: Number.isFinite(nbRepas) ? nbRepas : 0, p_endpoint: endpoint,
+    })
+    if (error) {
+      // Messages en français écrits dans la base (règles d'inscription).
+      return erreur(error.code === 'P0001' ? error.message : error.code === '23505'
+        ? 'Vous êtes déjà inscrit(e) à ce concours.' : 'La demande n\'a pas pu être enregistrée. Réessayez plus tard.',
+        error.code === 'P0001' || error.code === '23505' ? 400 : 500)
+    }
+    if (!admin) {
+      const { data: ev } = await base.from('events').select('titre').eq('id', champ(d.event_id, 40)).maybeSingle()
+      const qui = moi ? `${moi.prenom} ${moi.nom}` : `${champ(d.prenom, 100)} ${champ(d.nom, 100)} (${champ(d.club, 100)})`
+      await notifier(base, 'admins', {
+        titre: `Demande d'inscription : ${ev?.titre ?? 'concours officiel'}`,
+        texte: `${qui} demande à s'inscrire. À confirmer dans « Voir les inscrits ».`,
+        url: `/admin/inscriptions/${champ(d.event_id, 40)}`,
+      }).catch(() => 0)
+      await base.from('rate_limits').insert({ ip_hash: ipHash, formulaire })
+    }
+    return reponse({ ok: true, id })
   }
 
   // 3) Vérification des champs et enregistrement.

@@ -7,7 +7,7 @@ import { PastilleDate } from '../components/CarteEvenement'
 import { BoutonsPieces } from '../components/BlocsEvenement'
 import { Bouton, BoutonLien, Carte, Chargement, Etiquette, Message, Titre } from '../components/ui'
 import { dateLongue, heure } from '../lib/dates'
-import { estPasse, useEvenements, useTypesEvenements, type Evenement } from '../lib/evenements'
+import { estPasse, inscriptionOfficielle, useEvenements, useTypesEvenements, type Evenement } from '../lib/evenements'
 import { annulerInscription, joueursTries, nomComplet, type Inscription } from '../lib/inscriptions'
 import { useMesInscriptions } from '../lib/useMesInscriptions'
 
@@ -65,6 +65,7 @@ export function CarteInscription({ inscription: i, evenement: e, apresAnnulation
   const parMoi = i.cree_par === profil?.id
   const modifiable = parMoi && !!e.inscriptions_possibles && !!apresAnnulation
   const joueurs = joueursTries(i)
+  const officiel = inscriptionOfficielle(e)
 
   const annuler = async () => {
     try {
@@ -102,6 +103,14 @@ export function CarteInscription({ inscription: i, evenement: e, apresAnnulation
           {i.nb_repas > 0 && <p className="text-sm mt-1">{i.nb_repas} repas du midi</p>}
         </div>
       )}
+      {officiel && (
+        <div className={`rounded-xl px-3 py-2 text-sm ${i.statut === 'attente' ? 'bg-amber-50 ring-1 ring-amber-200' : 'bg-mauve-pale'}`}>
+          <p className="font-semibold">
+            {i.statut === 'attente' ? '⏳ Demande envoyée : le club vous recontactera pour la confirmer' : '✓ Inscription confirmée'}
+          </p>
+          {i.nb_repas > 0 && <p>{i.nb_repas} repas</p>}
+        </div>
+      )}
       {type?.format === 'societaire' && (
         <p className="text-sm rounded-xl bg-mauve-pale px-3 py-2">{i.joue ? 'Je joue' : 'Je ne joue pas'} · {i.nb_repas === 0 ? 'pas de repas' : `${i.nb_repas} repas`}</p>
       )}
@@ -113,13 +122,13 @@ export function CarteInscription({ inscription: i, evenement: e, apresAnnulation
 
       {modifiable && !compacte && (
         <div className="flex flex-wrap gap-2 mt-1">
-          <BoutonLien to={`/mes-inscriptions/${i.id}`} variante="secondaire">Modifier</BoutonLien>
+          {!officiel && <BoutonLien to={`/mes-inscriptions/${i.id}`} variante="secondaire">Modifier</BoutonLien>}
           {!confirmer && <Bouton variante="danger" onClick={() => setConfirmer(true)}>Annuler l'inscription</Bouton>}
         </div>
       )}
       {confirmer && (
         <>
-          <Message type="erreur">Annuler cette inscription{type?.format === 'equipe' ? ' (pour toute l\'équipe)' : ''} ?</Message>
+          <Message type="erreur">Annuler cette inscription{type?.format === 'equipe' || (officiel && e.formation !== 'simple') ? ' (pour toute l\'équipe)' : ''} ?</Message>
           <div className="flex flex-wrap gap-2">
             <Bouton variante="danger" onClick={annuler}>Oui, annuler</Bouton>
             <Bouton variante="secondaire" onClick={() => setConfirmer(false)}>Non, garder</Bouton>

@@ -5,19 +5,23 @@
 // Les droits d'inscription ne se règlent pas ici : ils viennent du TYPE choisi.
 // Rubrique « Club » : seulement un titre et une date, qui le voit, et la réponse présent / absent.
 // Secteurs, fédéraux, championnats de France : programme et tirage (documents).
+// Concours officiels : inscription au choix (personne / licenciés / tout le monde), formation,
+// repas, « Complet », et documents tirage, menu du repas, affiche.
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Bouton, CaseACocher, Champ, Chargement, ChoixBoutons, Message, Titre, ZoneTexte } from '../../components/ui'
 import {
-  COLONNES_EVENEMENT, RUBRIQUES, RUBRIQUES_PROGRAMME, VISIBILITES, formulesDe, texteDivisions, oublierEvenements, publicDuType,
-  useTypesEvenements, type Evenement, type PieceConcours, type Rubrique, type Visibilite,
+  COLONNES_EVENEMENT, FORMATIONS, INSCRIPTIONS_OFFICIEL, RUBRIQUES, VISIBILITES, formulesDe, texteDivisions, oublierEvenements,
+  piecesDe, publicDuType, useTypesEvenements, type Evenement, type Formation, type InscriptionOfficiel, type PieceConcours,
+  type Rubrique, type Visibilite,
 } from '../../lib/evenements'
 import { erreurEnregistrement, supabase } from '../../lib/supabase'
 import { OptionsPublication } from '../../components/Notifications'
 import { ChoixInvites } from '../../components/ChoixInvites'
 import { prevenirInscriptions, prevenirPiece } from '../../lib/notifications'
 import { apresPublication } from '../../lib/actualite'
-import { LIBELLE_PIECE, chargerInvites, effacerPiece, enregistrerInvites, envoyerPiece } from '../../lib/club'
+import { LE_PIECE, LIBELLE_PIECE, chargerInvites, effacerPiece, enregistrerInvites, envoyerPiece } from '../../lib/club'
+import { ZoneTexteLiens } from '../../components/TexteRiche'
 import { TYPES_ACCEPTES } from '../../lib/documents'
 
 type Saisie = {
@@ -34,6 +38,9 @@ type Saisie = {
   repas_midi: boolean
   visibilite: Visibilite
   presence_demandee: boolean
+  inscription_officiel: InscriptionOfficiel
+  formation: Formation | ''
+  complet: boolean
 }
 
 // Programme / tirage : fichier choisi (à envoyer), ou fichier existant à retirer.
@@ -47,6 +54,7 @@ function depuisEvenement(e: Evenement): Saisie {
     description: e.description ?? '', inscriptions_ouvertes: e.inscriptions_ouvertes,
     date_limite: e.date_limite ?? '', repas_midi: e.repas_midi,
     visibilite: e.visibilite ?? 'tous', presence_demandee: e.presence_demandee ?? false,
+    inscription_officiel: e.inscription_officiel ?? 'aucune', formation: e.formation ?? '', complet: e.complet ?? false,
   }
 }
 
@@ -62,10 +70,10 @@ export function FormulaireEvenement() {
   const [s, setS] = useState<Saisie>({
     rubrique: rubriqueDemandee, type_code: '', titre: '', date_debut: '', date_fin: '', heure: '', lieu: '',
     description: '', inscriptions_ouvertes: false, date_limite: '', repas_midi: false,
-    visibilite: 'tous', presence_demandee: false,
+    visibilite: 'tous', presence_demandee: false, inscription_officiel: 'aucune', formation: '', complet: false,
   })
   const [invites, setInvites] = useState<string[]>([])
-  const [pieces, setPieces] = useState<Record<PieceConcours, Piece>>({ programme: PIECE_VIDE, tirage: PIECE_VIDE })
+  const [pieces, setPieces] = useState<Record<PieceConcours, Piece>>({ programme: PIECE_VIDE, tirage: PIECE_VIDE, menu: PIECE_VIDE, affiche: PIECE_VIDE })
   const [prevenirPieces, setPrevenirPieces] = useState(true)
   // Inscriptions ouvertes à l'ouverture du formulaire (pour prévenir quand l'admin les ouvre / ferme).
   const [ouvertesAuDepart, setOuvertesAuDepart] = useState<boolean | null>(null)
@@ -91,6 +99,8 @@ export function FormulaireEvenement() {
           setPieces({
             programme: { ...PIECE_VIDE, actuel: e.programme_chemin },
             tirage: { ...PIECE_VIDE, actuel: e.tirage_chemin },
+            menu: { ...PIECE_VIDE, actuel: e.menu_chemin },
+            affiche: { ...PIECE_VIDE, actuel: e.affiche_chemin },
           })
         }
       }
@@ -104,7 +114,10 @@ export function FormulaireEvenement() {
   const typesDeLaRubrique = (types ?? []).filter((t) => t.rubrique === s.rubrique && (t.choix_admin || t.code === s.type_code))
   const type = types?.find((t) => t.code === s.type_code)
   const club = s.rubrique === 'club'
-  const avecPieces = RUBRIQUES_PROGRAMME.includes(s.rubrique)
+  const officiel = s.rubrique === 'concours_officiels'
+  const officielAvecInscription = officiel && s.inscription_officiel !== 'aucune'
+  const listePieces = piecesDe({ rubrique: s.rubrique, repas_midi: officielAvecInscription && s.repas_midi })
+  const avecPieces = listePieces.length > 0
 
   // Si la rubrique n'a qu'un seul type, il est choisi automatiquement.
   useEffect(() => {
@@ -133,8 +146,9 @@ export function FormulaireEvenement() {
       setErreur('La date limite d\'inscription doit être avant la fin de l\'événement.'); return
     }
     if (club && s.visibilite === 'choix' && invites.length === 0) { setErreur('Cochez au moins une personne conviée.'); return }
+    if (officielAvecInscription && !s.formation) { setErreur('Choisissez la formation : simple, double ou quadrette.'); return }
 
-    const sansInscription = type?.format === 'aucune'
+    const sansInscription = type?.format === 'aucune' && !officielAvecInscription
     const changementInscr = modification && ouvertesAuDepart !== null && !sansInscription && s.inscriptions_ouvertes !== ouvertesAuDepart
     const donnees = club
       ? {
@@ -142,6 +156,7 @@ export function FormulaireEvenement() {
           type_code: s.type_code, rubrique: s.rubrique, titre: s.titre.trim(), date_debut: s.date_debut,
           date_fin: null, heure: null, lieu: null, description: null, inscriptions_ouvertes: false, date_limite: null,
           repas_midi: false, visibilite: s.visibilite, presence_demandee: s.presence_demandee,
+          inscription_officiel: 'aucune' as InscriptionOfficiel, formation: null, complet: false,
         }
       : {
           type_code: s.type_code,
@@ -154,9 +169,12 @@ export function FormulaireEvenement() {
           description: s.description.trim() || null,
           inscriptions_ouvertes: sansInscription ? false : s.inscriptions_ouvertes,
           date_limite: sansInscription ? null : s.date_limite || null,
-          repas_midi: !sansInscription && s.rubrique === 'secteurs' && s.repas_midi,
+          repas_midi: !sansInscription && (s.rubrique === 'secteurs' || officiel) && s.repas_midi,
           visibilite: 'tous' as Visibilite,
           presence_demandee: false,
+          inscription_officiel: officiel ? s.inscription_officiel : 'aucune' as InscriptionOfficiel,
+          formation: officielAvecInscription ? s.formation || null : null,
+          complet: officielAvecInscription && s.complet,
         }
 
     setEnvoi(true)
@@ -177,7 +195,7 @@ export function FormulaireEvenement() {
     if (avecPieces) {
       const colonnes: Record<string, string | null> = {}
       const aEffacer: (string | null)[] = []
-      for (const piece of ['programme', 'tirage'] as const) {
+      for (const piece of listePieces) {
         const p = pieces[piece]
         try {
           if (p.nouveau) {
@@ -192,7 +210,7 @@ export function FormulaireEvenement() {
       }
       if (Object.keys(colonnes).length) {
         const { error: e2 } = await supabase.from('events').update(colonnes).eq('id', data.id)
-        if (e2) problemes.push('Le programme ou le tirage n\'a pas été enregistré.')
+        if (e2) problemes.push('Un document (programme, tirage, menu ou affiche) n\'a pas été enregistré.')
         else for (const c of aEffacer) await effacerPiece(c)
       }
     }
@@ -209,7 +227,7 @@ export function FormulaireEvenement() {
     // Programme / tirage ajouté : les inscrits sont prévenus.
     if (prevenirPieces) {
       for (const piece of ajoutees) {
-        try { await prevenirPiece(data.id, piece) } catch { problemes.push(`la notification du ${piece} n'a pas fonctionné`) }
+        try { await prevenirPiece(data.id, piece) } catch { problemes.push(`la notification pour ${LE_PIECE[piece]} n'a pas fonctionné`) }
       }
     }
     setEnvoi(false)
@@ -221,7 +239,7 @@ export function FormulaireEvenement() {
   if (chargement || !types) return <Chargement />
   if (introuvable) return <Message type="erreur">Cet événement n'existe pas ou a été supprimé.</Message>
 
-  const nouvellePiece = pieces.programme.nouveau || pieces.tirage.nouveau
+  const nouvellePiece = listePieces.some((p) => pieces[p].nouveau)
 
   return (
     <div className="flex flex-col gap-4 max-w-2xl">
@@ -238,7 +256,7 @@ export function FormulaireEvenement() {
             options={typesDeLaRubrique.map((t) => ({ valeur: t.code, libelle: t.libelle }))}
             onChange={choisirType} />
         )}
-        {type && !club && (
+        {type && !club && !officiel && (
           <Message type="info">
             {type.libelle} : {publicDuType(type)}
             {types && type.formules.length > 0 && (
@@ -261,7 +279,7 @@ export function FormulaireEvenement() {
               <Champ libelle="Heure" type="time" value={s.heure} onChange={(e) => maj({ heure: e.target.value })} />
               <Champ libelle="Lieu" value={s.lieu} onChange={(e) => maj({ lieu: e.target.value })} />
             </div>
-            <ZoneTexte libelle="Description" rows={5} value={s.description} onChange={(e) => maj({ description: e.target.value })} />
+            <ZoneTexteLiens libelle="Description" rows={5} value={s.description} onChange={(v) => maj({ description: v })} />
           </>
         )}
 
@@ -290,7 +308,47 @@ export function FormulaireEvenement() {
           </fieldset>
         )}
 
-        {!club && type && type.format !== 'aucune' && (
+        {officiel && (
+          <fieldset className="flex flex-col gap-3 bg-white shadow-sm ring-1 ring-mauve/10 rounded-2xl p-4">
+            <legend className="font-bold text-mauve px-1">Inscription dans l'application</legend>
+            <div className="flex flex-col gap-1" role="radiogroup" aria-label="Qui peut s'inscrire ?">
+              {INSCRIPTIONS_OFFICIEL.map((o) => (
+                <label key={o.code} className="flex items-start gap-3 min-h-11 cursor-pointer py-1">
+                  <input type="radio" name="inscription_officiel" checked={s.inscription_officiel === o.code}
+                    onChange={() => maj({ inscription_officiel: o.code })} className="w-5 h-5 mt-0.5 accent-mauve shrink-0" />
+                  <span><span className="font-semibold">{o.libelle}</span>{o.aide && <span className="block text-sm text-gray-600">{o.aide}</span>}</span>
+                </label>
+              ))}
+            </div>
+            {officielAvecInscription && (
+              <>
+                <ChoixBoutons libelle="Formation" valeur={s.formation}
+                  options={FORMATIONS.map((f) => ({ valeur: f.code, libelle: f.libelle }))}
+                  onChange={(formation) => maj({ formation })} />
+                <p className="text-sm text-gray-600 -mt-1">
+                  Seules les informations du capitaine sont demandées. Divisions acceptées : M3, M4, F3, F4.
+                  Chaque inscription est une demande, que vous confirmez dans « Voir les inscrits ».
+                </p>
+                <CaseACocher libelle="Inscriptions ouvertes" coche={s.inscriptions_ouvertes}
+                  onChange={(v) => maj({ inscriptions_ouvertes: v })} aide="Décochez pour fermer les inscriptions à la main." />
+                <Champ libelle="Date limite d'inscription (facultative)" type="date" value={s.date_limite}
+                  max={s.date_fin || s.date_debut || undefined} aide="Après cette date, les inscriptions se ferment toutes seules."
+                  onChange={(e) => maj({ date_limite: e.target.value })} />
+                <CaseACocher libelle="Demander le nombre de repas" coche={s.repas_midi} onChange={(v) => maj({ repas_midi: v })}
+                  aide="Chaque inscrit indique combien de repas il souhaite. Le bouton « Menu du repas » apparaît dans le détail du concours." />
+                <CaseACocher libelle="🚫 Complet" coche={s.complet} onChange={(v) => maj({ complet: v })}
+                  aide="Affiche « Complet » et bloque les nouvelles inscriptions." />
+                {modification && ouvertesAuDepart !== null && s.inscriptions_ouvertes !== ouvertesAuDepart && (
+                  <CaseACocher libelle={`🔔 Prévenir : « Inscriptions ${s.inscriptions_ouvertes ? 'ouvertes' : 'fermées'} »`}
+                    coche={prevenirInscr} onChange={setPrevenirInscr}
+                    aide={s.inscription_officiel === 'tous' ? 'Notification envoyée à tous les téléphones abonnés.' : 'Notification envoyée aux licenciés.'} />
+                )}
+              </>
+            )}
+          </fieldset>
+        )}
+
+        {!club && !officiel && type && type.format !== 'aucune' && (
           <fieldset className="flex flex-col gap-3 bg-white shadow-sm ring-1 ring-mauve/10 rounded-2xl p-4">
             <legend className="font-bold text-mauve px-1">Inscriptions</legend>
             <CaseACocher libelle="Inscriptions ouvertes" coche={s.inscriptions_ouvertes}
@@ -315,17 +373,18 @@ export function FormulaireEvenement() {
 
         {avecPieces && (
           <fieldset className="flex flex-col gap-4 bg-white shadow-sm ring-1 ring-mauve/10 rounded-2xl p-4">
-            <legend className="font-bold text-mauve px-1">Programme et tirage</legend>
+            <legend className="font-bold text-mauve px-1">{officiel ? 'Documents' : 'Programme et tirage'}</legend>
             <p className="text-sm text-gray-600 -mt-1">
-              Un document (PDF ou photo) pour chacun. Les boutons « Programme » et « Tirage » deviennent utilisables dès qu'il est ajouté.
+              Un document (PDF ou photo) pour chacun. Les boutons {listePieces.map((p) => `« ${LIBELLE_PIECE[p]} »`).join(', ').replace(/, ([^,]*)$/, ' et $1')} deviennent
+              utilisables dès qu'il est ajouté{officiel ? ' (visibles par tout le monde)' : ''}.
             </p>
-            {(['programme', 'tirage'] as const).map((piece) => (
+            {listePieces.map((piece) => (
               <ChampPiece key={piece} piece={piece} valeur={pieces[piece]}
                 changer={(p) => setPieces((avant) => ({ ...avant, [piece]: p }))} />
             ))}
             {nouvellePiece && (
               <CaseACocher libelle="🔔 Prévenir par notification" coche={prevenirPieces} onChange={setPrevenirPieces}
-                aide={type?.format === 'aucune' ? 'Envoyée à tous les licenciés.' : 'Envoyée aux joueurs inscrits à ce concours.'} />
+                aide={type?.format === 'aucune' && !officielAvecInscription ? 'Envoyée à tous les licenciés.' : 'Envoyée aux personnes inscrites à ce concours.'} />
             )}
           </fieldset>
         )}
@@ -350,6 +409,7 @@ export function FormulaireEvenement() {
 function ChampPiece({ piece, valeur, changer }: { piece: PieceConcours; valeur: Piece; changer: (p: Piece) => void }) {
   const [erreur, setErreur] = useState<string | null>(null)
   const libelle = LIBELLE_PIECE[piece]
+  const le = LE_PIECE[piece]
   const choisir = (f: File | undefined) => {
     setErreur(null)
     if (!f) return
@@ -366,7 +426,7 @@ function ChampPiece({ piece, valeur, changer }: { piece: PieceConcours; valeur: 
       {valeur.retirer && <p className="text-sm font-semibold text-erreur">Sera retiré à l'enregistrement</p>}
       <div className="flex flex-wrap gap-2">
         <label className="inline-flex items-center justify-center min-h-11 px-4 rounded-xl font-semibold bg-white text-mauve ring-1 ring-inset ring-mauve/40 hover:bg-mauve-clair cursor-pointer">
-          {valeur.actuel || valeur.nouveau ? `Remplacer le ${piece}` : `Ajouter le ${piece}`}
+          {valeur.actuel || valeur.nouveau ? `Remplacer ${le}` : `Ajouter ${le}`}
           <input type="file" accept={TYPES_ACCEPTES.join(',')} className="sr-only" onChange={(e) => choisir(e.target.files?.[0])} />
         </label>
         {valeur.nouveau && <Bouton variante="secondaire" onClick={() => changer({ ...valeur, nouveau: null })}>Annuler</Bouton>}

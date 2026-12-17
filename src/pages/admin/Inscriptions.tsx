@@ -5,9 +5,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { Bouton, BoutonLien, Carte, Chargement, ChoixBoutons, Message, Titre } from '../../components/ui'
 import { dateCourte, dateLongue } from '../../lib/dates'
-import { estPasse, formulesDe, trierParDate, useEvenements, useTypesEvenements, type Evenement } from '../../lib/evenements'
+import { FORMATIONS, avecInscription, estPasse, formulesDe, inscriptionOfficielle, trierParDate, useEvenements, useTypesEvenements, type Evenement } from '../../lib/evenements'
 import {
-  COLONNES_INSCRIPTION, annulerInscription, feuillesExport, joueursTries, nomComplet, nomFichier,
+  COLONNES_INSCRIPTION, annulerInscription, deciderDemande, feuillesExport, joueursTries, nomComplet, nomFichier,
   telechargerCsv, telechargerExcel, type Feuille, type Inscription,
 } from '../../lib/inscriptions'
 import { LIBELLE_CATEGORIE } from '../../lib/types'
@@ -22,6 +22,7 @@ export function AdminInscriptions() {
   const { evenements } = useEvenements()
   const types = useTypesEvenements()
   const [compteurs, setCompteurs] = useState<Record<string, number>>({})
+  const [aConfirmer, setAConfirmer] = useState<Record<string, number>>({})
   const [nouveaux, setNouveaux] = useState<Record<string, number>>({})
   const { profil } = useAuth()
   const depuis = useVu('admin_inscriptions')
@@ -30,21 +31,24 @@ export function AdminInscriptions() {
   useEffect(() => {
     // Nombre d'inscriptions par événement (l'admin peut tout lire).
     // Point rouge : inscriptions arrivées depuis la dernière ouverture de cet événement.
-    supabase.from('registrations').select('event_id, created_at, cree_par').then(({ data }) => {
+    supabase.from('registrations').select('event_id, created_at, cree_par, statut').then(({ data }) => {
       const c: Record<string, number> = {}
       const n: Record<string, number> = {}
+      const a: Record<string, number> = {}
       for (const r of data ?? []) {
         c[r.event_id] = (c[r.event_id] ?? 0) + 1
+        if (r.statut === 'attente') a[r.event_id] = (a[r.event_id] ?? 0) + 1
         if (r.cree_par !== profil?.id && r.created_at > lireVu(`insc:${r.event_id}`, depuis ?? undefined)) n[r.event_id] = (n[r.event_id] ?? 0) + 1
       }
       setCompteurs(c)
       setNouveaux(n)
+      setAConfirmer(a)
     })
   }, [profil?.id, depuis])
 
   if (!evenements || !types) return <Chargement />
-  const avecInscription = (e: Evenement) => types.find((t) => t.code === e.type_code)?.format !== 'aucune'
-  const liste = trierParDate(evenements.filter(avecInscription).filter((e) => (periode === 'passes') === estPasse(e)))
+  const inscriptionsDans = (e: Evenement) => avecInscription(e, types.find((t) => t.code === e.type_code))
+  const liste = trierParDate(evenements.filter(inscriptionsDans).filter((e) => (periode === 'passes') === estPasse(e)))
   if (periode === 'passes') liste.reverse()
 
   return (
@@ -65,7 +69,10 @@ export function AdminInscriptions() {
               <p className="font-bold text-mauve first-letter:uppercase">{dateLongue(e.date_debut)}</p>
               <p className="text-lg font-extrabold">{e.titre}</p>
               <p className="text-gray-700">{types.find((t) => t.code === e.type_code)?.libelle}</p>
-              <p className="font-semibold mt-1">{compteurs[e.id] ?? 0} inscription(s)</p>
+              <p className="font-semibold mt-1">
+                {compteurs[e.id] ?? 0} inscription(s)
+                {!!aConfirmer[e.id] && <span className="ml-2 rounded-full bg-amber-100 text-amber-900 text-xs font-bold px-2 py-0.5">{aConfirmer[e.id]} à confirmer</span>}
+              </p>
             </Link>
           </li>
         ))}
@@ -105,7 +112,8 @@ export function AdminInscriptionsEvenement() {
 
   const liste = inscriptions ?? []
   const formules = formulesDe(type, types)
-  const feuilles = feuillesExport(type, liste, formules)
+  const officiel = inscriptionOfficielle(e)
+  const feuilles = feuillesExport(type, liste, formules, officiel)
   const libelleFormule = (code: string | null) => formules.find((f) => f.code === code)?.libelle
   const societaires = type.format === 'societaire'
   const nbJoueurs = societaires ? liste.filter((i) => i.joue).length : liste.reduce((s, i) => s + i.registration_players.length, 0)
@@ -148,7 +156,14 @@ export function AdminInscriptionsEvenement() {
       {erreur && <Message type="erreur">{erreur}</Message>}
 
       <Carte className="flex flex-wrap gap-x-6 gap-y-1 text-base">
-        {societaires ? (
+        {officiel ? (
+          <>
+            <p><strong>{liste.filter((i) => i.statut === 'confirmee').length}</strong> confirmée(s)</p>
+            <p><strong>{liste.filter((i) => i.statut === 'attente').length}</strong> à confirmer</p>
+            {e.repas_midi && <p><strong>{totalRepas}</strong> repas</p>}
+            {e.complet && <p className="font-bold text-erreur">Complet</p>}
+          </>
+        ) : societaires ? (
           <>
             <p><strong>{nbJoueurs}</strong> joueur(s)</p>
             <p><strong>{totalRepas}</strong> repas au total</p>
@@ -166,7 +181,7 @@ export function AdminInscriptionsEvenement() {
       </Carte>
 
       <div className="flex flex-wrap gap-2 pas-imprimer">
-        <BoutonLien to={`/admin/inscriptions/${e.id}/ajouter`}>+ Inscrire quelqu'un</BoutonLien>
+        <BoutonLien to={officiel ? `/evenement/${e.id}/demande` : `/admin/inscriptions/${e.id}/ajouter`}>+ Inscrire quelqu'un</BoutonLien>
         <Bouton variante="secondaire" onClick={() => telechargerExcel(feuilles, nomFichier(e))}>Télécharger (Excel)</Bouton>
         {feuilles.map((f) => (
           <Bouton key={f.nom} variante="secondaire" onClick={() => telechargerCsv(f, nomFichier(e, f.nom))}>
@@ -186,7 +201,9 @@ export function AdminInscriptionsEvenement() {
             onChange={setOnglet} />
         )}
 
-        {!societaires && liste.map((i, n) => (
+        {officiel && liste.map((i, n) => <CarteDemande key={i.id} inscription={i} numero={n + 1} apres={charger} formation={e.formation} />)}
+
+        {!officiel && !societaires && liste.map((i, n) => (
           <Carte key={i.id} className="flex flex-col gap-2">
             <p className="font-bold text-mauve">
               {type.joueurs_max === 1 ? `Joueur ${n + 1}` : `Équipe ${n + 1}`}
@@ -254,5 +271,65 @@ function TableauFeuille({ feuille }: { feuille: Feuille }) {
         </tbody>
       </table>
     </section>
+  )
+}
+
+// Concours officiel : une demande (capitaine), avec son contact et Confirmer / Refuser.
+function CarteDemande({ inscription: i, numero, apres, formation }: {
+  inscription: Inscription; numero: number; apres: () => void; formation: string | null
+}) {
+  const [refus, setRefus] = useState(false)
+  const [occupe, setOccupe] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const j = joueursTries(i)[0]
+  const attente = i.statut === 'attente'
+  const agir = async (f: () => Promise<void>) => {
+    setOccupe(true); setErreur(null)
+    try { await f(); apres() } catch (err) { setErreur((err as Error).message) }
+    setOccupe(false)
+  }
+  const libelleFormation = FORMATIONS.find((f) => f.code === formation)?.libelle
+  return (
+    <Carte className={`flex flex-col gap-2 ${attente ? '!ring-2 !ring-amber-300' : ''}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="font-bold text-mauve">{libelleFormation && libelleFormation !== 'Simple' ? `Équipe ${numero}` : `Joueur ${numero}`}</p>
+        <span className={`rounded-full text-xs font-bold px-2.5 py-0.5 ${attente ? 'bg-amber-100 text-amber-900' : 'bg-green-100 text-green-900'}`}>
+          {attente ? 'À confirmer' : 'Confirmée'}
+        </span>
+      </div>
+      {j && (
+        <p>
+          <span className="font-semibold">{nomComplet(j)}</span>
+          {libelleFormation && libelleFormation !== 'Simple' && <span className="text-gray-600"> (capitaine)</span>}
+          <span className="text-gray-700">
+            {' · '}{j.profile_id ? 'LBDSJ (licencié du club)' : j.club || 'autre club'}
+            {j.categorie && ` · ${LIBELLE_CATEGORIE[j.categorie]}`}
+            {j.n_licence && ` · licence ${j.n_licence}`}
+          </span>
+        </p>
+      )}
+      <p className="flex flex-wrap gap-x-4 gap-y-1">
+        {i.telephone && <a href={`tel:${i.telephone.replace(/[^0-9+]/g, '')}`} className="font-semibold text-mauve underline">📞 {i.telephone}</a>}
+        {i.email && <a href={`mailto:${i.email}`} className="font-semibold text-mauve underline break-all">✉️ {i.email}</a>}
+      </p>
+      <p className="text-gray-700">Demande du {dateCourte(i.created_at.slice(0, 10))}{i.nb_repas > 0 && ` · ${i.nb_repas} repas`}</p>
+      <div className="flex flex-wrap gap-2 pas-imprimer">
+        {attente && !refus && <Bouton disabled={occupe} onClick={() => agir(() => deciderDemande(i.id, 'confirmer'))}>✓ Confirmer</Bouton>}
+        {!refus && (
+          <Bouton variante="danger" disabled={occupe} onClick={() => setRefus(true)}>{attente ? 'Refuser' : 'Désinscrire'}</Bouton>
+        )}
+        {refus && (
+          <>
+            <Bouton variante="danger" disabled={occupe}
+              onClick={() => agir(() => (attente ? deciderDemande(i.id, 'refuser') : annulerInscription(i.id)))}>
+              {attente ? 'Oui, refuser la demande' : 'Oui, désinscrire'}
+            </Bouton>
+            <Bouton variante="secondaire" onClick={() => setRefus(false)}>Annuler</Bouton>
+          </>
+        )}
+      </div>
+      {attente && <p className="text-sm text-gray-600">Confirmer ou refuser prévient la personne par notification (si elle les a activées).</p>}
+      {erreur && <Message type="erreur">{erreur}</Message>}
+    </Carte>
   )
 }

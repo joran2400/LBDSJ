@@ -4,6 +4,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bouton, CaseACocher, Carte, Champ, Chargement, Message, Titre, ZoneTexte } from '../../components/ui'
+import { ZoneTexteLiens } from '../../components/TexteRiche'
 import { prevenirLibre } from '../../lib/notifications'
 import { RUBRIQUES_12H, texte12h, urlAffiche, usePage12h, type Bloc, type Page12h, type Rubrique12h } from '../../lib/douzeHeures'
 import { erreurEnregistrement, supabase } from '../../lib/supabase'
@@ -167,7 +168,7 @@ export function Admin12Heures() {
             return (
               <fieldset key={r.code} className="flex flex-col gap-2 rounded-2xl bg-mauve-pale p-3">
                 <legend className="font-extrabold text-mauve-nuit px-1">{r.icone} {r.libelle}</legend>
-                <ZoneTexte libelle="Texte" rows={3} value={p[r.code] ?? ''} onChange={(e) => majR(r.code, { [r.code]: e.target.value })} />
+                <ZoneTexteLiens libelle="Texte" rows={3} value={p[r.code] ?? ''} onChange={(v) => majR(r.code, { [r.code]: v })} />
                 {actuelle && !image && (
                   <div className="flex items-center gap-3">
                     <img src={urlAffiche(actuelle)!} alt="" className="h-20 rounded-lg ring-1 ring-mauve/20" />
@@ -193,7 +194,7 @@ export function Admin12Heures() {
         {p.blocs.map((b, i) => (
           <Carte key={i} className="flex flex-col gap-3">
             <Champ libelle={`Titre du bloc ${i + 1}`} value={b.titre} onChange={(e) => majBloc(i, { titre: e.target.value })} />
-            <ZoneTexte libelle="Texte" rows={4} value={b.texte} onChange={(e) => majBloc(i, { texte: e.target.value })} />
+            <ZoneTexteLiens libelle="Texte" rows={4} value={b.texte} onChange={(v) => majBloc(i, { texte: v })} />
             <div className="flex flex-wrap gap-2">
               {i > 0 && <Bouton variante="secondaire" onClick={() => deplacer(i, -1)}>↑ Monter</Bouton>}
               {i < p.blocs.length - 1 && <Bouton variante="secondaire" onClick={() => deplacer(i, 1)}>↓ Descendre</Bouton>}

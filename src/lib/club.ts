@@ -56,10 +56,16 @@ export async function enregistrerInvites(eventId: string, ids: string[]) {
 
 // ---------- Programme et tirage ----------
 const BUCKET = 'concours'
-export const LIBELLE_PIECE: Record<PieceConcours, string> = { programme: 'Programme', tirage: 'Tirage' }
+export const LIBELLE_PIECE: Record<PieceConcours, string> = { programme: 'Programme', tirage: 'Tirage', menu: 'Menu du repas', affiche: 'Affiche' }
+// « le programme », « le menu du repas », « l'affiche »
+export const LE_PIECE: Record<PieceConcours, string> = { programme: 'le programme', tirage: 'le tirage', menu: 'le menu du repas', affiche: "l'affiche" }
+export const ICONE_PIECE: Record<PieceConcours, string> = { programme: '📋', tirage: '🎲', menu: '🍽️', affiche: '🖼️' }
 
 export function cheminPiece(e: Evenement, piece: PieceConcours): string | null {
-  return piece === 'programme' ? e.programme_chemin : e.tirage_chemin
+  return e[`${piece}_chemin`] ?? null
+}
+export function typePiece(e: Evenement, piece: PieceConcours): string | null {
+  return e[`${piece}_type`] ?? null
 }
 
 // Admin : envoie le fichier et renvoie les colonnes à enregistrer sur l'événement.
@@ -67,7 +73,7 @@ export async function envoyerPiece(eventId: string, piece: PieceConcours, fichie
   const extension = fichier.type === 'application/pdf' ? 'pdf' : fichier.type.split('/')[1]
   const chemin = `${eventId}/${piece}-${crypto.randomUUID().slice(0, 8)}.${extension}`
   const { error } = await supabase.storage.from(BUCKET).upload(chemin, fichier, { contentType: fichier.type })
-  if (error) throw new Error(`L'envoi du ${piece} a échoué. Vérifiez votre connexion.`)
+  if (error) throw new Error(`L'envoi de ${LE_PIECE[piece]} a échoué. Vérifiez votre connexion.`)
   return { [`${piece}_chemin`]: chemin, [`${piece}_type`]: fichier.type }
 }
 

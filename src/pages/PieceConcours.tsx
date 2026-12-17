@@ -1,16 +1,19 @@
-// Programme ou tirage d'un concours, affiché dans l'application (membres connectés).
-//   /evenement/:id/programme   /evenement/:id/tirage
+// Document d'un concours affiché dans l'application : programme ou tirage (membres connectés) ;
+// concours officiels : tirage, menu du repas et affiche (tout le monde, visiteurs compris).
+//   /evenement/:id/programme   /evenement/:id/tirage   /evenement/:id/menu   /evenement/:id/affiche
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { useAuth } from '../auth/Auth'
 import { IconeChevron } from '../components/Icones'
 import { VisionneuseDocument } from '../components/VisionneusePdf'
 import { Chargement, Message, Titre } from '../components/ui'
-import { LIBELLE_PIECE, cheminPiece, lirePiece } from '../lib/club'
+import { LE_PIECE, LIBELLE_PIECE, cheminPiece, lirePiece, typePiece } from '../lib/club'
 import { useEvenements, type PieceConcours as Piece } from '../lib/evenements'
 
 export function PieceConcours() {
   const { id, piece: brut } = useParams()
-  const piece: Piece = brut === 'tirage' ? 'tirage' : 'programme'
+  const piece: Piece = brut === 'tirage' || brut === 'menu' || brut === 'affiche' ? brut : 'programme'
+  const { role } = useAuth()
   const naviguer = useNavigate()
   const { evenements, erreur: erreurEv } = useEvenements()
   const e = evenements?.find((x) => x.id === id)
@@ -26,6 +29,9 @@ export function PieceConcours() {
     return () => { annule = true }
   }, [chemin])
 
+  // Visiteur : seulement les documents des concours officiels.
+  if (role === 'invite' && e && e.rubrique !== 'concours_officiels') return <Navigate to="/connexion" replace />
+
   return (
     <div className="flex flex-col gap-4 max-w-3xl">
       <button type="button" onClick={() => (window.history.length > 1 ? naviguer(-1) : naviguer(`/evenement/${id}`))}
@@ -38,12 +44,12 @@ export function PieceConcours() {
       {e && (
         <>
           <Titre>{`${LIBELLE_PIECE[piece]} · ${e.titre}`}</Titre>
-          {!chemin && <Message type="info">Le {piece} n'est pas encore disponible.</Message>}
+          {!chemin && <Message type="info"><span className="first-letter:uppercase inline-block">{LE_PIECE[piece]}</span> n'est pas encore disponible.</Message>}
           {erreur && <Message type="erreur">{erreur}</Message>}
           {chemin && !fichier && !erreur && <Chargement texte="Ouverture du document…" />}
           {fichier && (
             <VisionneuseDocument fichier={fichier} titre={`${LIBELLE_PIECE[piece]} ${e.titre}`}
-              type={(piece === 'programme' ? e.programme_type : e.tirage_type) ?? fichier.type} />
+              type={typePiece(e, piece) ?? fichier.type} />
           )}
         </>
       )}

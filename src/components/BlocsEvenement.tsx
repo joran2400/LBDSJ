@@ -1,37 +1,43 @@
 // Morceaux du détail d'un événement :
-//  - BoutonsPieces : boutons « Programme » et « Tirage » (grisés tant que l'admin ne les a pas ajoutés)
+//  - BoutonsPieces : boutons « Programme » et « Tirage » (concours officiels : « Tirage », « Menu du repas »
+//                    et « Affiche »), grisés tant que l'admin ne les a pas ajoutés
 //  - BlocPresence  : événement Club, « Je serai présent / absent » (et la liste des réponses pour l'admin)
 //  - BoutonAgenda  : « Ajouter à mon agenda » (iPhone, Android, ordinateur)
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
-import { LIBELLE_PIECE, cheminPiece, useMaPresence, usePresences } from '../lib/club'
-import { RUBRIQUES_PROGRAMME, estPasse, lienAgenda, type Evenement } from '../lib/evenements'
+import { ICONE_PIECE, LIBELLE_PIECE, cheminPiece, useMaPresence, usePresences } from '../lib/club'
+import { estPasse, lienAgenda, piecesDe, type Evenement } from '../lib/evenements'
 import { Carte, Message } from './ui'
 
 // ---------- Programme et tirage ----------
 export function BoutonsPieces({ evenement: e }: { evenement: Evenement }) {
   const { role } = useAuth()
-  if (role === 'invite' || !RUBRIQUES_PROGRAMME.includes(e.rubrique)) return null
+  const pieces = piecesDe(e)
+  // Concours officiels : visibles par tout le monde (visiteurs compris).
+  if (pieces.length === 0 || (role === 'invite' && e.rubrique !== 'concours_officiels')) return null
+  // Trois boutons côte à côte : l'icône au-dessus du nom (plus étroit).
+  const trois = pieces.length === 3
+  const forme = trois ? 'flex-col gap-0.5 text-sm text-center leading-tight py-2' : 'gap-2'
   return (
-    <div className="grid grid-cols-2 gap-2">
-      {(['programme', 'tirage'] as const).map((piece) => {
+    <div className={`grid gap-2 ${trois ? 'grid-cols-3' : 'grid-cols-2'}`}>
+      {pieces.map((piece) => {
         const dispo = !!cheminPiece(e, piece)
         const contenu = (
           <>
-            <span aria-hidden="true">{piece === 'programme' ? '📋' : '🎲'}</span>
+            <span aria-hidden="true">{ICONE_PIECE[piece]}</span>
             <span>{LIBELLE_PIECE[piece]}</span>
           </>
         )
         return dispo ? (
           <Link key={piece} to={`/evenement/${e.id}/${piece}`}
-            className="inline-flex items-center justify-center gap-2 min-h-11 px-3 rounded-xl font-semibold bg-white text-mauve ring-1 ring-inset ring-mauve/40 hover:bg-mauve-clair active:scale-[.98]">
+            className={`inline-flex items-center justify-center ${forme} min-h-11 px-2 rounded-xl font-semibold bg-white text-mauve ring-1 ring-inset ring-mauve/40 hover:bg-mauve-clair active:scale-[.98]`}>
             {contenu}
           </Link>
         ) : (
           <span key={piece} aria-disabled="true" title={`${LIBELLE_PIECE[piece]} pas encore disponible`}
             className="inline-flex flex-col items-center justify-center min-h-11 px-3 py-1 rounded-xl font-semibold bg-gray-100 text-gray-400 cursor-not-allowed">
-            <span className="inline-flex items-center gap-2">{contenu}</span>
+            <span className={`inline-flex items-center ${forme} !py-0`}>{contenu}</span>
             <span className="text-[11px] font-medium">pas encore disponible</span>
           </span>
         )
@@ -40,13 +46,14 @@ export function BoutonsPieces({ evenement: e }: { evenement: Evenement }) {
   )
 }
 
-// Carte « Programme et tirage » pour les rubriques sans inscription dans l'application (championnats de France).
+// Carte des documents pour les événements sans inscription dans l'application (championnats de France,
+// concours officiels sans inscription).
 export function CartePieces({ evenement: e }: { evenement: Evenement }) {
   const { role } = useAuth()
-  if (role === 'invite' || !RUBRIQUES_PROGRAMME.includes(e.rubrique)) return null
+  if (piecesDe(e).length === 0 || (role === 'invite' && e.rubrique !== 'concours_officiels')) return null
   return (
     <Carte className="flex flex-col gap-3">
-      <h2 className="text-lg font-extrabold text-mauve">Programme et tirage</h2>
+      <h2 className="text-lg font-extrabold text-mauve">{e.rubrique === 'concours_officiels' ? 'Documents' : 'Programme et tirage'}</h2>
       <BoutonsPieces evenement={e} />
     </Carte>
   )

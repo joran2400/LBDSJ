@@ -14,6 +14,7 @@ const membre = (nom: string, capitaine = nom === 'A'): JoueurSaisi =>
 function inscription(id: string, joue: boolean, nb_repas: number, joueurs: [string, string | null][], date = '2027-01-01'): Inscription {
   return {
     id, event_id: 'e', cree_par: null, joue, nb_repas, created_at: date + 'T10:00:00Z', type_code: null,
+    statut: 'confirmee', telephone: null, email: null,
     registration_players: joueurs.map(([nom, profile_id], ordre) => ({
       id: id + ordre, registration_id: id, profile_id, nom, prenom: 'Jean', n_licence: 'L' + ordre, categorie: 'M4', ordre,
       capitaine: ordre === 0, veteran: false, club: profile_id ? null : 'Club X',

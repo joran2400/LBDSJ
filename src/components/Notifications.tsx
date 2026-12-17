@@ -1,10 +1,13 @@
 // Activer / couper les notifications sur ce téléphone.
 //  - BlocNotifications : réglage complet (page « Mon compte »)
 //  - BandeauNotifications : invitation discrète sur l'accueil, qu'on peut masquer
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
-import { activerNotifications, commentAutoriser, desactiverNotifications, diagnostiquer, type Diagnostic, raisonIndisponible, testerNotifications, useEtatNotifications } from '../lib/notifications'
+import {
+  activerNotifications, commentAutoriser, desactiverNotifications, diagnostiquer, infosTechniques, raisonIndisponible,
+  testerNotifications, useEtatNotifications, type Diagnostic,
+} from '../lib/notifications'
 import { conseilsRetard, detecterNavigateur } from '../lib/navigateur'
 import { Bouton, Carte, CaseACocher, Message } from './ui'
 
@@ -96,9 +99,7 @@ export function BlocNotifications() {
         </details>
       )}
       {etat === 'inactives' && <Bouton disabled={occupe} onClick={() => agir(true)} className="self-start">{occupe ? 'Activation…' : 'Activer les notifications'}</Bouton>}
-      {etat === 'inactives' && occupe && (
-        <p className="text-sm text-gray-700">Une fenêtre va vous demander d'autoriser les notifications : touchez « <b>Autoriser</b> ».</p>
-      )}
+      {etat === 'inactives' && occupe && <AideAttente />}
       {etat === 'refusees' && (
         <Message type="info">
           Les notifications sont bloquées pour l'application. Pour les autoriser : {commentAutoriser()} Puis rouvrez l'application.
@@ -112,6 +113,8 @@ export function BlocNotifications() {
       )}
       {etat === 'indisponible' && <Message type="info">{raisonIndisponible()}</Message>}
       {erreur && <Message type="erreur">{erreur}</Message>}
+      {etat === null && <p className="text-sm text-gray-600">Vérification…</p>}
+      <InfosTechniques />
     </Carte>
   )
 }
@@ -123,7 +126,7 @@ export function BandeauNotifications() {
   const [masque, setMasque] = useState(() => localStorage.getItem(CLE_MASQUE) === '1')
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
-  if (masque || etat !== 'inactives') return null
+  if (masque || !etat || etat === 'actives' || etat === 'indisponible') return null
 
   const activer = async () => {
     setOccupe(true); setErreur(null)
@@ -139,11 +142,25 @@ export function BandeauNotifications() {
         <span className="text-2xl" aria-hidden="true">🔔</span>
         <p className="flex-1 text-sm"><b>Être prévenu des nouveautés ?</b> Nouveaux concours, articles du club…</p>
       </div>
+      {etat === 'refusees' && (
+        <p className="text-sm text-gray-700">Les notifications sont bloquées pour l'application. Pour les autoriser : {commentAutoriser()}</p>
+      )}
+      {etat === 'iphone-a-installer' && (
+        <p className="text-sm text-gray-700">
+          Sur iPhone, installez d'abord l'application sur l'écran d'accueil.{' '}
+          <Link to="/installer" className="font-bold text-mauve underline">Voir comment faire</Link>
+        </p>
+      )}
       <div className="flex gap-2 justify-end">
         <Bouton variante="secondaire" onClick={masquer} className="!min-h-10">Plus tard</Bouton>
-        <Bouton onClick={activer} disabled={occupe} className="!min-h-10">{occupe ? 'Activation…' : 'Activer'}</Bouton>
+        {etat === 'inactives' && <Bouton onClick={activer} disabled={occupe} className="!min-h-10">{occupe ? 'Activation…' : 'Activer'}</Bouton>}
       </div>
-      {erreur && <Message type="erreur">{erreur}</Message>}
+      {occupe && <AideAttente />}
+      {erreur && (
+        <Message type="erreur">
+          {erreur} <Link to="/compte" className="font-bold underline">Plus d'aide dans « Mon compte »</Link>
+        </Message>
+      )}
     </div>
   )
 }
@@ -206,4 +223,45 @@ function ResultatDiagnostic({ d }: { d: Diagnostic }) {
 
 function estInstalleeTexte(): string {
   return window.matchMedia?.('(display-mode: standalone)').matches ? ' (et LBDSJ)' : ''
+}
+
+// Pendant l'activation : la demande d'autorisation, et au bout de quelques secondes sans réponse,
+// comment autoriser à la main (certains navigateurs n'affichent pas la fenêtre).
+function AideAttente() {
+  const [long, setLong] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setLong(true), 8000); return () => clearTimeout(t) }, [])
+  return (
+    <p className="text-sm text-gray-700">
+      Une fenêtre va vous demander d'autoriser les notifications : touchez « <b>Autoriser</b> ».
+      {long && <> Rien ne s'affiche ? Autorisez-les à la main : {commentAutoriser()} Revenez ensuite ici : l'activation se fera toute seule.</>}
+    </p>
+  )
+}
+
+// Détails techniques à envoyer à l'administrateur si les notifications ne marchent pas.
+function InfosTechniques() {
+  const [lignes, setLignes] = useState<string[] | null>(null)
+  const [copie, setCopie] = useState(false)
+  const ouvrir = (ouvert: boolean) => { if (ouvert && !lignes) void infosTechniques().then(setLignes, () => setLignes(['Indisponible'])) }
+  const copier = async () => {
+    try { await navigator.clipboard.writeText((lignes ?? []).join('\n')); setCopie(true) } catch { /* pas grave */ }
+  }
+  return (
+    <details className="text-sm text-gray-600" onToggle={(e) => ouvrir((e.target as HTMLDetailsElement).open)}>
+      <summary className="cursor-pointer font-semibold text-mauve min-h-9 flex items-center">Ça ne marche pas ? Informations techniques</summary>
+      {!lignes ? <p>Vérification…</p> : (
+        <div className="flex flex-col gap-2 mt-1">
+          <ul className="rounded-xl bg-mauve-pale p-3 font-mono text-xs flex flex-col gap-0.5 break-all">
+            {lignes.map((l) => <li key={l}>{l}</li>)}
+          </ul>
+          <p>Faites une capture de cet écran et envoyez-la à l'administrateur.</p>
+          {'clipboard' in navigator && (
+            <button type="button" onClick={copier} className="self-start font-semibold text-mauve underline min-h-9">
+              {copie ? 'Copié ✓' : 'Copier ces informations'}
+            </button>
+          )}
+        </div>
+      )}
+    </details>
+  )
 }

@@ -111,11 +111,12 @@ export function lecteurVideo(lien: string): string | null {
 // Format volontairement simple, facile à écrire au téléphone :
 //   - une ligne vide sépare deux paragraphes ;
 //   - une ligne qui commence par « - » est un élément de liste ;
-//   - **mots** en gras ; [texte](https://adresse) ou une adresse seule = lien.
-export type Morceau = { type: 'texte' | 'gras'; texte: string } | { type: 'lien'; texte: string; url: string }
+//   - **mots** en gras ; [texte](https://adresse) ou une adresse seule = lien ;
+//   - @[Nom d'une rubrique] = bouton vers cette rubrique de l'application (voir liensRubriques).
+export type Morceau = { type: 'texte' | 'gras' | 'rubrique'; texte: string } | { type: 'lien'; texte: string; url: string }
 export type Bloc = { type: 'paragraphe'; lignes: Morceau[][] } | { type: 'liste'; elements: Morceau[][] }
 
-const MOTIF = /\*\*(.+?)\*\*|\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:)[^)\s]+)\)|((?:https?:\/\/|www\.)[^\s<>]*[^\s<>.,;:!?)"'»])/g
+const MOTIF = /\*\*(.+?)\*\*|\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:)[^)\s]+)\)|((?:https?:\/\/|www\.)[^\s<>]*[^\s<>.,;:!?)"'»])|@\[([^\]\n]{1,60})\]/g
 
 export function morceaux(ligne: string): Morceau[] {
   const res: Morceau[] = []
@@ -124,6 +125,7 @@ export function morceaux(ligne: string): Morceau[] {
     if (m.index > dernier) res.push({ type: 'texte', texte: ligne.slice(dernier, m.index) })
     if (m[1] !== undefined) res.push({ type: 'gras', texte: m[1] })
     else if (m[2] !== undefined) res.push({ type: 'lien', texte: m[2], url: m[3] })
+    else if (m[5] !== undefined) res.push({ type: 'rubrique', texte: m[5] })
     else res.push({ type: 'lien', texte: m[4], url: m[4].startsWith('www.') ? `https://${m[4]}` : m[4] })
     dernier = m.index + m[0].length
   }
@@ -149,6 +151,7 @@ export function blocsTexte(texte: string): Bloc[] {
 // Début du texte, sans mise en forme (aperçu dans la liste).
 export function extrait(texte: string, longueur = 140): string {
   const brut = texte
+    .replace(/@\[([^\]]+)\]/g, '$1')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/\*\*/g, '')
     .replace(/https?:\/\/\S+/g, '')

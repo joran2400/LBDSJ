@@ -4,7 +4,8 @@ import { aLieuLe, casesDuMois, estPasse, etatInscriptions, lienAgenda, nomDuMois
 const ev = (p: Partial<Evenement>): Evenement => ({
   id: '1', type_code: 'sect_simple', rubrique: 'secteurs', titre: 'T', date_debut: '2027-03-14', date_fin: null,
   heure: null, lieu: null, description: null, inscriptions_ouvertes: true, date_limite: null, repas_midi: false,
-  visibilite: 'tous', presence_demandee: false, programme_chemin: null, programme_type: null, tirage_chemin: null, tirage_type: null, ...p,
+  visibilite: 'tous', presence_demandee: false, programme_chemin: null, programme_type: null, tirage_chemin: null, tirage_type: null,
+  inscription_officiel: 'aucune', formation: null, complet: false, menu_chemin: null, menu_type: null, affiche_chemin: null, affiche_type: null, ...p,
 })
 const typeEquipe = { code: 'sect_simple', format: 'equipe' } as TypeEvenement
 const typeAucune = { code: 'cdf', format: 'aucune' } as TypeEvenement

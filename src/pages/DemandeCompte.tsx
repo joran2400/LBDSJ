@@ -31,7 +31,7 @@ export function DemandeCompte() {
       // Notification « compte validé » : on abonne ce téléphone (si la personne accepte).
       let abonnement: PushSubscriptionJSON | undefined
       if (prevenir) {
-        try { abonnement = (await creerAbonnement()).toJSON() } catch { /* refusé : la demande part quand même */ }
+        try { abonnement = (await creerAbonnement({ attente: 12_000 })).toJSON() } catch { /* refusé : la demande part quand même */ }
       }
       await envoyerFormulairePublic('demande_compte', { ...donnees, email: f.email.trim() }, piege, abonnement)
       setEnvoye(true)

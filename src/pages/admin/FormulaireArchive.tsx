@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { IconeFermer } from '../../components/Icones'
-import { Bouton, Champ, Chargement, Liste, Message, Titre, ZoneTexte } from '../../components/ui'
+import { Bouton, Champ, Chargement, Liste, Message, Titre } from '../../components/ui'
+import { ZoneTexteLiens } from '../../components/TexteRiche'
 import { aujourdhui } from '../../lib/dates'
 import {
   CATEGORIES_ARCHIVES, effacerFichiers, envoyerDocument, envoyerPhoto, lecteurVideo, oublierArchives, urlMiniature,
@@ -144,7 +145,7 @@ export function FormulaireArchive() {
       </div>
 
       <div className="flex flex-col gap-1">
-        <ZoneTexte libelle="Texte" rows={10} value={texte} onChange={(e) => setTexte(e.target.value)} />
+        <ZoneTexteLiens libelle="Texte" rows={10} value={texte} onChange={setTexte} />
         <p className="text-xs text-gray-600 leading-relaxed">
           Laissez une <b>ligne vide</b> entre deux paragraphes. <b>**mots**</b> pour du gras.
           Une ligne qui commence par <b>-</b> fait une liste. Les adresses web deviennent des liens.

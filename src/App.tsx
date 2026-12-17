@@ -35,6 +35,7 @@ const Archives = aLaDemande(() => import('./pages/Archives'), 'Archives')
 const ArticleArchive = aLaDemande(() => import('./pages/ArticleArchive'), 'ArticleArchive')
 const PageInscription = aLaDemande(() => import('./pages/PageInscription'), 'PageInscription')
 const PieceConcours = aLaDemande(() => import('./pages/PieceConcours'), 'PieceConcours')
+const DemandeOfficiel = aLaDemande(() => import('./pages/DemandeOfficiel'), 'DemandeOfficiel')
 const Mur = aLaDemande(() => import('./pages/Mur'), 'Mur')
 const Bureau = aLaDemande(() => import('./pages/Bureau'), 'Bureau')
 // Espace administrateur
@@ -69,7 +70,7 @@ export default function App() {
   const { pathname } = useLocation()
   // Lien partagé (article, affiche du 12 Heures, mur, événement) ouvert par quelqu'un qui n'est
   // pas connecté : la page s'ouvre directement, en visiteur (il pourra se connecter ensuite).
-  const lienPublic = /^\/(archives\/[0-9a-f-]{36}|12-heures|mur|evenement\/[0-9a-f-]{36})\/?$/.test(pathname)
+  const lienPublic = /^\/(archives\/[0-9a-f-]{36}|12-heures|mur|evenement\/[0-9a-f-]{36}(\/(demande|tirage|menu|affiche))?)\/?$/.test(pathname)
   useEffect(() => {
     if (!chargement && !session && !invite && lienPublic) entrerEnInvite()
   }, [chargement, session, invite, lienPublic, entrerEnInvite])
@@ -133,7 +134,10 @@ export default function App() {
         <Route path="/mes-inscriptions" element={<Protege acces="membres"><MesInscriptions /></Protege>} />
         <Route path="/mes-inscriptions/:inscriptionId" element={<Protege acces="membres"><PageInscription /></Protege>} />
         <Route path="/evenement/:id/inscription" element={<Protege acces="membres"><PageInscription /></Protege>} />
-        <Route path="/evenement/:id/:piece" element={<Protege acces="membres"><PieceConcours /></Protege>} />
+        {/* Concours officiels : demande d'inscription (visiteurs compris) */}
+        <Route path="/evenement/:id/demande" element={<DemandeOfficiel />} />
+        {/* Documents : la page vérifie elle-même (visiteurs : concours officiels seulement) */}
+        <Route path="/evenement/:id/:piece" element={<PieceConcours />} />
         <Route path="/boulodrome" element={<Protege acces="membres"><Boulodrome /></Protege>} />
         <Route path="/documents" element={<Protege acces="membres"><Documents /></Protege>} />
         <Route path="/documents/:id" element={<Protege acces="membres"><VoirDocument /></Protege>} />

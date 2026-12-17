@@ -52,8 +52,9 @@ Deno.serve(async (req) => {
         comptes = ((data ?? []) as unknown as { profiles: { auth_user_id: string | null } }[]).map((p) => p.profiles.auth_user_id ?? '')
       }
     } else {
-      const { data } = await base.from('registration_players').select('profiles!inner(auth_user_id)')
-        .eq('event_id', e.id).not('profile_id', 'is', null)
+      // Seulement les inscriptions confirmées (concours officiels : pas les demandes en attente).
+      const { data } = await base.from('registration_players').select('profiles!inner(auth_user_id), registrations!inner(statut)')
+        .eq('event_id', e.id).not('profile_id', 'is', null).eq('registrations.statut', 'confirmee')
       comptes = ((data ?? []) as unknown as { profiles: { auth_user_id: string | null } }[]).map((p) => p.profiles.auth_user_id ?? '')
     }
     if (!comptes.some(Boolean)) continue

@@ -1,5 +1,5 @@
 // Discussion du bureau (à la manière d'un groupe WhatsApp) : messages et photos, en direct.
-// Réservée aux personnes choisies par l'admin. Messages effacés au bout de 30 jours.
+// Réservée aux personnes choisies par l'admin. Messages effacés au bout de 15 mois.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
@@ -147,7 +147,7 @@ export function Bureau() {
       {gerer && <GererAcces fermer={() => setGerer(false)} />}
 
       <p className="self-center text-center text-xs text-gray-600 bg-white/70 rounded-full px-3 py-1 mt-1">
-        🔒 Réservé au bureau · les messages sont effacés au bout de 30 jours
+        🔒 Réservé au bureau · les messages sont effacés au bout de 15 mois
       </p>
 
       {erreur && <Message type="erreur">{erreur}</Message>}

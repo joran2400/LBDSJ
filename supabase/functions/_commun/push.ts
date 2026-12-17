@@ -25,8 +25,10 @@ function configurer(): boolean {
 //   { compte: id }   : les téléphones d'un compte précis
 //   { comptes: ids } : les téléphones de plusieurs comptes (ex. les inscrits d'un concours)
 //   { endpoint }     : un téléphone précis
+//   { endpoints }    : plusieurs téléphones précis (ex. visiteurs inscrits à un concours officiel)
 // roles : seulement les comptes de ces rôles (ex. ['licencie'] pour un document réservé aux licenciés).
-export type Destinataires = 'tous' | 'admins' | { compte: string } | { comptes: string[] } | { endpoint: string } | { roles: string[] }
+export type Destinataires = 'tous' | 'admins' | { compte: string } | { comptes: string[] } | { endpoint: string }
+  | { endpoints: string[] } | { roles: string[] }
 
 export async function notifier(base: SupabaseClient, qui: Destinataires, n: Notification): Promise<number> {
   if (!configurer()) return 0
@@ -47,6 +49,10 @@ export async function notifier(base: SupabaseClient, qui: Destinataires, n: Noti
     const ids = [...new Set(qui.comptes.filter(Boolean))]
     if (!ids.length) return 0
     requete = requete.in('auth_user_id', ids)
+  } else if (qui !== 'tous' && 'endpoints' in qui) {
+    const liste = [...new Set(qui.endpoints.filter(Boolean))]
+    if (!liste.length) return 0
+    requete = requete.in('endpoint', liste)
   } else if (qui !== 'tous' && 'compte' in qui) {
     requete = requete.eq('auth_user_id', qui.compte)
   } else if (qui !== 'tous') {
