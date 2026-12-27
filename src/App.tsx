@@ -41,6 +41,7 @@ const Bureau = aLaDemande(() => import('./pages/Bureau'), 'Bureau')
 // Espace administrateur
 const Admin12Heures = aLaDemande(() => import('./pages/admin/Admin12Heures'), 'Admin12Heures')
 const ListeAttente = aLaDemande(() => import('./pages/admin/ListeAttente'), 'ListeAttente')
+const Desinscriptions = aLaDemande(() => import('./pages/admin/Desinscriptions'), 'Desinscriptions')
 const Messages = aLaDemande(() => import('./pages/admin/Messages'), 'Messages')
 const AdminAccueil = aLaDemande(() => import('./pages/admin/AdminAccueil'), 'AdminAccueil')
 const Comptes = aLaDemande(() => import('./pages/admin/Comptes'), 'Comptes')
@@ -153,6 +154,7 @@ export default function App() {
         <Route path="/admin/inscriptions/:id/:inscriptionId" element={<Protege acces="admin"><PageInscription admin key="modifier" /></Protege>} />
         <Route path="/admin/12-heures" element={<Protege acces="admin"><Admin12Heures /></Protege>} />
         <Route path="/admin/liste-attente" element={<Protege acces="admin"><ListeAttente /></Protege>} />
+        <Route path="/admin/desinscriptions" element={<Protege acces="admin"><Desinscriptions /></Protege>} />
         <Route path="/admin/actualite" element={<Protege acces="admin"><ChoixActualite /></Protege>} />
         <Route path="/admin/messages" element={<Protege acces="admin"><Messages /></Protege>} />
         <Route path="/admin/mur" element={<Protege acces="admin"><ModerationMur /></Protege>} />

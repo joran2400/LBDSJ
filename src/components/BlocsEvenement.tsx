@@ -6,7 +6,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
-import { ICONE_PIECE, LIBELLE_PIECE, cheminPiece, useMaPresence, usePresences, type DetailsPresence } from '../lib/club'
+import { ICONE_PIECE, LIBELLE_PIECE, cheminPiece, useMaPresence, usePresences, type DetailsPresence, type Presence } from '../lib/club'
+import { nomFichier, telechargerCsv, telechargerExcel, type Feuille } from '../lib/inscriptions'
 import { estPasse, lienAgenda, piecesDe, type Evenement } from '../lib/evenements'
 import { Bouton, Carte, Compteur, Message } from './ui'
 
@@ -188,8 +189,29 @@ function ListePresences({ evenement: e }: { evenement: Evenement }) {
   const accompagnants = presents.reduce((s, p) => s + (p.nb_accompagnants ?? 0), 0)
   const avecDetails = e.presence_conjoint || e.presence_accompagnants
   const total = presents.length + conjoints + accompagnants
+
+  // Export Excel / CSV : les présents (avec conjoint et accompagnants si demandés), puis toutes les réponses.
+  const feuilles = (): Feuille[] => {
+    const titres = ['Nom', 'Prénom', ...(e.presence_conjoint ? ['Conjoint'] : []), ...(e.presence_accompagnants ? ['Accompagnants'] : []), ...(avecDetails ? ['Personnes'] : [])]
+    const ligne = (p: Presence) => [p.nom, p.prenom,
+      ...(e.presence_conjoint ? [p.avec_conjoint ? 'Oui' : 'Non'] : []),
+      ...(e.presence_accompagnants ? [p.nb_accompagnants ?? 0] : []),
+      ...(avecDetails ? [1 + (p.avec_conjoint ? 1 : 0) + (p.nb_accompagnants ?? 0)] : [])]
+    const totalLigne = avecDetails
+      ? [['TOTAL', `${presents.length} présent${presents.length > 1 ? 's' : ''}`, ...(e.presence_conjoint ? [conjoints] : []), ...(e.presence_accompagnants ? [accompagnants] : []), total]]
+      : [['TOTAL', presents.length]]
+    return [
+      { nom: 'Présents', titres, lignes: [...presents.map(ligne), ...totalLigne] },
+      { nom: 'Toutes les réponses', titres: ['Nom', 'Prénom', 'Réponse'],
+        lignes: liste.map((p) => [p.nom, p.prenom, p.present === true ? 'Présent' : p.present === false ? 'Absent' : 'Pas de réponse']) },
+    ]
+  }
   return (
     <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-2">
+        <Bouton variante="secondaire" disabled={!liste.length} onClick={() => void telechargerExcel(feuilles(), nomFichier(e, 'presents'))}>⬇️ Présents (Excel)</Bouton>
+        <Bouton variante="secondaire" disabled={!liste.length} onClick={() => telechargerCsv(feuilles()[0], nomFichier(e, 'presents'))}>CSV</Bouton>
+      </div>
       <p className="font-semibold">
         <span className="text-succes">{groupes[0][1].length} présent{groupes[0][1].length > 1 ? 's' : ''}</span>
         {' · '}<span className="text-erreur">{groupes[1][1].length} absent{groupes[1][1].length > 1 ? 's' : ''}</span>

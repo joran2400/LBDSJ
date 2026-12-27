@@ -16,6 +16,7 @@
 //                 le nouveau remplace l'ancien, relié au même compte
 //   mur_depot   : (membre) prévient l'admin qu'une photo attend sa validation
 //   mur_decision: (admin) valide ou refuse une photo du mur, et prévient son auteur
+//   desinscription : (base) un membre s'est désinscrit (concours, ou absent à un événement Club) : prévient l'admin
 //   cotisation  : (admin) alerte « cotisation à mettre à jour » d'un compte (ou retrait), avec notification
 //   decision_officiel : (admin) confirme ou refuse une demande d'inscription à un concours
 //                 officiel, et prévient la personne (compte ou téléphone du visiteur)
@@ -168,6 +169,21 @@ Deno.serve(async (req) => {
       let envoyes = 0
       if (auth) envoyes += await notifier(base, { compte: auth }, n)
       if (r.endpoint && !envoyes) envoyes += await notifier(base, { endpoint: r.endpoint as string }, n)
+      return reponse({ ok: true, envoyes })
+    }
+    case 'desinscription': {
+      // Appelée par la base à chaque désinscription d'un membre : prévient l'administrateur.
+      // Sans secret : chaque ligne n'est notifiée qu'une fois (colonne « notifie »).
+      const id = typeof corps.id === 'string' ? corps.id : ''
+      const { data: d } = await base.from('desinscriptions').update({ notifie: true })
+        .eq('id', id).eq('notifie', false).select('quoi, titre, date_evenement, qui').maybeSingle()
+      if (!d) return reponse({ ok: true, envoyes: 0 })
+      const quand = d.date_evenement ? ` (${dateFr(d.date_evenement)})` : ''
+      const envoyes = await notifier(base, 'admins', {
+        titre: `Désinscription : ${d.titre}`,
+        texte: d.quoi === 'club' ? `${d.qui} ne viendra plus${quand}.` : `${d.qui} : inscription annulée${quand}.`,
+        url: '/admin/desinscriptions',
+      })
       return reponse({ ok: true, envoyes })
     }
     case 'cotisation': {

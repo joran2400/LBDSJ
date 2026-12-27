@@ -1,5 +1,5 @@
 // Boulodrome :
-//  - météo en direct au stade de Mauves ;
+//  - météo en direct au boulodrome de Mauves ;
 //  - calendrier des réservations par quinzaine (on peut avancer aussi loin qu'on veut) :
 //    un créneau = une heure ; les licenciés et sociétaires réservent, plusieurs personnes
 //    peuvent réserver la même heure et tout le monde voit qui vient ;
@@ -8,7 +8,7 @@
 // Onglet « Prêt de matériel » : seulement pour les personnes choisies par l'admin (voir PretMateriel).
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/Auth'
-import { Bouton, CaseACocher, Carte, Champ, Message, Titre } from '../components/ui'
+import { Bouton, CaseACocher, Carte, Champ, Compteur, Message, Titre } from '../components/ui'
 import { prevenirLibre } from '../lib/notifications'
 import { PretMateriel, usePeutGererMateriel } from './PretMateriel'
 import { aujourdhui, dateCourte, dateLongue, jourMois, morceauxDate } from '../lib/dates'
@@ -19,7 +19,7 @@ import { useEvenements } from '../lib/evenements'
 import { PointRouge } from '../components/MiseEnPage'
 import {
   DUREE_QUINZAINE, HEURES, STYLE_ETAT, ajouterJours, etatCreneau, fermetureDu, heureParis, joursDeConcours,
-  joursDeConcoursBruts, joursDepuis, libelleCreneau, type EtatCreneau, type Fermeture, type Moment, type Reservation,
+  joursDeConcoursBruts, joursDepuis, libelleCreneau, libellePlage, type EtatCreneau, type Fermeture, type Moment, type Reservation,
 } from '../lib/boulodrome'
 import { decrireMeteo, useMeteo } from '../lib/meteo'
 
@@ -69,12 +69,12 @@ function CarteMeteo() {
   const d = decrireMeteo(meteo.code, meteo.jour)
   const arrondi = (n: number) => Math.round(n)
   return (
-    <section aria-label="Météo au stade de Mauves"
+    <section aria-label="Météo au boulodrome de Mauves"
       className="rounded-2xl p-4 text-white shadow-md bg-gradient-to-br from-sky-600 to-mauve-fonce flex flex-col gap-3">
       <div className="flex items-center gap-3">
         <span className="text-5xl leading-none" aria-hidden="true">{d.icone}</span>
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-bold uppercase tracking-wide text-white/80">Météo en direct · stade de Mauves</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-white/80">Météo en direct · boulodrome de Mauves</p>
           <p className="text-3xl font-extrabold leading-tight">{arrondi(meteo.temperature)}°C <span className="text-base font-semibold">{d.texte}</span></p>
           <p className="text-sm text-white/90">
             Ressenti {arrondi(meteo.ressenti)}° · Vent {arrondi(meteo.vent)} km/h
@@ -113,12 +113,14 @@ function Reservations() {
   const [ouvertures, setOuvertures] = useState<Set<string>>(new Set())
   const [douze, setDouze] = useState<{ date_evenement: string | null; date_fin: string | null } | null>(null)
   const [choix, setChoix] = useState<{ jour: string; heure: number } | null>(null)
+  const [fin, setFin] = useState(1)
+  const [succes, setSucces] = useState<string | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
   const [maintenant, setMaintenant] = useState(() => new Date())
 
   const jours = useMemo(() => joursDepuis(debut), [debut])
-  const fin = jours[jours.length - 1]
+  const fin14 = jours[jours.length - 1]
   const auj = aujourdhui(maintenant)
   const heureActuelle = heureParis(maintenant)
 
@@ -126,7 +128,7 @@ function Reservations() {
   const reveil = useActualisation('tout')
   const charger = useCallback(() => {
     setMaintenant(new Date())
-    supabase.rpc('liste_reservations', { p_du: debut, p_au: fin })
+    supabase.rpc('liste_reservations', { p_du: debut, p_au: fin14 })
       .then(({ data, error }) => { if (!error) setReservations((data ?? []) as Reservation[]) })
     if (profil) {
       supabase.rpc('liste_reservations', { p_du: aujourdhui(), p_au: ajouterJours(aujourdhui(), 400) })
@@ -139,7 +141,7 @@ function Reservations() {
       .then(({ data }) => setOuvertures(new Set(((data ?? []) as { jour: string }[]).map((o) => o.jour))))
     supabase.from('twelve_hours_page').select('date_evenement, date_fin').eq('id', 1).maybeSingle()
       .then(({ data }) => setDouze((data as typeof douze) ?? null))
-  }, [debut, fin, profil])
+  }, [debut, fin14, profil])
   useEffect(charger, [charger, maj, reveil])
   // L'heure qui passe grise les créneaux écoulés.
   useEffect(() => {
@@ -171,21 +173,48 @@ function Reservations() {
     if (grille.current && ligne) grille.current.scrollTop = ligne.offsetTop - 40
   }, [reservations === null])
 
-  const reserver = async (jour: string, h: number) => {
-    setOccupe(true); setErreur(null)
-    const { error } = await supabase.from('reservations_boulodrome').insert({ profile_id: profil!.id, jour, heure: h })
+  // Plage de mes créneaux qui se suivent autour de cette heure (ex. 14h, 15h, 16h).
+  const maPlage = (jour: string, h: number): Reservation[] => {
+    const mienne = (x: number) => resasDe(jour, x).find((r) => r.profile_id === profil?.id)
+    if (!mienne(h)) return []
+    let a = h, b = h
+    while (a > 0 && mienne(a - 1)) a--
+    while (b < 23 && mienne(b + 1)) b++
+    return HEURES.slice(a, b + 1).map((x) => mienne(x)!)
+  }
+  // Dernière heure de fin possible en partant de h (on s'arrête avant un créneau fermé, de concours ou passé).
+  const finMax = (jour: string, h: number): number => {
+    let f = h + 1
+    while (f < 24 && ['libre', 'reserve', 'moi'].includes(etat(jour, f))) f++
+    return f
+  }
+
+  const ouvrir = (jour: string, h: number) => {
+    setErreur(null); setSucces(null)
+    setChoix({ jour, heure: h })
+    setFin(Math.min(h + 1, 24))
+  }
+
+  const reserver = async (jour: string, debutH: number, finH: number) => {
+    setOccupe(true); setErreur(null); setSucces(null)
+    const heures = HEURES.slice(debutH, finH).filter((x) => !resasDe(jour, x).some((r) => r.profile_id === profil?.id))
+    const { error } = heures.length
+      ? await supabase.from('reservations_boulodrome').insert(heures.map((heure) => ({ profile_id: profil!.id, jour, heure })))
+      : { error: null }
     setOccupe(false)
     if (error) {
-      setErreur(error.code === '23505' ? 'Vous avez déjà réservé ce créneau.'
-        : error.code === '42501' ? 'Ce créneau n\'est plus réservable (passé, fermé ou concours à Mauves).'
+      setErreur(error.code === '23505' ? 'Vous occupez déjà un de ces créneaux.'
+        : error.code === '42501' ? 'Un de ces créneaux n\'est plus disponible (passé, fermé ou concours à Mauves).'
           : erreurEnregistrement(error, 'La réservation n\'a pas pu être enregistrée'))
       return
     }
+    setSucces(`C'est noté : ${libellePlage(debutH, finH)}.`)
     charger()
   }
-  const annuler = async (id: string) => {
-    setOccupe(true); setErreur(null)
-    const { error } = await supabase.from('reservations_boulodrome').delete().eq('id', id)
+  const annuler = async (ids: string[]) => {
+    if (!ids.length) return
+    setOccupe(true); setErreur(null); setSucces(null)
+    const { error } = await supabase.from('reservations_boulodrome').delete().in('id', ids)
     setOccupe(false)
     if (error) { setErreur('L\'annulation n\'a pas fonctionné. Vérifiez votre connexion.'); return }
     charger()
@@ -206,7 +235,21 @@ function Reservations() {
 
   const peutReculer = debut > auj
   const choisi = choix && { ...choix, etat: etat(choix.jour, choix.heure), resas: resasDe(choix.jour, choix.heure) }
-  const maResa = choisi?.resas.find((r) => r.profile_id === profil?.id)
+  const plage = choisi ? maPlage(choisi.jour, choisi.heure) : []
+  const reservable = !!choisi && (choisi.etat === 'libre' || choisi.etat === 'reserve' || choisi.etat === 'moi')
+  const maxFin = choisi ? finMax(choisi.jour, choisi.heure) : 24
+  // Mes créneaux à venir, regroupés par plages d'heures qui se suivent.
+  const mesPlages = useMemo(() => {
+    const a = mesProchaines.filter((r) => r.jour > auj || r.heure >= heureActuelle)
+      .sort((x, y) => (x.jour === y.jour ? x.heure - y.heure : x.jour.localeCompare(y.jour)))
+    const groupes: Reservation[][] = []
+    for (const r of a) {
+      const g = groupes[groupes.length - 1]
+      if (g && g[0].jour === r.jour && g[g.length - 1].heure === r.heure - 1) g.push(r)
+      else groupes.push([r])
+    }
+    return groupes
+  }, [mesProchaines, auj, heureActuelle])
 
   return (
     <>
@@ -245,8 +288,8 @@ function Reservations() {
           <Bouton variante="secondaire" className="!px-3" disabled={!peutReculer} aria-label="Quinzaine précédente"
             onClick={() => { const d = ajouterJours(debut, -DUREE_QUINZAINE); setDebut(d < auj ? auj : d); setChoix(null) }}>‹</Bouton>
           <div className="flex-1 text-center">
-            <h2 className="font-extrabold text-mauve leading-tight">Réserver le boulodrome</h2>
-            <p className="text-sm text-gray-600">du {jourMois(debut)} au {jourMois(fin)}</p>
+            <h2 className="font-extrabold text-mauve leading-tight">Occuper le boulodrome</h2>
+            <p className="text-sm text-gray-600">du {jourMois(debut)} au {jourMois(fin14)}</p>
           </div>
           <Bouton variante="secondaire" className="!px-3" aria-label="Quinzaine suivante"
             onClick={() => { setDebut(ajouterJours(debut, DUREE_QUINZAINE)); setChoix(null) }}>›</Bouton>
@@ -266,7 +309,7 @@ function Reservations() {
             </li>
           ))}
         </ul>
-        <p className="text-xs text-gray-600 -mt-1">Touchez une case pour voir qui vient et réserver. Le chiffre = nombre de personnes.</p>
+        <p className="text-xs text-gray-600 -mt-1">Touchez une case pour voir qui vient et occuper le boulodrome (une ou plusieurs heures). Le chiffre = nombre de personnes.</p>
 
         {/* Grille : une colonne par jour, une ligne par heure */}
         <div ref={grille} className="overflow-auto max-h-[28rem] rounded-xl ring-1 ring-mauve/15 relative">
@@ -297,10 +340,10 @@ function Reservations() {
                     const e = etat(j, h)
                     const n = resasDe(j, h).length
                     const s = STYLE_ETAT[e]
-                    const actif = choix?.jour === j && choix.heure === h
+                    const actif = choix?.jour === j && h >= choix.heure && h < Math.max(fin, choix.heure + 1)
                     return (
                       <td key={j} className="p-0.5 border-b border-gray-100">
-                        <button type="button" onClick={() => { setChoix({ jour: j, heure: h }); setErreur(null) }}
+                        <button type="button" onClick={() => ouvrir(j, h)}
                           aria-label={`${dateLongue(j)}, ${libelleCreneau(h)} : ${s.libelle}${n ? `, ${n} réservation${n > 1 ? 's' : ''}` : ''}`}
                           className={`w-10 h-8 rounded-md font-bold ring-1 ring-inset ${e === 'libre' ? 'ring-mauve/25' : 'ring-black/5'} ${actif ? 'outline outline-3 outline-offset-1 outline-amber-400' : ''}`}
                           style={{ background: s.fond, color: s.texte }}>
@@ -316,91 +359,125 @@ function Reservations() {
         </div>
       </Carte>
 
-      {/* Détail du créneau choisi */}
+      {/* Fenêtre du créneau choisi : s'ouvre par-dessus la grille, pas besoin de descendre */}
       {choisi && (
-        <Carte className="flex flex-col gap-3 ring-2 !ring-mauve/40">
-          <div className="flex items-start gap-2">
-            <div className="flex-1">
-              <h2 className="text-lg font-extrabold text-mauve first-letter:uppercase">{dateLongue(choisi.jour)}</h2>
-              <p className="font-semibold">{libelleCreneau(choisi.heure)}</p>
+        <div className="fixed inset-0 z-[60] bg-mauve-nuit/50 flex items-end sm:items-center justify-center" role="presentation"
+          onClick={(ev) => { if (ev.target === ev.currentTarget) setChoix(null) }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="creneau-titre"
+            className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-4 shadow-2xl flex flex-col gap-3 max-h-[88dvh] overflow-auto"
+            style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 1rem)' }}>
+            <div className="flex items-start gap-2">
+              <div className="flex-1">
+                <h2 id="creneau-titre" className="text-lg font-extrabold text-mauve first-letter:uppercase">{dateLongue(choisi.jour)}</h2>
+                <p className="font-semibold">{libelleCreneau(choisi.heure)}</p>
+              </div>
+              <span className="rounded-full px-3 py-1 text-xs font-bold ring-1 ring-black/10"
+                style={{ background: STYLE_ETAT[choisi.etat].fond, color: STYLE_ETAT[choisi.etat].texte }}>
+                {STYLE_ETAT[choisi.etat].libelle}
+              </span>
+              <button type="button" onClick={() => setChoix(null)} aria-label="Fermer"
+                className="w-10 h-10 -mt-1 -mr-1 rounded-full text-2xl text-gray-500 hover:bg-gray-100">×</button>
             </div>
-            <span className="rounded-full px-3 py-1 text-xs font-bold ring-1 ring-black/10"
-              style={{ background: STYLE_ETAT[choisi.etat].fond, color: STYLE_ETAT[choisi.etat].texte }}>
-              {STYLE_ETAT[choisi.etat].libelle}
-            </span>
-          </div>
 
-          {choisi.etat === 'ferme' && (() => {
-            const f = fermetureDu(fermetures, choisi.jour, choisi.heure)!
-            return <Message type="info">🔒 Boulodrome fermé {detailMoment(f.moment)}{f.motif ? ` : ${f.motif}` : ''}.</Message>
-          })()}
-          {choisi.etat === 'concours' && (
-            <Message type="info">🏆 Concours à Mauves : <strong>{concours.get(choisi.jour)}</strong>. Le boulodrome n'est pas disponible ce jour-là.</Message>
-          )}
-          {admin && choisi.etat === 'concours' && (
-            <Bouton variante="secondaire" disabled={occupe} onClick={() => rouvrirJour(choisi.jour, true)}>
-              Laisser le boulodrome ouvert ce jour-là
-            </Bouton>
-          )}
-          {admin && ouvertures.has(choisi.jour) && concoursBruts.has(choisi.jour) && (
-            <div className="flex flex-col gap-2">
-              <Message type="info">Jour de concours à Mauves ({concoursBruts.get(choisi.jour)}), laissé ouvert par l'administrateur.</Message>
-              <Bouton variante="secondaire" disabled={occupe} onClick={() => rouvrirJour(choisi.jour, false)}>Refermer pour le concours</Bouton>
-            </div>
-          )}
-
-          {choisi.resas.length > 0 ? (
-            <div>
-              <p className="font-semibold mb-1">{choisi.resas.length} personne{choisi.resas.length > 1 ? 's' : ''} :</p>
-              <ul className="flex flex-col gap-1.5">
-                {choisi.resas.map((r) => (
-                  <li key={r.id} className="flex items-center gap-2 border-l-4 border-mauve pl-3">
-                    <span className="flex-1">
-                      <strong>{r.prenom} {r.nom}</strong>{r.profile_id === profil?.id && ' (moi)'}
-                      {!!depuis && r.created_at > depuis && r.profile_id !== profil?.id && (
-                        <> <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-erreur text-white align-middle"><span className="w-1.5 h-1.5 rounded-full bg-white" />Nouveau</span></>
-                      )}
-                    </span>
-                    {admin && r.profile_id !== profil?.id && (
-                      <button type="button" disabled={occupe} onClick={() => annuler(r.id)} className="text-sm text-erreur font-semibold underline min-h-8">Retirer</button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            choisi.etat === 'libre' && <p className="text-gray-700">Personne n'a encore réservé ce créneau.</p>
-          )}
-
-          {maResa ? (
-            choisi.etat !== 'passe' && <Bouton variante="danger" disabled={occupe} onClick={() => annuler(maResa.id)}>Annuler ma réservation</Bouton>
-          ) : (
-            (choisi.etat === 'libre' || choisi.etat === 'reserve') && (
-              <Bouton disabled={occupe} onClick={() => reserver(choisi.jour, choisi.heure)}>
-                {occupe ? 'Enregistrement…' : `Réserver ${libelleCreneau(choisi.heure)}`}
+            {choisi.etat === 'ferme' && (() => {
+              const f = fermetureDu(fermetures, choisi.jour, choisi.heure)!
+              return <Message type="info">🔒 Boulodrome fermé {detailMoment(f.moment)}{f.motif ? ` : ${f.motif}` : ''}.</Message>
+            })()}
+            {choisi.etat === 'concours' && (
+              <Message type="info">🏆 Concours à Mauves : <strong>{concours.get(choisi.jour)}</strong>. Le boulodrome n'est pas disponible ce jour-là.</Message>
+            )}
+            {admin && choisi.etat === 'concours' && (
+              <Bouton variante="secondaire" disabled={occupe} onClick={() => rouvrirJour(choisi.jour, true)}>
+                Laisser le boulodrome ouvert ce jour-là
               </Bouton>
-            )
-          )}
-          {choisi.etat === 'passe' && <p className="text-sm text-gray-600">Ce créneau est passé.</p>}
-          {erreur && <Message type="erreur">{erreur}</Message>}
-        </Carte>
+            )}
+            {admin && ouvertures.has(choisi.jour) && concoursBruts.has(choisi.jour) && (
+              <div className="flex flex-col gap-2">
+                <Message type="info">Jour de concours à Mauves ({concoursBruts.get(choisi.jour)}), laissé ouvert par l'administrateur.</Message>
+                <Bouton variante="secondaire" disabled={occupe} onClick={() => rouvrirJour(choisi.jour, false)}>Refermer pour le concours</Bouton>
+              </div>
+            )}
+
+            {/* Qui est là pendant ce créneau */}
+            {choisi.resas.length > 0 ? (
+              <div>
+                <p className="font-semibold mb-1">{choisi.resas.length} personne{choisi.resas.length > 1 ? 's' : ''} à {choisi.heure}h :</p>
+                <ul className="flex flex-col gap-1.5">
+                  {choisi.resas.map((r) => (
+                    <li key={r.id} className="flex items-center gap-2 border-l-4 border-mauve pl-3">
+                      <span className="flex-1">
+                        <strong>{r.prenom} {r.nom}</strong>{r.profile_id === profil?.id && ' (moi)'}
+                        {!!depuis && r.created_at > depuis && r.profile_id !== profil?.id && (
+                          <> <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-erreur text-white align-middle"><span className="w-1.5 h-1.5 rounded-full bg-white" />Nouveau</span></>
+                        )}
+                      </span>
+                      {admin && r.profile_id !== profil?.id && (
+                        <button type="button" disabled={occupe} onClick={() => annuler([r.id])} className="text-sm text-erreur font-semibold underline min-h-8">Retirer</button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              choisi.etat === 'libre' && <p className="text-gray-700">Personne n'occupe encore ce créneau.</p>
+            )}
+
+            {/* Occuper sur une ou plusieurs heures */}
+            {reservable && choisi.etat !== 'moi' && (
+              <div className="flex flex-col gap-2 rounded-2xl bg-mauve-pale p-3">
+                <p className="font-semibold">Je viens de {choisi.heure}h à :</p>
+                <Compteur valeur={fin} changer={setFin} libelle="Heure de fin" min={choisi.heure + 1} max={maxFin} />
+                <p className="text-sm text-gray-600">
+                  {fin - choisi.heure} heure{fin - choisi.heure > 1 ? 's' : ''}
+                  {maxFin < 24 && ` · au plus tard ${maxFin}h (ensuite : ${STYLE_ETAT[etat(choisi.jour, maxFin)].libelle.toLowerCase()})`}
+                </p>
+                <Bouton disabled={occupe} onClick={() => reserver(choisi.jour, choisi.heure, fin)}>
+                  {occupe ? 'Enregistrement…' : `Occuper ${libellePlage(choisi.heure, fin)}`}
+                </Bouton>
+              </div>
+            )}
+            {choisi.etat === 'moi' && plage.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <p className="font-semibold text-succes">Vous occupez {libellePlage(plage[0].heure, plage[plage.length - 1].heure + 1)}.</p>
+                {plage.length > 1 && (
+                  <Bouton variante="danger" disabled={occupe} onClick={() => annuler(plage.map((r) => r.id))}>
+                    Annuler {libellePlage(plage[0].heure, plage[plage.length - 1].heure + 1)}
+                  </Bouton>
+                )}
+                <Bouton variante={plage.length > 1 ? 'secondaire' : 'danger'} disabled={occupe}
+                  onClick={() => annuler([plage.find((r) => r.heure === choisi.heure)!.id])}>
+                  Annuler seulement {libelleCreneau(choisi.heure)}
+                </Bouton>
+                {finMax(choisi.jour, plage[plage.length - 1].heure) > plage[plage.length - 1].heure + 1 && (
+                  <Bouton variante="secondaire" disabled={occupe}
+                    onClick={() => reserver(choisi.jour, plage[plage.length - 1].heure + 1, plage[plage.length - 1].heure + 2)}>
+                    + Rester une heure de plus
+                  </Bouton>
+                )}
+              </div>
+            )}
+            {choisi.etat === 'passe' && <p className="text-sm text-gray-600">Ce créneau est passé.</p>}
+            {succes && <Message type="succes">{succes}</Message>}
+            {erreur && <Message type="erreur">{erreur}</Message>}
+          </div>
+        </div>
       )}
 
-      {/* Mes prochaines réservations */}
-      {mesProchaines.length > 0 && (
+      {/* Mes créneaux à venir */}
+      {mesPlages.length > 0 && (
         <Carte className="flex flex-col gap-2">
-          <h2 className="text-lg font-extrabold text-mauve">Mes réservations</h2>
+          <h2 className="text-lg font-extrabold text-mauve">Mes créneaux</h2>
           <ul className="flex flex-col gap-1.5">
-            {mesProchaines.filter((r) => r.jour > auj || r.heure >= heureActuelle).map((r) => (
-              <li key={r.id} className="flex items-center gap-2 rounded-xl bg-mauve-pale px-3 py-2">
+            {mesPlages.map((g) => (
+              <li key={g[0].id} className="flex items-center gap-2 rounded-xl bg-mauve-pale px-3 py-2">
                 <button type="button" className="flex-1 text-left" onClick={() => {
-                  if (r.jour < debut || r.jour > fin) setDebut(r.jour)
-                  setChoix({ jour: r.jour, heure: r.heure })
+                  if (g[0].jour < debut || g[0].jour > fin14) setDebut(g[0].jour)
+                  ouvrir(g[0].jour, g[0].heure)
                 }}>
-                  <strong className="first-letter:uppercase inline-block">{dateLongue(r.jour)}</strong>
-                  <span className="block text-sm">{libelleCreneau(r.heure)}</span>
+                  <strong className="first-letter:uppercase inline-block">{dateLongue(g[0].jour)}</strong>
+                  <span className="block text-sm">{libellePlage(g[0].heure, g[g.length - 1].heure + 1)}</span>
                 </button>
-                <button type="button" disabled={occupe} onClick={() => annuler(r.id)} className="text-sm text-erreur font-semibold underline min-h-8">Annuler</button>
+                <button type="button" disabled={occupe} onClick={() => annuler(g.map((r) => r.id))} className="text-sm text-erreur font-semibold underline min-h-8">Annuler</button>
               </li>
             ))}
           </ul>

@@ -73,8 +73,8 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
   envoie une notification aux membres qui peuvent s'inscrire.
 - **Événement Club** : titre, date, bloc **Informations (facultatif)**, qui est convié. Sous « Demander présent ou
   absent », cochez si besoin **Avec conjoint ?** et/ou **Nombre de personnes** (nombre d'accompagnants). Dans le
-  détail de l'événement vous voyez qui vient, avec ou sans conjoint, et le **total de personnes**.
-- **Besoin de bénévoles** : l'événement apparaît dans le Coin des bénévoles.
+  détail de l'événement vous voyez qui vient, avec ou sans conjoint, et le **total de personnes** ; boutons
+  **⬇️ Présents (Excel)** et **CSV** pour exporter la liste (onglets « Présents », avec le total, et « Toutes les réponses »).
 - Dans le détail d'un événement : **Modifier**, **Dupliquer** (pratique d'une année sur l'autre :
   penser à changer la date) ou **Supprimer**.
 
@@ -88,6 +88,12 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
   Vétéran, Capitaine et Repas du midi (équipe).
 - Les membres ne voient que le **nombre d'équipes** (secteurs, fédéraux) ; jamais les noms ;
   rien pour les concours sociétaires.
+
+## Désinscriptions
+Dès qu'un membre **annule son inscription à un concours** (depuis n'importe quel écran) ou passe de **présent à absent**
+sur un événement Club, vous recevez une **notification** et c'est affiché **en rouge** (bouton Admin, encadré « À traiter »
+de l'accueil, tuile **Désinscriptions** de l'espace admin). Ouvrir la page **Désinscriptions** fait disparaître le rouge.
+Ce que vous faites vous-même (refuser une demande, supprimer un événement…) n'y apparaît pas.
 
 ## Concours officiels : inscriptions sur demande
 - À la création (rubrique **Concours officiels**), **Inscription dans l'application** : *pas d'inscription*,
@@ -143,14 +149,14 @@ appuyer sur « Envoyer ». La réponse est gardée dans l'application (« Répon
 
 En haut de l'accueil, l'encart **⭐ Actualité** met en avant ce que vous choisissez.
 Toutes vos modifications sont notées automatiquement : nouvel événement, inscriptions ouvertes ou fermées,
-date ou heure changée, date limite d'inscription, lieu modifié, besoin de bénévoles, événement annulé,
+date ou heure changée, date limite d'inscription, lieu modifié, événement annulé,
 nouvel article ou nouvelles photos, affiche / tirage / informations des 12 Heures…
 
 - Accueil → bouton **Choisir** dans l'encart (ou Admin → **Actualité de l'accueil**) : touchez la modification à mettre en avant.
 - **Ne rien mettre en avant** : l'accueil affiche « Pas d'actualité pour le moment ».
 - En créant un événement ou un article, la case **⭐ Mettre en actualité sur l'accueil** le fait directement.
 - L'actualité s'enlève toute seule si l'événement ou l'article est supprimé, si les inscriptions se ferment
-  (pour « Inscriptions ouvertes ») ou si le besoin de bénévoles est retiré.
+  (pour « Inscriptions ouvertes »).
 - L'accueil de tout le monde se met à jour tout seul, sans recharger la page.
 
 ## Notifications
@@ -181,11 +187,9 @@ Tout le monde peut les lire, même sans compte.
 - Les articles de l'ancien blog ont été rangés dans les rubriques automatiquement (d'après leur titre) :
   si l'un d'eux est mal rangé, **Modifier** → changer la **Rubrique**.
 
-## Bénévoles et boulodrome
-- **Coin des bénévoles** : vous seul voyez qui s'est proposé (les membres ne voient que leurs propres
-  propositions). Vous pouvez supprimer n'importe quelle proposition.
-- **Boulodrome** (onglet Réservations) : touchez un créneau pour voir qui a réservé ; **Retirer** enlève la
-  réservation de n'importe qui.
+## Boulodrome
+- **Boulodrome** (onglet Réservations) : touchez un créneau pour voir qui l'occupe ; **Retirer** enlève
+  n'importe qui.
 - **Concours à Mauves** : si le **lieu** d'un concours (toutes rubriques sauf Club) contient « Mauves », le boulodrome
   est fermé automatiquement ces jours-là (orange), ainsi que les jours des 12 Heures. Pour le laisser ouvert quand
   même : touchez un créneau de ce jour → **Laisser le boulodrome ouvert ce jour-là** (et **Refermer pour le concours**).

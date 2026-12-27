@@ -8,7 +8,7 @@ import { supabase } from './supabase'
 
 export type Sujet = 'events' | 'actualite' | 'journal' | 'archives' | 'twelve_hours_page'
   | 'contact_messages' | 'demandes_compte' | 'twelve_hours_waitlist'
-  | 'prets_materiel' | 'materiel_responsables' | 'documents' | 'mur_photos' | 'bureau_messages' | 'reservations_boulodrome' | 'ouvertures_boulodrome' | 'tout'
+  | 'prets_materiel' | 'materiel_responsables' | 'documents' | 'mur_photos' | 'bureau_messages' | 'reservations_boulodrome' | 'ouvertures_boulodrome' | 'desinscriptions' | 'tout'
 
 // Les trois dernières ne sont lisibles (et donc reçues) que par l'administrateur.
 const TABLES_EN_DIRECT: Exclude<Sujet, 'tout'>[] = [
@@ -19,6 +19,7 @@ const TABLES_EN_DIRECT: Exclude<Sujet, 'tout'>[] = [
   'mur_photos', // mur des photos : validées pour tous, en attente pour l'admin et l'auteur
   'bureau_messages', // discussion du bureau : reçue seulement par les membres du groupe
   'reservations_boulodrome', 'ouvertures_boulodrome', // boulodrome : réservations (membres)
+  'desinscriptions', // désinscriptions des membres (admin)
 ]
 const ecouteurs = new Set<(s: Sujet) => void>()
 let demarre = false

@@ -29,7 +29,7 @@ Le logo du club apparaît sur l'écran d'accueil : il suffit de toucher l'icône
 | **Calendrier** | tous les événements (« Tout ») ou une rubrique ; « Liste » ou « Mois » ; toucher un événement pour le détail |
 | **12 Heures** | tout sur les 12 Heures Boulistes, et la liste d'attente |
 | **Inscriptions** | mes concours (inscrit par moi ou par un coéquipier) |
-| **Menu** (ou ☰ en haut à droite) | toutes les rubriques : bénévoles, boulodrome, contact, mon compte, déconnexion |
+| **Menu** (ou ☰ en haut à droite) | toutes les rubriques : boulodrome, documents, contact, mon compte, déconnexion |
 
 ## M'inscrire à un concours
 1. **Calendrier** → toucher le concours → **S'inscrire**.
@@ -59,18 +59,15 @@ affiche le règlement dans l'application.
 ## Documents
 **Menu → Documents** : les documents du club qui me concernent (RIB du club…), à lire dans l'application.
 
-## Coin des bénévoles
-**Menu → Coin des bénévoles** : pour chaque événement qui a besoin d'aide, je peux toucher
-**Je viens aider** (jour, heures, commentaire). Je vois mes propositions ; la liste complète est réservée à l'administrateur.
-
 ## Boulodrome
 **Menu → Boulodrome** :
-- en haut, la **météo en direct au stade de Mauves** (température, ressenti, vent, pluie, et les 6 prochaines heures) ;
-- le **calendrier de réservation par quinzaine** : une colonne par jour, une ligne par heure. Les flèches ‹ › font
-  avancer (aussi loin que je veux) ou reculer. Je touche une case : je vois **qui a réservé** et je touche
-  **Réserver** (créneau d'une heure ; plusieurs personnes peuvent réserver la même heure). **Annuler ma réservation**
-  au même endroit, ou dans **Mes réservations** en bas.
-- Couleurs : **blanc** libre, **violet** réservé (le chiffre = nombre de personnes), **vert** ma réservation,
+- en haut, la **météo en direct au boulodrome de Mauves** (température, ressenti, vent, pluie, et les 6 prochaines heures) ;
+- **Occuper le boulodrome** : calendrier par quinzaine, une colonne par jour, une ligne par heure. Les flèches ‹ › font
+  avancer (aussi loin que je veux) ou reculer. Je touche une case : une fenêtre s'ouvre tout de suite avec **qui vient**,
+  et je choisis jusqu'à quelle heure je reste (− / +) puis **Occuper de 14h à 17h** (plusieurs personnes peuvent venir
+  à la même heure). Sur un de mes créneaux : annuler toute la plage, une seule heure, ou **rester une heure de plus**.
+  Tout est aussi dans **Mes créneaux** en bas.
+- Couleurs : **blanc** libre, **violet** occupé (le chiffre = nombre de personnes), **vert** mes créneaux,
   **orange** concours à Mauves (boulodrome pas disponible), **gris foncé** fermé par le club, **gris clair** passé.
 
 **Prêt de matériel** (seulement si l'admin m'y a donné accès) : onglet **Prêt de matériel**.
@@ -81,6 +78,7 @@ retour prévue — ou je coche « Je l'emprunte pour moi-même ». Quand le mat�
 ## Événements du club : présent / absent
 Quand le club le demande, je réponds **Présent** ou **Absent** dans le détail de l'événement. Si l'admin l'a prévu,
 j'indique aussi si je viens **avec mon conjoint** et mon **nombre d'accompagnants** (moi non compris), avec les boutons − / +.
+Les **informations** de l'événement sont affichées tout en haut.
 
 ## Concours officiels
 Dans le calendrier, je peux voir le nombre d'équipes inscrites (ex. « 👥 9/32 équipes inscrites ») quand le club l'affiche.

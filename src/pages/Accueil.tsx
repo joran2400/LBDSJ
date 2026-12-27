@@ -161,7 +161,7 @@ function ProchainEvenement({ e, etat }: { e: Evenement; etat: string | null }) {
 
 // Admin : ce qui attend, bien visible en rouge (demandes de compte, liste d'attente, messages).
 function AlertesAccueil() {
-  const { demandes, attente, messages, photos, total: totalAlertes } = useAlertesAdmin()
+  const { demandes, attente, messages, photos, desinscriptions, total: totalAlertes } = useAlertesAdmin()
   const { admin_inscriptions: inscrits } = useNouveautes()
   const total = totalAlertes + inscrits
   if (!total) return null
@@ -170,6 +170,7 @@ function AlertesAccueil() {
     demandes > 0 && { vers: '/admin/comptes', texte: `${pluriel(demandes, 'demande')} de compte sociétaire à valider` },
     attente > 0 && { vers: '/admin/liste-attente', texte: `${pluriel(attente, 'nouvelle inscription')} en liste d'attente (12 Heures)` },
     messages > 0 && { vers: '/admin/messages', texte: `${pluriel(messages, 'message')} non lu${messages > 1 ? 's' : ''}` },
+    desinscriptions > 0 && { vers: '/admin/desinscriptions', texte: `${pluriel(desinscriptions, 'désinscription')}` },
     photos > 0 && { vers: '/admin/mur', texte: `${pluriel(photos, 'photo')} du mur à valider` },
     inscrits > 0 && { vers: '/admin/inscriptions', texte: `${pluriel(inscrits, 'nouvelle inscription')} aux concours` },
   ].filter((x): x is { vers: string; texte: string } => !!x)

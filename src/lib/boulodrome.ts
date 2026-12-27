@@ -20,8 +20,8 @@ export const DUREE_QUINZAINE = 14
 // Couleurs (fond, texte) et libellés de la légende.
 export const STYLE_ETAT: Record<EtatCreneau, { fond: string; texte: string; libelle: string }> = {
   libre:    { fond: '#FFFFFF', texte: '#5E2170', libelle: 'Libre' },
-  reserve:  { fond: '#7B2D8E', texte: '#FFFFFF', libelle: 'Réservé' },
-  moi:      { fond: '#15803D', texte: '#FFFFFF', libelle: 'Ma réservation' },
+  reserve:  { fond: '#7B2D8E', texte: '#FFFFFF', libelle: 'Occupé' },
+  moi:      { fond: '#15803D', texte: '#FFFFFF', libelle: 'Mes créneaux' },
   concours: { fond: '#EA580C', texte: '#FFFFFF', libelle: 'Concours à Mauves' },
   ferme:    { fond: '#374151', texte: '#FFFFFF', libelle: 'Fermé' },
   passe:    { fond: '#F3F4F6', texte: '#9CA3AF', libelle: 'Passé' },
@@ -89,4 +89,9 @@ export function etatCreneau(p: {
 // "14h – 15h"
 export function libelleCreneau(h: number): string {
   return `${h}h – ${h === 23 ? 0 : h + 1}h`
+}
+
+// "de 14h à 17h"
+export function libellePlage(debut: number, fin: number): string {
+  return `de ${debut}h à ${fin === 24 ? 0 : fin}h`
 }

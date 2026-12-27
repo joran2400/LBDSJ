@@ -50,6 +50,12 @@ export function DetailEvenement() {
     </div>
   )
   const plusieursJours = e.date_fin && e.date_fin !== e.date_debut
+  const blocInformations = e.description && (
+    <Carte>
+      <h2 className="text-lg font-extrabold text-mauve mb-2">Informations</h2>
+      <TexteRiche texte={e.description} className="text-base leading-relaxed" />
+    </Carte>
+  )
 
   return (
     <div className="flex flex-col gap-4 max-w-2xl">
@@ -82,6 +88,9 @@ export function DetailEvenement() {
         </div>
       </section>
 
+      {/* Événement Club : les informations tout en haut */}
+      {e.rubrique === 'club' && blocInformations}
+
       <Carte className="!py-1.5">
         <dl>
           {ligne('Rubrique', libelleRubrique(e.rubrique))}
@@ -102,12 +111,7 @@ export function DetailEvenement() {
       {e.rubrique === 'club' && <BlocPresence evenement={e} />}
       <BoutonAgenda evenement={e} />
 
-      {e.description && (
-        <Carte>
-          <h2 className="text-lg font-extrabold text-mauve mb-2">Informations</h2>
-          <TexteRiche texte={e.description} className="text-base leading-relaxed" />
-        </Carte>
-      )}
+      {e.rubrique !== 'club' && blocInformations}
 
 
       {/* Actions de l'administrateur */}
