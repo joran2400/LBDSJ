@@ -8,7 +8,7 @@
 //   mur            : nouvelles photos du mur (validées, d'un autre membre)
 //   douze_*        : tirage, repas, tombola des 12 Heures publiés ou modifiés ;
 //                    douze_page : autre contenu de la page (blocs, affiche, dates, horaires)
-//   boulodrome     : nouvelle annonce d'occupation (membres)
+//   boulodrome     : nouvelle réservation d'un créneau (membres)
 //   materiel       : nouveau prêt de matériel (personnes autorisées)
 //   admin_inscriptions : nouvelles inscriptions aux concours (admin)
 import { createContext, useEffect, useState, useSyncExternalStore } from 'react'
@@ -86,7 +86,7 @@ async function calculer() {
     Promise.resolve(supabase.from('twelve_hours_page').select('*').eq('id', 1).maybeSingle())
       .then((r) => (r.data ?? {}) as Record<string, string | null>, () => ({} as Record<string, string | null>)),
     membre
-      ? compter(supabase.from('court_announcements').select('id', tete).gt('created_at', v.boulodrome).neq('profile_id', profilId!))
+      ? compter(supabase.from('reservations_boulodrome').select('id', tete).gt('created_at', v.boulodrome).neq('profile_id', profilId!))
       : 0,
     membre
       ? compter(supabase.from('prets_materiel').select('id', tete).gt('created_at', v.materiel)
@@ -114,11 +114,11 @@ export function useSuiviNouveautes() {
   const profilId = role === 'invite' ? null : profil?.id ?? null
   // Réglé dès l'affichage (avant les écrans des rubriques, qui lisent leur date de visite).
   qui = profilId ?? 'invite'
-  const maj =useActualisation(['events', 'journal', 'archives', 'mur_photos', 'twelve_hours_page', 'prets_materiel'])
+  const maj =useActualisation(['events', 'journal', 'archives', 'mur_photos', 'twelve_hours_page', 'prets_materiel', 'reservations_boulodrome'])
   const reveil = useActualisation('tout')
   const [minute, setMinute] = useState(0)
   useEffect(() => {
-    // Annonces du boulodrome et inscriptions : relues toutes les 2 minutes.
+    // Réservations du boulodrome et inscriptions : relues toutes les 2 minutes.
     const t = setInterval(() => setMinute((m) => m + 1), 120_000)
     return () => clearInterval(t)
   }, [])

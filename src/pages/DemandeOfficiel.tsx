@@ -8,14 +8,14 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { ChampPiege, envoyerFormulairePublic } from '../components/FormulairePublic'
-import { Bouton, BoutonLien, CaseACocher, Carte, Champ, Chargement, ChoixBoutons, Message, Titre } from '../components/ui'
+import { Bouton, BoutonLien, CaseACocher, Carte, Champ, Chargement, ChoixBoutons, Compteur, Message, Titre } from '../components/ui'
 import { dateLongue } from '../lib/dates'
 import { DIVISIONS_OFFICIEL, FORMATIONS, inscriptionOfficielle, oublierEvenements, useEvenements } from '../lib/evenements'
 import { CLE_DEMANDE } from '../lib/inscriptions'
 import { creerAbonnement, notificationsPossibles } from '../lib/notifications'
 
 type Saisie = {
-  nom: string; prenom: string; club: string; division: string; telephone: string; email: string; n_licence: string; nb_repas: string
+  nom: string; prenom: string; club: string; division: string; telephone: string; email: string; n_licence: string; nb_repas: number
 }
 
 export function DemandeOfficiel() {
@@ -26,7 +26,7 @@ export function DemandeOfficiel() {
   const admin = role === 'admin'
   const licencie = role === 'licencie'
   const [d, setD] = useState<Saisie>({
-    nom: '', prenom: '', club: '', division: '', telephone: licencie ? profil?.telephone ?? '' : '', email: '', n_licence: '', nb_repas: '',
+    nom: '', prenom: '', club: '', division: '', telephone: licencie ? profil?.telephone ?? '' : '', email: '', n_licence: '', nb_repas: 0,
   })
   const [piege, setPiege] = useState('')
   const [prevenir, setPrevenir] = useState(() => notificationsPossibles())
@@ -48,10 +48,7 @@ export function DemandeOfficiel() {
   const envoyer = async (ev: FormEvent) => {
     ev.preventDefault()
     setErreur(null)
-    const repas = d.nb_repas.trim() === '' ? 0 : Number(d.nb_repas)
-    if (e.repas_midi && (d.nb_repas.trim() === '' || !Number.isInteger(repas) || repas < 0 || repas > 50)) {
-      setErreur('Indiquez le nombre de repas souhaités (0 si aucun).'); return
-    }
+    const repas = e.repas_midi ? d.nb_repas : 0
     if (!licencie) {
       if (!d.nom.trim() || !d.prenom.trim()) { setErreur('Indiquez le nom et le prénom du capitaine.'); return }
       if (!d.club.trim()) { setErreur('Indiquez le club.'); return }
@@ -106,7 +103,7 @@ export function DemandeOfficiel() {
           {formation && <> · {formation}</>}
         </p>
       </div>
-      {!e.inscriptions_possibles && !admin && <Message type="erreur">{e.complet ? 'Ce concours est complet.' : 'Les inscriptions sont fermées.'}</Message>}
+      {!e.inscriptions_possibles && !admin && <Message type="erreur">{(e.complet || e.plein) ? 'Ce concours est complet.' : 'Les inscriptions sont fermées.'}</Message>}
       {admin && <Message type="info">L'inscription que vous enregistrez ici est directement confirmée.</Message>}
       {!admin && (
         <Message type="info">
@@ -152,12 +149,15 @@ export function DemandeOfficiel() {
           </>
         )}
         {e.repas_midi && (
-          <Champ libelle="Nombre de repas souhaités" type="number" min={0} max={50} inputMode="numeric" required value={d.nb_repas}
-            onChange={(x) => maj({ nb_repas: x.target.value })} aide="Pour toute l'équipe (0 si aucun repas)." />
+          <div className="flex flex-col gap-1">
+            <p className="font-semibold text-sm text-gray-800">Nombre de repas souhaités</p>
+            <Compteur valeur={d.nb_repas} changer={(nb_repas) => maj({ nb_repas })} libelle="Repas" />
+            <p className="text-sm text-gray-600">Pour toute l'équipe (0 si aucun repas).</p>
+          </div>
         )}
         {role === 'invite' && notificationsPossibles() && (
           <CaseACocher libelle="🔔 Être prévenu sur ce téléphone" coche={prevenir} onChange={setPrevenir}
-            aide="Confirmation de l'inscription, tirage, menu du repas et affiche." />
+            aide="Confirmation de l'inscription, tirage, menu et affiche." />
         )}
         {erreur && <Message type="erreur">{erreur}</Message>}
         <Bouton type="submit" pleineLargeur disabled={envoi || (!admin && !e.inscriptions_possibles) || (licencie && !maDivisionOk)}>

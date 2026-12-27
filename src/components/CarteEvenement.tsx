@@ -5,7 +5,7 @@ import { IdsNouveaux } from '../lib/nouveautes'
 import { Link } from 'react-router-dom'
 import { heure, jourMois, morceauxDate } from '../lib/dates'
 import {
-  COULEURS_RUBRIQUE, degradeRubrique, etatInscriptions, estPasse, libelleRubrique, type Evenement, type Rubrique,
+  COULEURS_RUBRIQUE, degradeRubrique, etatInscriptions, estPasse, libelleRubrique, texteEquipes, type Evenement, type Rubrique,
   type TypeEvenement,
 } from '../lib/evenements'
 import { IconeChevron } from './Icones'
@@ -64,7 +64,8 @@ export function CarteEvenement({
         <div className="flex flex-wrap gap-1.5 mt-1 empty:hidden">
           {nouveau && <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold bg-erreur text-white"><span className="w-1.5 h-1.5 rounded-full bg-white" />Nouveau</span>}
           {passe && <Puce>Terminé</Puce>}
-          {!passe && etat && <Puce actif={!!e.inscriptions_possibles}>{etat}</Puce>}
+          {!passe && etat && <Puce actif={!!e.inscriptions_possibles}>{etat}</Puce>}
+          {!passe && texteEquipes(e) && <Puce>👥 {texteEquipes(e)}</Puce>}
         </div>
       </div>
       <IconeChevron taille={18} className="text-mauve/40 group-hover:text-mauve shrink-0" />

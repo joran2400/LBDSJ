@@ -103,6 +103,35 @@ export function CaseACocher({
   )
 }
 
+// Compteur − / + (nombre de repas, d'accompagnants, de places…) : jamais de saisie libre.
+export function Compteur({ valeur, changer, libelle, min = 0, max = 50, pas = 1, grandPas, vide }: {
+  valeur: number; changer: (n: number) => void; libelle: string; min?: number; max?: number; pas?: number
+  // Boutons supplémentaires « −10 / +10 » pour les grands nombres.
+  grandPas?: number
+  // Texte affiché à la place de la valeur minimale (ex. « Sans limite » pour 0).
+  vide?: string
+}) {
+  return (
+    <div className="flex items-center gap-2 flex-wrap">
+      {grandPas && (
+        <Bouton variante="secondaire" className="!px-3 text-sm" aria-label={`${libelle} : ${grandPas} de moins`}
+          disabled={valeur <= min} onClick={() => changer(Math.max(min, valeur - grandPas))}>−{grandPas}</Bouton>
+      )}
+      <Bouton variante="secondaire" className="w-12 !text-xl" aria-label={`${libelle} : un de moins`}
+        disabled={valeur <= min} onClick={() => changer(Math.max(min, valeur - pas))}>−</Bouton>
+      <span className={`${vide && valeur === min ? 'text-base' : 'text-2xl'} font-extrabold min-w-10 text-center`} aria-live="polite">
+        {vide && valeur === min ? vide : valeur}
+      </span>
+      <Bouton variante="secondaire" className="w-12 !text-xl" aria-label={`${libelle} : un de plus`}
+        disabled={valeur >= max} onClick={() => changer(Math.min(max, valeur + pas))}>+</Bouton>
+      {grandPas && (
+        <Bouton variante="secondaire" className="!px-3 text-sm" aria-label={`${libelle} : ${grandPas} de plus`}
+          disabled={valeur >= max} onClick={() => changer(Math.min(max, valeur + grandPas))}>+{grandPas}</Bouton>
+      )}
+    </div>
+  )
+}
+
 // Choix entre quelques options présentées comme un sélecteur à segments.
 export function ChoixBoutons<T extends string>({
   libelle, valeur, options, onChange,
@@ -167,4 +196,23 @@ export function Carte({ children, className = '' }: { children: ReactNode; class
 export function Etiquette({ children, couleur = 'mauve' }: { children: ReactNode; couleur?: 'mauve' | 'gris' | 'rouge' }) {
   const c = { mauve: 'bg-mauve-clair text-mauve-fonce', gris: 'bg-gray-200 text-gray-800', rouge: 'bg-red-50 text-erreur' }
   return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold ${c[couleur]}`}>{children}</span>
+}
+
+// Fenêtre par-dessus l'écran (message important à lire avant de continuer).
+export function Fenetre({ titre, children, icone }: { titre: string; children: ReactNode; icone?: string }) {
+  useEffect(() => {
+    const avant = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = avant }
+  }, [])
+  return (
+    <div className="fixed inset-0 z-[60] bg-mauve-nuit/60 backdrop-blur-sm grid place-items-center p-4" role="presentation">
+      <div role="alertdialog" aria-modal="true" aria-labelledby="fenetre-titre"
+        className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl flex flex-col gap-3 max-h-[90dvh] overflow-auto">
+        {icone && <span className="text-4xl text-center" aria-hidden="true">{icone}</span>}
+        <h2 id="fenetre-titre" className="text-xl font-extrabold text-mauve-nuit text-center">{titre}</h2>
+        {children}
+      </div>
+    </div>
+  )
 }

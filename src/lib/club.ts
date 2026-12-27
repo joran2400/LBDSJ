@@ -5,22 +5,35 @@ import { supabase } from './supabase'
 import type { Evenement, PieceConcours } from './evenements'
 
 // ---------- Présences ----------
-export type Presence = { profile_id: string; nom: string; prenom: string; present: boolean | null }
+export type Presence = {
+  profile_id: string; nom: string; prenom: string; present: boolean | null
+  avec_conjoint: boolean | null; nb_accompagnants: number | null
+}
+// Détails d'une réponse « présent » (si l'admin les demande).
+export type DetailsPresence = { avec_conjoint: boolean | null; nb_accompagnants: number | null }
 
 // Ma réponse (null = pas encore répondu).
 export function useMaPresence(eventId: string, profilId: string | null | undefined, actif: boolean) {
   const [present, setPresent] = useState<boolean | null | undefined>(undefined)
+  const [details, setDetails] = useState<DetailsPresence>({ avec_conjoint: null, nb_accompagnants: null })
   useEffect(() => {
     if (!actif || !profilId) return
-    supabase.from('presences').select('present').eq('event_id', eventId).eq('profile_id', profilId).maybeSingle()
-      .then(({ data }) => setPresent(data ? (data as { present: boolean }).present : null))
+    supabase.from('presences').select('present, avec_conjoint, nb_accompagnants').eq('event_id', eventId).eq('profile_id', profilId).maybeSingle()
+      .then(({ data }) => {
+        const d = data as ({ present: boolean } & DetailsPresence) | null
+        setPresent(d ? d.present : null)
+        if (d) setDetails({ avec_conjoint: d.avec_conjoint, nb_accompagnants: d.nb_accompagnants })
+      })
   }, [eventId, profilId, actif])
-  const repondre = async (valeur: boolean) => {
-    const { error } = await supabase.rpc('repondre_presence', { p_event: eventId, p_present: valeur })
+  const repondre = async (valeur: boolean, d: DetailsPresence = { avec_conjoint: null, nb_accompagnants: null }) => {
+    const { error } = await supabase.rpc('repondre_presence', {
+      p_event: eventId, p_present: valeur, p_conjoint: valeur ? d.avec_conjoint : null, p_accompagnants: valeur ? d.nb_accompagnants : null,
+    })
     if (error) throw new Error(error.message.includes('passé') ? 'Cet événement est passé.' : 'La réponse n\'a pas été enregistrée. Vérifiez votre connexion.')
     setPresent(valeur)
+    setDetails(valeur ? d : { avec_conjoint: null, nb_accompagnants: null })
   }
-  return { present, repondre }
+  return { present, details, repondre }
 }
 
 // Admin : toutes les réponses (et ceux qui n'ont pas répondu).
@@ -56,9 +69,9 @@ export async function enregistrerInvites(eventId: string, ids: string[]) {
 
 // ---------- Programme et tirage ----------
 const BUCKET = 'concours'
-export const LIBELLE_PIECE: Record<PieceConcours, string> = { programme: 'Programme', tirage: 'Tirage', menu: 'Menu du repas', affiche: 'Affiche' }
-// « le programme », « le menu du repas », « l'affiche »
-export const LE_PIECE: Record<PieceConcours, string> = { programme: 'le programme', tirage: 'le tirage', menu: 'le menu du repas', affiche: "l'affiche" }
+export const LIBELLE_PIECE: Record<PieceConcours, string> = { programme: 'Programme', tirage: 'Tirage', menu: 'Menu', affiche: 'Affiche' }
+// « le programme », « le menu », « l'affiche »
+export const LE_PIECE: Record<PieceConcours, string> = { programme: 'le programme', tirage: 'le tirage', menu: 'le menu', affiche: "l'affiche" }
 export const ICONE_PIECE: Record<PieceConcours, string> = { programme: '📋', tirage: '🎲', menu: '🍽️', affiche: '🖼️' }
 
 export function cheminPiece(e: Evenement, piece: PieceConcours): string | null {

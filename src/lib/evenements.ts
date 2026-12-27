@@ -45,6 +45,9 @@ export type Evenement = {
   // Événement Club : qui le voit, et réponse présent / absent demandée ?
   visibilite: Visibilite
   presence_demandee: boolean
+  // … et, pour les présents : « Avec conjoint ? », nombre d'accompagnants
+  presence_conjoint: boolean
+  presence_accompagnants: boolean
   // Programme et tirage (fichiers privés du stockage « concours »)
   programme_chemin: string | null
   programme_type: string | null
@@ -58,7 +61,24 @@ export type Evenement = {
   menu_type: string | null
   affiche_chemin: string | null
   affiche_type: string | null
+  // Concours officiels : nombre de places (équipes), affichage « x/x équipes inscrites » pour tous
+  places_max: number | null
+  afficher_equipes: boolean
   inscriptions_possibles?: boolean // calculé par la base
+  equipes_validees?: number | null // calculé par la base : équipes confirmées (si l'admin l'affiche)
+  plein?: boolean                  // calculé par la base : toutes les places sont prises
+}
+
+// « 9/32 équipes inscrites » (concours officiels, si l'admin a choisi de l'afficher).
+export function texteEquipes(e: Pick<Evenement, 'equipes_validees' | 'places_max'>): string | null {
+  if (e.equipes_validees == null) return null
+  const n = e.equipes_validees
+  return e.places_max ? `${n}/${e.places_max} équipes inscrites` : `${n} équipe${n > 1 ? 's' : ''} inscrite${n > 1 ? 's' : ''}`
+}
+
+// Concours dont le lieu est Mauves : le boulodrome est fermé ces jours-là (sauf événements Club).
+export function aMauves(e: Pick<Evenement, 'rubrique' | 'lieu'>): boolean {
+  return e.rubrique !== 'club' && !!e.lieu && /mauves/i.test(e.lieu)
 }
 
 export type InscriptionOfficiel = 'aucune' | 'licencies' | 'tous'
@@ -166,7 +186,7 @@ export function libelleRubrique(code: Rubrique, court = false): string {
 }
 
 // Colonnes à demander à la base pour un événement (avec le calcul « inscriptions possibles »).
-export const COLONNES_EVENEMENT = '*, inscriptions_possibles'
+export const COLONNES_EVENEMENT = '*, inscriptions_possibles, equipes_validees, plein'
 
 // Charge la table de configuration des types (une seule fois par session).
 let typesEnMemoire: TypeEvenement[] | null = null
@@ -223,7 +243,7 @@ export function nomDuMois(annee: number, mois: number): string {
 // Texte d'état des inscriptions affiché sur un événement.
 export function etatInscriptions(e: Evenement, type: TypeEvenement | undefined): string | null {
   if (!avecInscription(e, type)) return null
-  if (e.complet && !estPasse(e)) return 'Complet'
+  if ((e.complet || e.plein) && !estPasse(e)) return 'Complet'
   if (e.inscriptions_possibles) return 'Inscriptions ouvertes'
   if (e.inscriptions_ouvertes && e.date_limite && !estPasse(e)) return 'Inscriptions closes (date limite passée)'
   return 'Inscriptions fermées'

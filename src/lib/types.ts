@@ -20,6 +20,8 @@ export type Profil = {
   peut_se_connecter: boolean
   actif: boolean
   doit_changer_mdp: boolean
+  // Alerte « cotisation à mettre à jour » envoyée par l'admin (vide = pas d'alerte)
+  alerte_cotisation?: string | null
 }
 
 // Divisions proposées (la qualité de vétéran est une case à part, cumulable).

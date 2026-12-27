@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../auth/Auth'
 import type { Evenement, TypeEvenement } from '../lib/evenements'
-import { FORMATIONS, estPasse, formulesDe, formulesPermises, peutJouer, texteDivisions, useTypesEvenements } from '../lib/evenements'
+import { FORMATIONS, estPasse, formulesDe, formulesPermises, peutJouer, texteDivisions, texteEquipes, useTypesEvenements } from '../lib/evenements'
 import { CLE_DEMANDE, texteNbJoueurs } from '../lib/inscriptions'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -136,7 +136,8 @@ export function BlocOfficiel({ evenement: e }: { evenement: Evenement }) {
         {formation && <><strong>{formation}</strong> · </>}
         {tous ? 'ouvert à tous (licenciés et joueurs extérieurs)' : 'réservé aux licenciés du club'} · divisions M3, M4, F3, F4.
       </p>
-      {e.complet && !passe && <Message type="info">🚫 Ce concours est <b>complet</b>.</Message>}
+      {texteEquipes(e) && <p className="font-bold text-mauve-fonce">👥 {texteEquipes(e)}</p>}
+      {(e.complet || e.plein) && !passe && <Message type="info">🚫 Ce concours est <b>complet</b>.</Message>}
 
       {role === 'societaire' && <Message type="info">Les sociétaires ne peuvent pas s'inscrire à ce concours.</Message>}
 
@@ -154,7 +155,7 @@ export function BlocOfficiel({ evenement: e }: { evenement: Evenement }) {
           )
           : ouvert
             ? <BoutonLien to={`/evenement/${e.id}/demande`} pleineLargeur>S'inscrire</BoutonLien>
-            : !passe && !e.complet && <p>Les inscriptions sont fermées.</p>
+            : !passe && !(e.complet || e.plein) && <p>Les inscriptions sont fermées.</p>
       )}
 
       {role === 'invite' && !passe && (
@@ -164,7 +165,7 @@ export function BlocOfficiel({ evenement: e }: { evenement: Evenement }) {
             ? <p>Réservé aux licenciés du club : <Link to="/connexion" className="font-bold text-mauve underline">connectez-vous</Link> pour vous inscrire.</p>
             : ouvert
               ? <BoutonLien to={`/evenement/${e.id}/demande`} pleineLargeur>S'inscrire</BoutonLien>
-              : !e.complet && <p>Les inscriptions sont fermées.</p>
+              : !(e.complet || e.plein) && <p>Les inscriptions sont fermées.</p>
       )}
 
       <BoutonsPieces evenement={e} />

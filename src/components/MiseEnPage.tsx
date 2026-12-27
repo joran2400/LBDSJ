@@ -12,6 +12,7 @@ import { useEnLigne } from './useEnLigne'
 import { useAlertesAdmin } from '../lib/alertesAdmin'
 import { useAccesBureau, useNonLusBureau } from '../lib/bureau'
 import { nouveautesDe, useNouveautes, useSuiviNouveautes } from '../lib/nouveautes'
+import { AlerteCotisation } from './AlerteCotisation'
 import { estInstallee } from '../lib/navigateur'
 
 export function MiseEnPage() {
@@ -41,6 +42,7 @@ export function MiseEnPage() {
 
   return (
     <div className="min-h-dvh flex flex-col">
+      <AlerteCotisation />
       {/* Lien d'évitement : permet d'aller directement au contenu au clavier / lecteur d'écran */}
       <a href="#contenu" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:p-3 focus:bg-white focus:text-mauve focus:font-bold focus:rounded-xl">
         Aller au contenu

@@ -161,7 +161,7 @@ export function AdminInscriptionsEvenement() {
             <p><strong>{liste.filter((i) => i.statut === 'confirmee').length}</strong> confirmée(s)</p>
             <p><strong>{liste.filter((i) => i.statut === 'attente').length}</strong> à confirmer</p>
             {e.repas_midi && <p><strong>{totalRepas}</strong> repas</p>}
-            {e.complet && <p className="font-bold text-erreur">Complet</p>}
+            {(e.complet || e.plein) && <p className="font-bold text-erreur">Complet</p>}
           </>
         ) : societaires ? (
           <>

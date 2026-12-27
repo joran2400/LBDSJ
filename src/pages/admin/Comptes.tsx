@@ -112,6 +112,7 @@ export function Comptes() {
                 {m.role === 'licencie' && !m.date_naissance && <Etiquette couleur="rouge">Date de naissance à compléter</Etiquette>}
                 {!m.peut_se_connecter && <Etiquette couleur="gris">Sans connexion</Etiquette>}
                 {!m.actif && <Etiquette couleur="rouge">Désactivé</Etiquette>}
+                {m.alerte_cotisation && <Etiquette couleur="rouge">⚠️ Alerte cotisation</Etiquette>}
               </div>
               {m.email && <p className="text-gray-700 mt-1 break-all">{m.email}</p>}
               {m.peut_se_connecter && <DerniereConnexion quand={connexions.get(m.id) ?? null} aChanger={m.doit_changer_mdp} />}

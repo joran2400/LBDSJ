@@ -1,14 +1,14 @@
 // Morceaux du détail d'un événement :
-//  - BoutonsPieces : boutons « Programme » et « Tirage » (concours officiels : « Tirage », « Menu du repas »
+//  - BoutonsPieces : boutons « Programme » et « Tirage » (concours officiels : « Tirage », « Menu »
 //                    et « Affiche »), grisés tant que l'admin ne les a pas ajoutés
 //  - BlocPresence  : événement Club, « Je serai présent / absent » (et la liste des réponses pour l'admin)
 //  - BoutonAgenda  : « Ajouter à mon agenda » (iPhone, Android, ordinateur)
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
-import { ICONE_PIECE, LIBELLE_PIECE, cheminPiece, useMaPresence, usePresences } from '../lib/club'
+import { ICONE_PIECE, LIBELLE_PIECE, cheminPiece, useMaPresence, usePresences, type DetailsPresence } from '../lib/club'
 import { estPasse, lienAgenda, piecesDe, type Evenement } from '../lib/evenements'
-import { Carte, Message } from './ui'
+import { Bouton, Carte, Compteur, Message } from './ui'
 
 // ---------- Programme et tirage ----------
 export function BoutonsPieces({ evenement: e }: { evenement: Evenement }) {
@@ -59,21 +59,34 @@ export function CartePieces({ evenement: e }: { evenement: Evenement }) {
   )
 }
 
-// ---------- Présent / absent ----------
+// ---------- Présent / absent (et, si l'admin le demande : conjoint, accompagnants) ----------
 export function BlocPresence({ evenement: e }: { evenement: Evenement }) {
   const { role, profil } = useAuth()
   const passe = estPasse(e)
   const membre = role !== 'invite'
-  const { present, repondre } = useMaPresence(e.id, profil?.id, membre && e.presence_demandee)
+  const { present, details, repondre } = useMaPresence(e.id, profil?.id, membre && e.presence_demandee)
+  const [brouillon, setBrouillon] = useState<DetailsPresence | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
+  const [succes, setSucces] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
   if (!e.presence_demandee) return null
 
+  const avecDetails = e.presence_conjoint || e.presence_accompagnants
+  // Valeurs proposées : la réponse enregistrée, sinon « sans conjoint, 0 accompagnant ».
+  const d: DetailsPresence = brouillon ?? {
+    avec_conjoint: e.presence_conjoint ? details.avec_conjoint ?? false : null,
+    nb_accompagnants: e.presence_accompagnants ? details.nb_accompagnants ?? 0 : null,
+  }
+  const modifie = present === true && brouillon !== null
+    && (brouillon.avec_conjoint !== details.avec_conjoint || brouillon.nb_accompagnants !== details.nb_accompagnants)
+
   const choisir = async (v: boolean) => {
-    setOccupe(true); setErreur(null)
-    try { await repondre(v) } catch (err) { setErreur((err as Error).message) }
+    setOccupe(true); setErreur(null); setSucces(null)
+    try { await repondre(v, d); setBrouillon(null); if (v && avecDetails) setSucces('Réponse enregistrée.') }
+    catch (err) { setErreur((err as Error).message) }
     setOccupe(false)
   }
+  const changer = (champs: Partial<DetailsPresence>) => { setSucces(null); setBrouillon({ ...d, ...champs }) }
 
   return (
     <Carte className="flex flex-col gap-3">
@@ -81,9 +94,17 @@ export function BlocPresence({ evenement: e }: { evenement: Evenement }) {
       {role === 'invite' && <p>Connectez-vous avec votre compte du club pour répondre.</p>}
       {membre && (
         passe ? (
-          <p>{present === true ? 'Vous étiez inscrit comme présent.' : present === false ? 'Vous aviez répondu absent.' : 'Événement passé.'}</p>
+          <p>{present === true ? `Vous étiez inscrit comme présent${resumeDetails(details)}.` : present === false ? 'Vous aviez répondu absent.' : 'Événement passé.'}</p>
         ) : (
           <>
+            {avecDetails && present !== true && (
+              <p className="text-sm text-gray-600">
+                Si vous êtes présent, indiquez {[e.presence_conjoint && 'si vous venez avec votre conjoint', e.presence_accompagnants && 'votre nombre d’accompagnants'].filter(Boolean).join(' et ')} avant de valider.
+              </p>
+            )}
+            {avecDetails && (
+              <DetailsReponse evenement={e} valeur={d} changer={changer} />
+            )}
             <div className="grid grid-cols-2 gap-2" role="group" aria-label="Ma réponse">
               {([true, false] as const).map((v) => {
                 const choisi = present === v
@@ -98,26 +119,75 @@ export function BlocPresence({ evenement: e }: { evenement: Evenement }) {
                 )
               })}
             </div>
+            {modifie && (
+              <Bouton disabled={occupe} onClick={() => choisir(true)}>Enregistrer ma réponse</Bouton>
+            )}
+            {succes && !modifie && <Message type="succes">{succes}</Message>}
             <p className="text-sm text-gray-600">
               {present === null ? 'Vous n’avez pas encore répondu.' : present === undefined ? '' : 'Vous pouvez changer d’avis jusqu’au jour J.'}
             </p>
           </>
         )
       )}
-      {role === 'admin' && <ListePresences eventId={e.id} />}
+      {role === 'admin' && <ListePresences evenement={e} />}
       {erreur && <Message type="erreur">{erreur}</Message>}
     </Carte>
   )
 }
 
-function ListePresences({ eventId }: { eventId: string }) {
-  const { liste } = usePresences(eventId, true)
+// « , avec conjoint, 2 accompagnants »
+function resumeDetails(d: DetailsPresence): string {
+  const morceaux: string[] = []
+  if (d.avec_conjoint === true) morceaux.push('avec conjoint')
+  if (d.avec_conjoint === false) morceaux.push('sans conjoint')
+  if (d.nb_accompagnants != null) morceaux.push(`${d.nb_accompagnants} accompagnant${d.nb_accompagnants > 1 ? 's' : ''}`)
+  return morceaux.length ? `, ${morceaux.join(', ')}` : ''
+}
+
+function DetailsReponse({ evenement: e, valeur, changer }: {
+  evenement: Evenement; valeur: DetailsPresence; changer: (c: Partial<DetailsPresence>) => void
+}) {
+  return (
+    <div className="flex flex-col gap-3 rounded-xl bg-mauve-pale p-3">
+      {e.presence_conjoint && (
+        <div className="flex flex-col gap-1.5">
+          <p className="font-semibold">Avec votre conjoint ?</p>
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-white p-1" role="group" aria-label="Avec votre conjoint ?">
+            {([true, false] as const).map((v) => (
+              <button key={String(v)} type="button" aria-pressed={valeur.avec_conjoint === v} onClick={() => changer({ avec_conjoint: v })}
+                className={`min-h-11 rounded-lg font-bold transition ${valeur.avec_conjoint === v ? 'bg-mauve text-white shadow' : 'text-mauve hover:bg-mauve-clair'}`}>
+                {v ? 'Oui' : 'Non'}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {e.presence_accompagnants && (
+        <div className="flex flex-col gap-1.5">
+          <p className="font-semibold">Nombre d’accompagnants</p>
+          <Compteur valeur={valeur.nb_accompagnants ?? 0} changer={(n) => changer({ nb_accompagnants: n })} libelle="Accompagnants" max={30} />
+          <p className="text-sm text-gray-600">
+            Personnes qui viennent avec vous, <strong>vous non compris</strong>{e.presence_conjoint ? ' (ni votre conjoint, indiqué au-dessus)' : ''}.
+          </p>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ListePresences({ evenement: e }: { evenement: Evenement }) {
+  const { liste } = usePresences(e.id, true)
   if (!liste) return <p className="text-sm text-gray-600">Chargement des réponses…</p>
+  const presents = liste.filter((p) => p.present === true)
   const groupes: [string, typeof liste, string][] = [
-    ['Présents', liste.filter((p) => p.present === true), 'text-succes'],
+    ['Présents', presents, 'text-succes'],
     ['Absents', liste.filter((p) => p.present === false), 'text-erreur'],
     ['Pas encore répondu', liste.filter((p) => p.present === null), 'text-gray-600'],
   ]
+  const conjoints = presents.filter((p) => p.avec_conjoint).length
+  const accompagnants = presents.reduce((s, p) => s + (p.nb_accompagnants ?? 0), 0)
+  const avecDetails = e.presence_conjoint || e.presence_accompagnants
+  const total = presents.length + conjoints + accompagnants
   return (
     <div className="flex flex-col gap-2">
       <p className="font-semibold">
@@ -125,11 +195,26 @@ function ListePresences({ eventId }: { eventId: string }) {
         {' · '}<span className="text-erreur">{groupes[1][1].length} absent{groupes[1][1].length > 1 ? 's' : ''}</span>
         {' · '}<span className="text-gray-600">{groupes[2][1].length} sans réponse</span>
       </p>
+      {avecDetails && (
+        <p className="rounded-xl bg-mauve-clair px-3 py-2 font-semibold text-mauve-fonce">
+          👥 {total} personne{total > 1 ? 's' : ''} au total
+          <span className="block text-sm font-normal">
+            {[`${presents.length} présent${presents.length > 1 ? 's' : ''}`,
+              e.presence_conjoint && `${conjoints} conjoint${conjoints > 1 ? 's' : ''}`,
+              e.presence_accompagnants && `${accompagnants} accompagnant${accompagnants > 1 ? 's' : ''}`].filter(Boolean).join(' + ')}
+          </span>
+        </p>
+      )}
       {groupes.map(([titre, gens, couleur]) => gens.length > 0 && (
         <details key={titre} open={titre === 'Présents'} className="rounded-xl bg-mauve-pale px-3 py-2">
           <summary className={`font-bold cursor-pointer min-h-8 ${couleur}`}>{titre} ({gens.length})</summary>
-          <ul className="mt-1 text-sm columns-2 gap-4">
-            {gens.map((p) => <li key={p.profile_id}>{p.prenom} {p.nom}</li>)}
+          <ul className={`mt-1 text-sm gap-4 ${avecDetails && titre === 'Présents' ? '' : 'columns-2'}`}>
+            {gens.map((p) => (
+              <li key={p.profile_id}>
+                {p.prenom} {p.nom}
+                {titre === 'Présents' && avecDetails && <span className="text-gray-600">{resumeDetails(p)}</span>}
+              </li>
+            ))}
           </ul>
         </details>
       ))}

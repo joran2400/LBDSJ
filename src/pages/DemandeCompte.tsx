@@ -4,7 +4,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ChampPiege, envoyerFormulairePublic } from '../components/FormulairePublic'
-import { Bouton, CaseACocher, Champ, Message } from '../components/ui'
+import { Bouton, CaseACocher, Champ, Fenetre, Message } from '../components/ui'
 import { creerAbonnement, notificationsPossibles } from '../lib/notifications'
 
 export function DemandeCompte() {
@@ -14,6 +14,7 @@ export function DemandeCompte() {
   const [erreur, setErreur] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
   const [envoye, setEnvoye] = useState(false)
+  const [avertir, setAvertir] = useState(false)
   const [prevenir, setPrevenir] = useState(notificationsPossibles())
   const maj = (cle: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [cle]: e.target.value })
 
@@ -25,6 +26,12 @@ export function DemandeCompte() {
     if (f.telephone.replace(/[^0-9]/g, '').length < 10) return setErreur('Indiquez votre numéro de téléphone.')
     if (f.mot_de_passe.length < 8) return setErreur('Le mot de passe doit faire au moins 8 caractères.')
     if (f.mot_de_passe !== f.confirmation) return setErreur('Les deux mots de passe ne sont pas identiques.')
+    // Avant l'envoi : la personne lit l'avertissement sur la cotisation.
+    setAvertir(true)
+  }
+
+  const envoyer = async () => {
+    setAvertir(false)
     setEnvoi(true)
     try {
       const { confirmation: _c, ...donnees } = f
@@ -44,6 +51,15 @@ export function DemandeCompte() {
 
   return (
     <div className="min-h-dvh flex flex-col bg-mauve-pale">
+      {avertir && (
+        <Fenetre titre="Important : votre cotisation" icone="⚠️">
+          <p>Votre accès à l'application est lié à votre <strong>cotisation annuelle de sociétaire</strong>.</p>
+          <p>Il vous sera <strong>fermé dès que votre cotisation ne sera plus à jour</strong>. Pensez à la renouveler
+            chaque année auprès du secrétariat du club.</p>
+          <Bouton pleineLargeur onClick={envoyer}>J'ai compris, envoyer ma demande</Bouton>
+          <Bouton variante="secondaire" pleineLargeur onClick={() => setAvertir(false)}>Revenir au formulaire</Bouton>
+        </Fenetre>
+      )}
       <div className="bg-gradient-to-b from-mauve-nuit via-mauve-fonce to-mauve text-white px-4 pb-14 rounded-b-[2.5rem]"
         style={{ paddingTop: 'calc(env(safe-area-inset-top) + 1.5rem)' }}>
         <Link to="/connexion" className="inline-flex items-center h-9 -ml-1 px-2 rounded-full text-sm font-bold text-white/90 hover:bg-white/15">‹ Connexion</Link>

@@ -68,6 +68,10 @@ export function FournisseurAuth({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
+    // Rester connecté longtemps : on demande au navigateur de ne jamais effacer de lui-même les
+    // données de l'application (où est gardée la connexion), même si le téléphone manque de place
+    // ou si l'application n'a pas été ouverte depuis des semaines (Safari efface sinon au bout de 7 jours).
+    void navigator.storage?.persist?.().catch(() => undefined)
     supabase.auth.getSession().then(async ({ data }) => {
       setSession(data.session)
       await chargerProfil(data.session)

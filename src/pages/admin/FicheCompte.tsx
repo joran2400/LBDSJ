@@ -216,6 +216,8 @@ export function FicheCompte() {
             </Carte>
           )}
 
+          {fiche.role === 'societaire' && <AlerteCotisation fiche={fiche} changer={setFiche} />}
+
           <Carte className="flex flex-col gap-3">
             <h2 className="text-lg font-extrabold text-mauve">{fiche.actif ? 'Désactiver le compte' : 'Compte désactivé'}</h2>
             <p>{fiche.actif
@@ -254,5 +256,61 @@ export function FicheCompte() {
         </div>
       )}
     </div>
+  )
+}
+
+// Sociétaire : alerte « cotisation à mettre à jour ». La personne voit une fenêtre à chaque ouverture
+// de l'application (tant que l'alerte n'est pas retirée) et reçoit une notification.
+function AlerteCotisation({ fiche, changer }: { fiche: Profil; changer: (p: Profil) => void }) {
+  const [envoi, setEnvoi] = useState(false)
+  const [confirmer, setConfirmer] = useState(false)
+  const [message, setMessage] = useState<{ type: 'succes' | 'erreur'; texte: string } | null>(null)
+  const alerte = fiche.alerte_cotisation ?? null
+
+  const envoyer = async (actif: boolean) => {
+    setEnvoi(true); setMessage(null); setConfirmer(false)
+    try {
+      const r = await appelerFonction<{ envoyes: number }>('notifications', { action: 'cotisation', id: fiche.id, alerte: actif })
+      changer({ ...fiche, alerte_cotisation: actif ? new Date().toISOString() : null })
+      setMessage({ type: 'succes', texte: actif
+        ? `Alerte envoyée. ${fiche.prenom} la verra à sa prochaine ouverture de l'application${r.envoyes ? ' et a reçu une notification' : ' (pas de notification : son téléphone n\'est pas abonné)'}.`
+        : 'Alerte retirée : la fenêtre ne s\'affichera plus.' })
+    } catch (e) {
+      setMessage({ type: 'erreur', texte: (e as Error).message })
+    }
+    setEnvoi(false)
+  }
+
+  return (
+    <Carte className="flex flex-col gap-3">
+      <h2 className="text-lg font-extrabold text-mauve">Cotisation</h2>
+      {alerte ? (
+        <>
+          <Message type="info">⚠️ Alerte cotisation envoyée le {dateCourte(alerte.slice(0, 10))}. {fiche.prenom} voit un avertissement à chaque ouverture de l'application.</Message>
+          <p className="text-sm text-gray-600">Cotisation réglée ? Retirez l'alerte. Sinon, vous pouvez couper l'accès avec « Désactiver » ci-dessous.</p>
+          <div className="flex flex-wrap gap-2">
+            <Bouton disabled={envoi} onClick={() => envoyer(false)}>✓ Cotisation réglée : retirer l'alerte</Bouton>
+            <Bouton variante="secondaire" disabled={envoi} onClick={() => envoyer(true)}>Renvoyer l'alerte</Bouton>
+          </div>
+        </>
+      ) : !confirmer ? (
+        <>
+          <p>Cotisation pas à jour ? Prévenez {fiche.prenom} que son accès sera coupé s'il ne la régularise pas.</p>
+          <Bouton variante="danger" className="self-start" disabled={envoi} onClick={() => setConfirmer(true)}>⚠️ Envoyer une alerte cotisation</Bouton>
+        </>
+      ) : (
+        <>
+          <Message type="erreur">
+            {fiche.prenom} {fiche.nom} recevra une notification et verra, à chaque ouverture de l'application :
+            « Votre cotisation n'est plus à jour. Régularisez-la auprès du secrétariat, sinon votre accès sera coupé. »
+          </Message>
+          <div className="flex flex-wrap gap-2">
+            <Bouton variante="danger" disabled={envoi} onClick={() => envoyer(true)}>{envoi ? 'Envoi…' : 'Oui, envoyer l\'alerte'}</Bouton>
+            <Bouton variante="secondaire" onClick={() => setConfirmer(false)}>Annuler</Bouton>
+          </div>
+        </>
+      )}
+      {message && <Message type={message.type}>{message.texte}</Message>}
+    </Carte>
   )
 }

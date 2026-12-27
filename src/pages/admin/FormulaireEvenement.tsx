@@ -3,13 +3,13 @@
 //   /admin/evenements/nouveau?copie=ID           => duplication d'un événement existant
 //   /admin/evenements/ID                         => modification
 // Les droits d'inscription ne se règlent pas ici : ils viennent du TYPE choisi.
-// Rubrique « Club » : seulement un titre et une date, qui le voit, et la réponse présent / absent.
+// Rubrique « Club » : un titre, une date, des informations facultatives, qui le voit, et la réponse présent / absent.
 // Secteurs, fédéraux, championnats de France : programme et tirage (documents).
 // Concours officiels : inscription au choix (personne / licenciés / tout le monde), formation,
 // repas, « Complet », et documents tirage, menu du repas, affiche.
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Bouton, CaseACocher, Champ, Chargement, ChoixBoutons, Message, Titre, ZoneTexte } from '../../components/ui'
+import { Bouton, CaseACocher, Champ, Chargement, ChoixBoutons, Compteur, Message, Titre } from '../../components/ui'
 import {
   COLONNES_EVENEMENT, FORMATIONS, INSCRIPTIONS_OFFICIEL, RUBRIQUES, VISIBILITES, formulesDe, texteDivisions, oublierEvenements,
   piecesDe, publicDuType, useTypesEvenements, type Evenement, type Formation, type InscriptionOfficiel, type PieceConcours,
@@ -41,6 +41,10 @@ type Saisie = {
   inscription_officiel: InscriptionOfficiel
   formation: Formation | ''
   complet: boolean
+  places_max: number          // 0 = sans limite
+  afficher_equipes: boolean
+  presence_conjoint: boolean
+  presence_accompagnants: boolean
 }
 
 // Programme / tirage : fichier choisi (à envoyer), ou fichier existant à retirer.
@@ -55,6 +59,8 @@ function depuisEvenement(e: Evenement): Saisie {
     date_limite: e.date_limite ?? '', repas_midi: e.repas_midi,
     visibilite: e.visibilite ?? 'tous', presence_demandee: e.presence_demandee ?? false,
     inscription_officiel: e.inscription_officiel ?? 'aucune', formation: e.formation ?? '', complet: e.complet ?? false,
+    places_max: e.places_max ?? 0, afficher_equipes: e.afficher_equipes ?? false,
+    presence_conjoint: e.presence_conjoint ?? false, presence_accompagnants: e.presence_accompagnants ?? false,
   }
 }
 
@@ -71,6 +77,7 @@ export function FormulaireEvenement() {
     rubrique: rubriqueDemandee, type_code: '', titre: '', date_debut: '', date_fin: '', heure: '', lieu: '',
     description: '', inscriptions_ouvertes: false, date_limite: '', repas_midi: false,
     visibilite: 'tous', presence_demandee: false, inscription_officiel: 'aucune', formation: '', complet: false,
+    places_max: 0, afficher_equipes: false, presence_conjoint: false, presence_accompagnants: false,
   })
   const [invites, setInvites] = useState<string[]>([])
   const [pieces, setPieces] = useState<Record<PieceConcours, Piece>>({ programme: PIECE_VIDE, tirage: PIECE_VIDE, menu: PIECE_VIDE, affiche: PIECE_VIDE })
@@ -152,11 +159,14 @@ export function FormulaireEvenement() {
     const changementInscr = modification && ouvertesAuDepart !== null && !sansInscription && s.inscriptions_ouvertes !== ouvertesAuDepart
     const donnees = club
       ? {
-          // Événement Club : seulement un titre et une date.
+          // Événement Club : un titre, une date et des informations facultatives.
           type_code: s.type_code, rubrique: s.rubrique, titre: s.titre.trim(), date_debut: s.date_debut,
-          date_fin: null, heure: null, lieu: null, description: null, inscriptions_ouvertes: false, date_limite: null,
+          date_fin: null, heure: null, lieu: null, description: s.description.trim() || null, inscriptions_ouvertes: false, date_limite: null,
           repas_midi: false, visibilite: s.visibilite, presence_demandee: s.presence_demandee,
+          presence_conjoint: s.presence_demandee && s.presence_conjoint,
+          presence_accompagnants: s.presence_demandee && s.presence_accompagnants,
           inscription_officiel: 'aucune' as InscriptionOfficiel, formation: null, complet: false,
+          places_max: null, afficher_equipes: false,
         }
       : {
           type_code: s.type_code,
@@ -175,6 +185,10 @@ export function FormulaireEvenement() {
           inscription_officiel: officiel ? s.inscription_officiel : 'aucune' as InscriptionOfficiel,
           formation: officielAvecInscription ? s.formation || null : null,
           complet: officielAvecInscription && s.complet,
+          places_max: officielAvecInscription && s.places_max > 0 ? s.places_max : null,
+          afficher_equipes: officielAvecInscription && s.afficher_equipes,
+          presence_conjoint: false,
+          presence_accompagnants: false,
         }
 
     setEnvoi(true)
@@ -269,7 +283,10 @@ export function FormulaireEvenement() {
         <Champ libelle="Titre" required value={s.titre} onChange={(e) => maj({ titre: e.target.value })}
           placeholder={club ? 'Ex. Assemblée générale, repas du club…' : undefined} />
         {club ? (
-          <Champ libelle="Date" type="date" required value={s.date_debut} onChange={(e) => maj({ date_debut: e.target.value })} />
+          <>
+            <Champ libelle="Date" type="date" required value={s.date_debut} onChange={(e) => maj({ date_debut: e.target.value })} />
+            <ZoneTexteLiens libelle="Informations (facultatif)" rows={4} value={s.description} onChange={(v) => maj({ description: v })} />
+          </>
         ) : (
           <>
             <div className="grid sm:grid-cols-2 gap-4">
@@ -305,6 +322,16 @@ export function FormulaireEvenement() {
               aide={s.visibilite === 'tous'
                 ? 'Les licenciés et sociétaires connectés répondent (les visiteurs voient l’événement mais ne répondent pas).'
                 : 'Les personnes conviées répondent dans l’application ; vous voyez qui vient.'} />
+            {s.presence_demandee && (
+              <div className="flex flex-col gap-1 ml-8 pl-3 border-l-2 border-mauve/20">
+                <p className="text-sm text-gray-600">Pour les personnes présentes, demander aussi :</p>
+                <CaseACocher libelle="Avec conjoint ?" coche={s.presence_conjoint}
+                  onChange={(v) => maj({ presence_conjoint: v })} aide="La personne répond oui ou non." />
+                <CaseACocher libelle="Nombre de personnes" coche={s.presence_accompagnants}
+                  onChange={(v) => maj({ presence_accompagnants: v })}
+                  aide="La personne indique son nombre d'accompagnants (elle-même non comprise)." />
+              </div>
+            )}
           </fieldset>
         )}
 
@@ -335,7 +362,16 @@ export function FormulaireEvenement() {
                   max={s.date_fin || s.date_debut || undefined} aide="Après cette date, les inscriptions se ferment toutes seules."
                   onChange={(e) => maj({ date_limite: e.target.value })} />
                 <CaseACocher libelle="Demander le nombre de repas" coche={s.repas_midi} onChange={(v) => maj({ repas_midi: v })}
-                  aide="Chaque inscrit indique combien de repas il souhaite. Le bouton « Menu du repas » apparaît dans le détail du concours." />
+                  aide="Chaque inscrit indique combien de repas il souhaite. Le bouton « Menu » apparaît dans le détail du concours." />
+                <div className="flex flex-col gap-1">
+                  <p className="font-semibold">Nombre de places (équipes)</p>
+                  <Compteur valeur={s.places_max} changer={(places_max) => maj({ places_max })} libelle="Places"
+                    max={999} grandPas={10} vide="Sans limite" />
+                  <p className="text-sm text-gray-600">Quand toutes les places sont confirmées, le concours passe en « Complet » tout seul.</p>
+                </div>
+                <CaseACocher libelle="👥 Afficher le nombre d'équipes inscrites" coche={s.afficher_equipes}
+                  onChange={(v) => maj({ afficher_equipes: v })}
+                  aide={`Tout le monde voit « ${s.places_max > 0 ? `x/${s.places_max}` : 'x'} équipes inscrites » dans le calendrier (équipes que vous avez confirmées).`} />
                 <CaseACocher libelle="🚫 Complet" coche={s.complet} onChange={(v) => maj({ complet: v })}
                   aide="Affiche « Complet » et bloque les nouvelles inscriptions." />
                 {modification && ouvertesAuDepart !== null && s.inscriptions_ouvertes !== ouvertesAuDepart && (

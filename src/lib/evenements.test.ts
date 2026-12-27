@@ -4,7 +4,7 @@ import { aLieuLe, casesDuMois, estPasse, etatInscriptions, lienAgenda, nomDuMois
 const ev = (p: Partial<Evenement>): Evenement => ({
   id: '1', type_code: 'sect_simple', rubrique: 'secteurs', titre: 'T', date_debut: '2027-03-14', date_fin: null,
   heure: null, lieu: null, description: null, inscriptions_ouvertes: true, date_limite: null, repas_midi: false,
-  visibilite: 'tous', presence_demandee: false, programme_chemin: null, programme_type: null, tirage_chemin: null, tirage_type: null,
+  visibilite: 'tous', presence_demandee: false, presence_conjoint: false, presence_accompagnants: false, places_max: null, afficher_equipes: false, programme_chemin: null, programme_type: null, tirage_chemin: null, tirage_type: null,
   inscription_officiel: 'aucune', formation: null, complet: false, menu_chemin: null, menu_type: null, affiche_chemin: null, affiche_type: null, ...p,
 })
 const typeEquipe = { code: 'sect_simple', format: 'equipe' } as TypeEvenement
@@ -69,5 +69,24 @@ describe('ajouter à mon agenda', () => {
     expect(lien.pathname).toMatch(/functions\/v1\/agenda$/)
     expect(lien.searchParams.get('heure')).toBe('09:00')
     expect(lien.searchParams.get('debut')).toBe('2027-03-14')
+  })
+})
+
+describe('concours officiels : nombre d\'équipes et places', () => {
+  it('affiche « x/x équipes inscrites » seulement si la base le donne', async () => {
+    const { texteEquipes } = await import('./evenements')
+    expect(texteEquipes(ev({ equipes_validees: null, places_max: 32 }))).toBeNull()
+    expect(texteEquipes(ev({ equipes_validees: 9, places_max: 32 }))).toBe('9/32 équipes inscrites')
+    expect(texteEquipes(ev({ equipes_validees: 1, places_max: null }))).toBe('1 équipe inscrite')
+  })
+  it('toutes les places prises : Complet', () => {
+    const officiel = ev({ rubrique: 'concours_officiels', inscription_officiel: 'tous', plein: true, inscriptions_possibles: false, date_debut: '2099-01-01' })
+    expect(etatInscriptions(officiel, undefined)).toBe('Complet')
+  })
+  it('le boulodrome ferme pour un concours à Mauves (pas pour un événement Club)', async () => {
+    const { aMauves } = await import('./evenements')
+    expect(aMauves(ev({ lieu: 'Boulodrome de MAUVES' }))).toBe(true)
+    expect(aMauves(ev({ lieu: 'Tournon' }))).toBe(false)
+    expect(aMauves(ev({ rubrique: 'club', lieu: 'Mauves' }))).toBe(false)
   })
 })

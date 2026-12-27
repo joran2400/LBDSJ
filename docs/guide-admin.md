@@ -30,6 +30,11 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
 - Toucher un membre pour : tout **modifier** (rôle, licence…), **nouveau mot de passe provisoire**,
   **désactiver** (ne peut plus se connecter, tout est conservé) ou **supprimer** (définitif :
   il devient « Membre supprimé » dans ses inscriptions).
+- **Cotisation des sociétaires** : sur la fiche d'un sociétaire, carte **Cotisation** → **⚠️ Envoyer une alerte
+  cotisation**. Il reçoit une notification et, à chaque ouverture de l'application, une fenêtre lui dit de régulariser
+  sinon son accès sera coupé. La liste des comptes affiche « ⚠️ Alerte cotisation ». Cotisation réglée : **retirer
+  l'alerte**. Pas réglée : coupez l'accès avec **Désactiver**. Un sociétaire qui demande un compte est prévenu
+  (fenêtre) que son accès sera fermé dès que sa cotisation ne sera plus à jour.
 - **Importer un fichier (CSV)** : créer beaucoup de membres d'un coup. La liste des colonnes est
   indiquée à l'écran (colonne « veteran » : oui ou vide). Imprimer ensuite la liste des mots de passe provisoires.
 
@@ -66,6 +71,9 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
   (facultative) ferme les inscriptions automatiquement. Quand vous ouvrez ou fermez les
   inscriptions d'un événement existant, la case **🔔 Prévenir : « Inscriptions ouvertes / fermées »**
   envoie une notification aux membres qui peuvent s'inscrire.
+- **Événement Club** : titre, date, bloc **Informations (facultatif)**, qui est convié. Sous « Demander présent ou
+  absent », cochez si besoin **Avec conjoint ?** et/ou **Nombre de personnes** (nombre d'accompagnants). Dans le
+  détail de l'événement vous voyez qui vient, avec ou sans conjoint, et le **total de personnes**.
 - **Besoin de bénévoles** : l'événement apparaît dans le Coin des bénévoles.
 - Dans le détail d'un événement : **Modifier**, **Dupliquer** (pratique d'une année sur l'autre :
   penser à changer la date) ou **Supprimer**.
@@ -86,12 +94,15 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
   *les licenciés du club* ou *tout le monde* (licenciés et joueurs extérieurs). Les **sociétaires ne peuvent jamais**
   s'inscrire. Choisir la **formation** (simple, double, quadrette) ; « Demander le nombre de repas » ; « 🚫 Complet »
   bloque les nouvelles inscriptions et affiche « Complet ».
+- **Nombre de places (équipes)** : compteur (−10 / − / + / +10, « Sans limite » par défaut). Quand toutes les places
+  sont **confirmées**, le concours passe en « Complet » tout seul. **👥 Afficher le nombre d'équipes inscrites** :
+  tout le monde voit « 9/32 équipes inscrites » dans le calendrier (équipes confirmées seulement).
 - Seules les infos du **capitaine** sont demandées. Un licencié s'inscrit en un toucher (infos de sa fiche,
   division M3, M4, F3 ou F4 obligatoire). Un visiteur donne nom, prénom, club, division, téléphone,
   e-mail et n° de licence (facultatifs), et les repas.
 - Chaque inscription est une **demande** : **Voir les inscrits** → **✓ Confirmer** ou **Refuser** (après avoir appelé
   la personne). Elle est prévenue par notification si elle les a activées. **+ Inscrire quelqu'un** : directement confirmé.
-- Documents : **Tirage**, **Menu du repas** (si les repas sont demandés) et **Affiche**, grisés tant qu'ils ne sont
+- Documents : **Tirage**, **Menu** (si les repas sont demandés) et **Affiche**, grisés tant qu'ils ne sont
   pas ajoutés, visibles par tout le monde. Les inscrits sont prévenus quand vous les ajoutez.
 
 ## Liens vers une rubrique (@)
@@ -109,7 +120,7 @@ d'une rubrique (ex. « @arch ») et touchez la rubrique proposée : le texte aff
 ## Points rouges
 Sur l'accueil, le menu et l'espace admin, un **point rouge** signale ce qui est nouveau depuis votre dernière visite :
 nouvelles inscriptions aux concours (avec le nombre par concours), messages, demandes de compte, photos à valider,
-liste d'attente, annonces du boulodrome et prêts de matériel.
+liste d'attente, réservations du boulodrome et prêts de matériel.
 - **Liste d'attente 12 Heures** : les personnes dans l'ordre d'arrivée, export Excel/CSV, impression.
 
 ## Messages reçus
@@ -173,10 +184,14 @@ Tout le monde peut les lire, même sans compte.
 ## Bénévoles et boulodrome
 - **Coin des bénévoles** : vous seul voyez qui s'est proposé (les membres ne voient que leurs propres
   propositions). Vous pouvez supprimer n'importe quelle proposition.
-- **Boulodrome** (onglet Occupation) : vous pouvez supprimer n'importe quelle annonce.
+- **Boulodrome** (onglet Réservations) : touchez un créneau pour voir qui a réservé ; **Retirer** enlève la
+  réservation de n'importe qui.
+- **Concours à Mauves** : si le **lieu** d'un concours (toutes rubriques sauf Club) contient « Mauves », le boulodrome
+  est fermé automatiquement ces jours-là (orange), ainsi que les jours des 12 Heures. Pour le laisser ouvert quand
+  même : touchez un créneau de ce jour → **Laisser le boulodrome ouvert ce jour-là** (et **Refermer pour le concours**).
 - **Fermer le boulodrome** : Boulodrome → **🔒 Fermer le boulodrome…** → un jour ou plusieurs
   jours de suite, **toute la journée, le matin (avant 12h) ou l'après-midi (à partir de 12h)**, avec un motif si vous voulez. Les membres voient « Boulodrome fermé » et ne peuvent plus
-  annoncer de partie ces jours-là. Bouton **Rouvrir** pour annuler la fermeture.
+  réserver ces créneaux. Bouton **Rouvrir** pour annuler la fermeture.
 - **Prêt de matériel** (onglet de la rubrique Boulodrome) : en bas, **Qui a accès au prêt de
   matériel ?** → cochez les licenciés ou sociétaires autorisés. Eux seuls (et vous) voient l'onglet.
   Ils notent ce qui est prêté, combien, à qui (club facultatif) ou « pour moi-même », la date et,

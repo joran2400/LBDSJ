@@ -16,6 +16,7 @@
 //                 le nouveau remplace l'ancien, relié au même compte
 //   mur_depot   : (membre) prévient l'admin qu'une photo attend sa validation
 //   mur_decision: (admin) valide ou refuse une photo du mur, et prévient son auteur
+//   cotisation  : (admin) alerte « cotisation à mettre à jour » d'un compte (ou retrait), avec notification
 //   decision_officiel : (admin) confirme ou refuse une demande d'inscription à un concours
 //                 officiel, et prévient la personne (compte ou téléphone du visiteur)
 // Types d'envoi supplémentaires : « programme », « tirage », « menu » et « affiche » d'un concours.
@@ -169,6 +170,29 @@ Deno.serve(async (req) => {
       if (r.endpoint && !envoyes) envoyes += await notifier(base, { endpoint: r.endpoint as string }, n)
       return reponse({ ok: true, envoyes })
     }
+    case 'cotisation': {
+      // (admin) Alerte « cotisation à mettre à jour » pour un compte, ou retrait de l'alerte.
+      // La personne voit une fenêtre à chaque ouverture de l'application et reçoit une notification.
+      if (!compte) return erreur('Vous devez être connecté.', 401)
+      const { data: appelant } = await base.from('profiles').select('role, actif').eq('auth_user_id', compte).maybeSingle()
+      if (!appelant || appelant.role !== 'admin' || !appelant.actif) return erreur("Réservé à l'administrateur.", 403)
+      const id = typeof corps.id === 'string' ? corps.id : ''
+      const alerte = corps.alerte === true
+      const { data: p, error } = await base.from('profiles')
+        .update({ alerte_cotisation: alerte ? new Date().toISOString() : null })
+        .eq('id', id).select('auth_user_id').maybeSingle()
+      if (error) return erreur("L'enregistrement a échoué.", 500)
+      if (!p) return erreur('Compte introuvable.', 404)
+      let envoyes = 0
+      if (alerte && p.auth_user_id) {
+        envoyes = await notifier(base, { compte: p.auth_user_id }, {
+          titre: 'Cotisation à mettre à jour',
+          texte: "Votre cotisation au club n'est plus à jour. Régularisez-la auprès du secrétariat, sinon votre accès à l'application sera coupé.",
+          url: '/',
+        })
+      }
+      return reponse({ ok: true, envoyes })
+    }
     case 'envoyer':
     case 'reponse': {
       if (!compte) return erreur('Vous devez être connecté.', 401)
@@ -240,9 +264,9 @@ Deno.serve(async (req) => {
         const { data: e } = await base.from('events').select('id, titre, type_code, inscription_officiel').eq('id', id).maybeSingle()
         if (!e) return erreur('Événement introuvable.', 404)
         const { data: t } = await base.from('event_types').select('format').eq('code', e.type_code).maybeSingle()
-        const quoi = { programme: 'Le programme', tirage: 'Le tirage', menu: 'Le menu du repas', affiche: "L'affiche" }[corps.type]
+        const quoi = { programme: 'Le programme', tirage: 'Le tirage', menu: 'Le menu', affiche: "L'affiche" }[corps.type]
         const notif = {
-          titre: `${{ programme: 'Programme', tirage: 'Tirage', menu: 'Menu du repas', affiche: 'Affiche' }[corps.type]} disponible : ${e.titre}`,
+          titre: `${{ programme: 'Programme', tirage: 'Tirage', menu: 'Menu', affiche: 'Affiche' }[corps.type]} disponible : ${e.titre}`,
           texte: `${quoi} est dans l'application.`,
           url: `/evenement/${e.id}/${corps.type}`,
         }

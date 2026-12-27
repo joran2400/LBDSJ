@@ -64,14 +64,30 @@ affiche le règlement dans l'application.
 **Je viens aider** (jour, heures, commentaire). Je vois mes propositions ; la liste complète est réservée à l'administrateur.
 
 ## Boulodrome
-**Menu → Boulodrome** : j'annonce « Je vais jouer le … de …h à …h ».
-Tout le monde voit qui vient jouer. Je peux modifier ou supprimer mes annonces.
-Les jours où le boulodrome est fermé sont affichés en haut (🔒) : on ne peut pas y annoncer de partie.
+**Menu → Boulodrome** :
+- en haut, la **météo en direct au stade de Mauves** (température, ressenti, vent, pluie, et les 6 prochaines heures) ;
+- le **calendrier de réservation par quinzaine** : une colonne par jour, une ligne par heure. Les flèches ‹ › font
+  avancer (aussi loin que je veux) ou reculer. Je touche une case : je vois **qui a réservé** et je touche
+  **Réserver** (créneau d'une heure ; plusieurs personnes peuvent réserver la même heure). **Annuler ma réservation**
+  au même endroit, ou dans **Mes réservations** en bas.
+- Couleurs : **blanc** libre, **violet** réservé (le chiffre = nombre de personnes), **vert** ma réservation,
+  **orange** concours à Mauves (boulodrome pas disponible), **gris foncé** fermé par le club, **gris clair** passé.
 
 **Prêt de matériel** (seulement si l'admin m'y a donné accès) : onglet **Prêt de matériel**.
 Je note ce que je prête, combien (facultatif), à qui (club facultatif) et la date, avec si je veux la date de
 retour prévue — ou je coche « Je l'emprunte pour moi-même ». Quand le matériel revient, je touche
 **Rendu** en face de mon prêt et je confirme : le prêt disparaît de la liste.
+
+## Événements du club : présent / absent
+Quand le club le demande, je réponds **Présent** ou **Absent** dans le détail de l'événement. Si l'admin l'a prévu,
+j'indique aussi si je viens **avec mon conjoint** et mon **nombre d'accompagnants** (moi non compris), avec les boutons − / +.
+
+## Concours officiels
+Dans le calendrier, je peux voir le nombre d'équipes inscrites (ex. « 👥 9/32 équipes inscrites ») quand le club l'affiche.
+
+## Ma cotisation (sociétaires)
+Mon accès à l'application est fermé dès que ma cotisation n'est plus à jour. Si le club m'envoie une alerte, je reçois
+une notification et une fenêtre s'affiche à chaque ouverture de l'application jusqu'à ce que je régularise.
 
 ## Écrire au club
 **Contact** : j'écris mon message. La réponse du club apparaît sur la même page, dans **Mes messages**
@@ -85,7 +101,7 @@ notification pour chaque nouveau concours au calendrier et chaque nouvel article
 Sur iPhone, installez d'abord l'application sur l'écran d'accueil.
 
 Sans notification, les **points rouges** indiquent aussi ce qui est nouveau depuis votre dernière visite : nouveaux
-concours, articles, photos du mur, tirage / repas / tombola des 12 Heures, annonces du boulodrome.
+concours, articles, photos du mur, tirage / repas / tombola des 12 Heures, réservations du boulodrome.
 
 ## Archives du club
 

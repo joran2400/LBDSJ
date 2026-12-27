@@ -18,7 +18,7 @@ import {
   type Inscription, type JoueurSaisi, type MembreClub,
 } from '../lib/inscriptions'
 import { CATEGORIES, LIBELLE_CATEGORIE, type Categorie } from '../lib/types'
-import { Bouton, CaseACocher, Carte, Champ, Liste, Message } from './ui'
+import { Bouton, CaseACocher, Carte, Champ, Compteur, Liste, Message } from './ui'
 
 type Props = {
   evenement: Evenement
@@ -28,19 +28,6 @@ type Props = {
   admin?: boolean
   apresEnregistrement: () => void
   annuler: () => void
-}
-
-// Compteur − / + (repas)
-function Compteur({ valeur, changer, libelle }: { valeur: number; changer: (n: number) => void; libelle: string }) {
-  return (
-    <div className="flex items-center gap-3">
-      <Bouton variante="secondaire" className="w-12 !text-xl" aria-label={`${libelle} : un de moins`}
-        disabled={valeur <= 0} onClick={() => changer(valeur - 1)}>−</Bouton>
-      <span className="text-2xl font-extrabold w-10 text-center" aria-live="polite">{valeur}</span>
-      <Bouton variante="secondaire" className="w-12 !text-xl" aria-label={`${libelle} : un de plus`}
-        disabled={valeur >= 50} onClick={() => changer(valeur + 1)}>+</Bouton>
-    </div>
-  )
 }
 
 export function FormulaireInscription({ evenement, type, formule = null, existante, admin = false, apresEnregistrement, annuler }: Props) {
