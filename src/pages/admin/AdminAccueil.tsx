@@ -2,8 +2,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  IconeArchives, IconeBoules, IconeCalendrier, IconeHorloge, IconeListe, IconeMessage, IconePersonne,
-} from '../../components/Icones'
+  IconeArchives, IconeBoules, IconeCalendrier, IconeHorloge, IconeListe, IconeMessage, IconePersonne, IconeEtoile, IconePhoto, IconeRetour, IconeTableau } from '../../components/Icones'
 import { Titre } from '../../components/ui'
 import { useAlertesAdmin } from '../../lib/alertesAdmin'
 import { useNouveautes } from '../../lib/nouveautes'
@@ -13,17 +12,17 @@ export function AdminAccueil() {
   const n = useNouveautes()
 
   const tuiles: { vers: string; titre: string; detail: string; icone: ReactNode; pastille?: number }[] = [
-    { vers: '/admin/tableau-de-bord', titre: 'Tableau de bord', detail: 'Connexions et chiffres', icone: <span className="text-xl" aria-hidden="true">📊</span> },
+    { vers: '/admin/tableau-de-bord', titre: 'Tableau de bord', detail: 'Connexions et chiffres', icone: <IconeTableau /> },
     { vers: '/admin/comptes', titre: 'Comptes des membres', detail: demandes ? `${demandes} demande${demandes > 1 ? 's' : ''} à valider` : 'Créer, modifier, importer', icone: <IconePersonne />, pastille: demandes },
-    { vers: '/admin/actualite', titre: "Actualité de l'accueil", detail: 'Ce qui est mis en avant', icone: <span className="text-xl" aria-hidden="true">⭐</span> },
+    { vers: '/admin/actualite', titre: "Actualité de l'accueil", detail: 'Ce qui est mis en avant', icone: <IconeEtoile /> },
     { vers: '/archives/nouveau', titre: 'Nouvel article', detail: 'Archives du club', icone: <IconeArchives /> },
     { vers: '/admin/evenements', titre: 'Événements', detail: 'Calendrier du club', icone: <IconeCalendrier /> },
     { vers: '/admin/inscriptions', titre: 'Inscriptions', detail: n.admin_inscriptions ? `${n.admin_inscriptions} nouvelle${n.admin_inscriptions > 1 ? 's' : ''}` : 'Listes et exports', icone: <IconeListe />, pastille: n.admin_inscriptions },
-    { vers: '/admin/desinscriptions', titre: 'Désinscriptions', detail: desinscriptions ? `${desinscriptions} nouvelle${desinscriptions > 1 ? 's' : ''}` : 'Concours et événements Club', icone: <span className="text-xl" aria-hidden="true">↩️</span>, pastille: desinscriptions },
+    { vers: '/admin/desinscriptions', titre: 'Désinscriptions', detail: desinscriptions ? `${desinscriptions} nouvelle${desinscriptions > 1 ? 's' : ''}` : 'Concours et événements Club', icone: <IconeRetour />, pastille: desinscriptions },
     { vers: '/admin/messages', titre: 'Messages reçus', detail: nonLus ? `${nonLus} non lu${nonLus > 1 ? 's' : ''}` : 'Formulaire de contact', icone: <IconeMessage />, pastille: nonLus },
     { vers: '/admin/12-heures', titre: 'Page 12 Heures', detail: 'Affiche, tirage, repas, tombola', icone: <IconeHorloge /> },
     { vers: '/admin/liste-attente', titre: "Liste d'attente", detail: attente ? `${attente} nouvelle${attente > 1 ? 's' : ''} inscription${attente > 1 ? 's' : ''}` : '12 Heures', icone: <IconeListe />, pastille: attente },
-    { vers: '/admin/mur', titre: 'Mur des photos', detail: photos ? `${photos} à valider` : 'Photos des membres', icone: <span className="text-xl" aria-hidden="true">📸</span>, pastille: photos },
+    { vers: '/admin/mur', titre: 'Mur des photos', detail: photos ? `${photos} à valider` : 'Photos des membres', icone: <IconePhoto />, pastille: photos },
     { vers: '/boulodrome', titre: 'Boulodrome', detail: n.boulodromeTout ? 'Du nouveau' : 'Occupation et prêts', icone: <IconeBoules />, pastille: n.boulodromeTout },
   ]
 
