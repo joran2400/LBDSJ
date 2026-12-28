@@ -1,4 +1,5 @@
-// « Mes inscriptions » : les concours où je suis inscrit (par moi ou par un coéquipier).
+// « Mes inscriptions » : les concours où je suis inscrit (par moi ou par un coéquipier),
+// et les événements Club où j'ai répondu « présent ».
 // Je peux modifier ou annuler celles que j'ai faites, tant que les inscriptions sont ouvertes.
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -10,24 +11,36 @@ import { dateLongue, heure } from '../lib/dates'
 import { estPasse, inscriptionOfficielle, useEvenements, useTypesEvenements, type Evenement } from '../lib/evenements'
 import { annulerInscription, joueursTries, nomComplet, type Inscription } from '../lib/inscriptions'
 import { useMesInscriptions } from '../lib/useMesInscriptions'
+import { useMesPresences, type MaPresence } from '../lib/club'
 
 export function MesInscriptions() {
   const message = (useLocation().state as { message?: string } | null)?.message
   const { inscriptions, erreur, recharger } = useMesInscriptions()
   const { evenements } = useEvenements()
-  const { role } = useAuth()
+  const { role, profil } = useAuth()
+  const { presences } = useMesPresences(profil?.id)
   const [voirPassees, setVoirPassees] = useState(false)
 
   if (erreur) return <Message type="erreur">{erreur}</Message>
-  if (!inscriptions || !evenements) return <Chargement />
+  if (!inscriptions || !evenements || !presences) return <Chargement />
 
   // On associe chaque inscription à son événement, triées par date.
   const liste = inscriptions
     .map((i) => ({ i, e: evenements.find((e) => e.id === i.event_id) }))
     .filter((x): x is { i: Inscription; e: Evenement } => !!x.e)
     .sort((a, b) => a.e.date_debut.localeCompare(b.e.date_debut))
-  const aVenir = liste.filter((x) => !estPasse(x.e))
-  const passees = liste.filter((x) => estPasse(x.e)).reverse()
+  // Événements Club où je serai présent, mêlés aux concours par date.
+  const club = presences
+    .map((p) => ({ p, e: evenements.find((e) => e.id === p.event_id) }))
+    .filter((x): x is { p: MaPresence; e: Evenement } => !!x.e)
+  type Ligne = { cle: string; e: Evenement; i?: Inscription; p?: MaPresence }
+  const lignes: Ligne[] = [...liste.map(({ i, e }) => ({ cle: i.id, e, i })), ...club.map(({ p, e }) => ({ cle: 'club-' + e.id, e, p }))]
+    .sort((a, b) => a.e.date_debut.localeCompare(b.e.date_debut))
+  const aVenir = lignes.filter((x) => !estPasse(x.e))
+  const passees = lignes.filter((x) => estPasse(x.e)).reverse()
+  const carte = (x: Ligne, actif: boolean) => x.i
+    ? <CarteInscription key={x.cle} inscription={x.i} evenement={x.e} apresAnnulation={actif ? recharger : undefined} />
+    : <CartePresence key={x.cle} presence={x.p!} evenement={x.e} />
 
   return (
     <div className="flex flex-col gap-4 max-w-2xl">
@@ -39,17 +52,37 @@ export function MesInscriptions() {
       )}
       {message && <Message type="succes">{message}</Message>}
       {aVenir.length === 0 && (
-        <Message type="info">Vous n'êtes inscrit à aucun concours à venir. Les inscriptions se font depuis le calendrier.</Message>
+        <Message type="info">Vous n'êtes inscrit à aucun concours ni événement à venir. Les inscriptions se font depuis le calendrier.</Message>
       )}
-      {aVenir.map(({ i, e }) => <CarteInscription key={i.id} inscription={i} evenement={e} apresAnnulation={recharger} />)}
+      {aVenir.map((x) => carte(x, true))}
 
       {passees.length > 0 && (
         <Bouton variante="secondaire" className="self-start" onClick={() => setVoirPassees(!voirPassees)}>
           {voirPassees ? 'Cacher les inscriptions passées' : `Voir les inscriptions passées (${passees.length})`}
         </Bouton>
       )}
-      {voirPassees && passees.map(({ i, e }) => <CarteInscription key={i.id} inscription={i} evenement={e} />)}
+      {voirPassees && passees.map((x) => carte(x, false))}
     </div>
+  )
+}
+
+// Événement Club où j'ai répondu « présent » : on change sa réponse depuis le détail de l'événement.
+function CartePresence({ presence: p, evenement: e }: { presence: MaPresence; evenement: Evenement }) {
+  const details = [p.avec_conjoint && 'avec conjoint', p.nb_accompagnants ? `${p.nb_accompagnants} accompagnant${p.nb_accompagnants > 1 ? 's' : ''}` : null].filter(Boolean).join(', ')
+  return (
+    <Carte className="flex flex-col gap-3">
+      <Link to={`/evenement/${e.id}`} className="flex items-center gap-3">
+        <PastilleDate jour={e.date_debut} passe={estPasse(e)} rubrique={e.rubrique} />
+        <div className="min-w-0">
+          <p className="font-bold leading-snug">{e.titre}</p>
+          <p className="text-sm text-gray-600 first-letter:uppercase">{dateLongue(e.date_debut)}{e.heure && ` · ${heure(e.heure)}`}</p>
+        </div>
+      </Link>
+      <p className="text-sm rounded-xl bg-green-50 ring-1 ring-green-200 px-3 py-2 font-semibold text-succes">
+        🎉 Événement du club · ✓ Présent{details && ` (${details})`}
+      </p>
+      {!estPasse(e) && <BoutonLien to={`/evenement/${e.id}`} variante="secondaire">Voir ou changer ma réponse</BoutonLien>}
+    </Carte>
   )
 }
 

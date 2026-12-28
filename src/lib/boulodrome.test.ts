@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { ajouterJours, etatCreneau, joursDeConcours, joursDepuis, type Fermeture, type Reservation } from './boulodrome'
+import { ajouterJours, creneauDe, etatCreneau, joursDeConcours, joursDepuis, libelleDuree, libellePlage, type Fermeture, type Reservation } from './boulodrome'
 import { lireMeteo, decrireMeteo } from './meteo'
 
-const resa = (profile_id: string): Reservation => ({ id: profile_id, profile_id, nom: 'N', prenom: 'P', jour: '2027-03-10', heure: 14, created_at: '' })
-const base = { jour: '2027-03-10', heure: 14, aujourdhui: '2027-03-01', heureActuelle: 9, fermetures: [] as Fermeture[], concours: new Map<string, string>(), reservations: [] as Reservation[], moi: 'moi' }
+const resa = (profile_id: string): Reservation => ({ id: profile_id, profile_id, nom: 'N', prenom: 'P', jour: '2027-03-10', heure: 14, minute: 0, created_at: '' })
+const base = { jour: '2027-03-10', creneau: 28, aujourdhui: '2027-03-01', creneauActuel: 18, fermetures: [] as Fermeture[], concours: new Map<string, string>(), reservations: [] as Reservation[], moi: 'moi' }
 
 describe('calendrier du boulodrome', () => {
-  it('une quinzaine = 14 jours, change de mois', () => {
+  it('une semaine = 7 jours, change de mois', () => {
     const j = joursDepuis('2027-02-25')
-    expect(j).toHaveLength(14)
+    expect(j).toHaveLength(7)
     expect(j[4]).toBe('2027-03-01')
     expect(ajouterJours('2027-12-31', 1)).toBe('2028-01-01')
   })
@@ -16,11 +16,18 @@ describe('calendrier du boulodrome', () => {
     expect(etatCreneau(base)).toBe('libre')
     expect(etatCreneau({ ...base, reservations: [resa('autre')] })).toBe('reserve')
     expect(etatCreneau({ ...base, reservations: [resa('autre'), resa('moi')] })).toBe('moi')
-    expect(etatCreneau({ ...base, jour: '2027-03-01', heure: 8 })).toBe('passe')
+    expect(etatCreneau({ ...base, jour: '2027-03-01', creneau: 17 })).toBe('passe')
+    expect(etatCreneau({ ...base, jour: '2027-03-01', creneau: 18 })).not.toBe('passe')
     expect(etatCreneau({ ...base, concours: new Map([['2027-03-10', 'Secteur']]) })).toBe('concours')
     const matin: Fermeture = { id: 'f', jour_debut: '2027-03-10', jour_fin: '2027-03-10', motif: null, moment: 'matin' }
-    expect(etatCreneau({ ...base, fermetures: [matin], heure: 11 })).toBe('ferme')
-    expect(etatCreneau({ ...base, fermetures: [matin], heure: 12 })).toBe('libre')
+    expect(etatCreneau({ ...base, fermetures: [matin], creneau: 23 })).toBe('ferme')
+    expect(etatCreneau({ ...base, fermetures: [matin], creneau: 24 })).toBe('libre')
+  })
+  it('demi-heures', () => {
+    expect(creneauDe({ heure: 14, minute: 30 })).toBe(29)
+    expect(libellePlage(29, 33)).toBe('de 14h30 à 16h30')
+    expect(libellePlage(46, 48)).toBe('de 23h à 0h')
+    expect([1, 2, 3].map(libelleDuree)).toEqual(['30 min', '1h', '1h30'])
   })
   it('jours de concours à Mauves (plusieurs jours, 12 Heures, jour rouvert)', () => {
     const j = joursDeConcours([

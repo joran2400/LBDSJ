@@ -188,7 +188,7 @@ Tout le monde peut les lire, même sans compte.
   si l'un d'eux est mal rangé, **Modifier** → changer la **Rubrique**.
 
 ## Boulodrome
-- **Boulodrome** (onglet Réservations) : touchez un créneau pour voir qui l'occupe ; **Retirer** enlève
+- **Boulodrome** (onglet Occupation) : touchez un créneau pour voir qui l'occupe ; **Retirer** enlève
   n'importe qui.
 - **Concours à Mauves** : si le **lieu** d'un concours (toutes rubriques sauf Club) contient « Mauves », le boulodrome
   est fermé automatiquement ces jours-là (orange), ainsi que les jours des 12 Heures. Pour le laisser ouvert quand

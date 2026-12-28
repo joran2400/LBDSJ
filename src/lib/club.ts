@@ -99,3 +99,16 @@ export async function lirePiece(chemin: string): Promise<Blob> {
   if (error || !data) throw new Error('Impossible d\'ouvrir ce document. Vérifiez votre connexion.')
   return data
 }
+
+// Mes présences : les événements Club où j'ai répondu « présent » (pour « Mes inscriptions »).
+export type MaPresence = { event_id: string } & DetailsPresence
+export function useMesPresences(profilId: string | null | undefined) {
+  const [liste, setListe] = useState<MaPresence[] | null>(null)
+  const charger = useCallback(() => {
+    if (!profilId) { setListe([]); return }
+    supabase.from('presences').select('event_id, avec_conjoint, nb_accompagnants').eq('profile_id', profilId).eq('present', true)
+      .then(({ data }) => setListe((data ?? []) as MaPresence[]))
+  }, [profilId])
+  useEffect(charger, [charger])
+  return { presences: liste, recharger: charger }
+}

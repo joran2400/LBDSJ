@@ -47,8 +47,8 @@ Le logo du club apparaît sur l'écran d'accueil : il suffit de toucher l'icône
    **S'inscrire en Simple F4** ; Quadrette M3 ou Triple féminin F3/F4).
 3. **Concours sociétaires** : je coche **Je joue** et/ou j'indique le **nombre de repas**
    (on peut prendre seulement le repas).
-4. **Valider l'inscription**. Elle apparaît dans **Mes inscriptions**, et aussi dans celles de
-   mes coéquipiers du club.
+4. **Valider l'inscription**. Elle apparaît dans **Mes inscriptions** (avec aussi les événements Club où j'ai répondu
+   présent), et aussi dans celles de mes coéquipiers du club.
 
 Je peux **modifier** ou **annuler** une inscription que j'ai faite tant que les inscriptions
 sont ouvertes. Après la date limite, je contacte l'administrateur.
@@ -62,10 +62,11 @@ affiche le règlement dans l'application.
 ## Boulodrome
 **Menu → Boulodrome** :
 - en haut, la **météo en direct au boulodrome de Mauves** (température, ressenti, vent, pluie, et les 6 prochaines heures) ;
-- **Occuper le boulodrome** : calendrier par quinzaine, une colonne par jour, une ligne par heure. Les flèches ‹ › font
-  avancer (aussi loin que je veux) ou reculer. Je touche une case : une fenêtre s'ouvre tout de suite avec **qui vient**,
-  et je choisis jusqu'à quelle heure je reste (− / +) puis **Occuper de 14h à 17h** (plusieurs personnes peuvent venir
-  à la même heure). Sur un de mes créneaux : annuler toute la plage, une seule heure, ou **rester une heure de plus**.
+- **Occupation du boulodrome** (onglet **Occupation**) : calendrier par semaine, une colonne par jour, une ligne par
+  demi-heure de **7h à minuit**. Les flèches ‹ › font avancer (aussi loin que je veux) ou reculer. Je touche la case de
+  mon heure d'arrivée : une fenêtre s'ouvre tout de suite avec **qui vient**, je choisis combien de temps je reste
+  (**30 min, 1h, 1h30…**) puis **Occuper de 14h à 15h30** (plusieurs personnes peuvent venir en même temps).
+  Sur un de mes créneaux : annuler toute la plage, une seule demi-heure, ou **rester 30 min de plus**.
   Tout est aussi dans **Mes créneaux** en bas.
 - Couleurs : **blanc** libre, **violet** occupé (le chiffre = nombre de personnes), **vert** mes créneaux,
   **orange** concours à Mauves (boulodrome pas disponible), **gris foncé** fermé par le club, **gris clair** passé.

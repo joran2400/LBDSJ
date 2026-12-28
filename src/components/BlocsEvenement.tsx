@@ -125,7 +125,7 @@ export function BlocPresence({ evenement: e }: { evenement: Evenement }) {
             )}
             {succes && !modifie && <Message type="succes">{succes}</Message>}
             <p className="text-sm text-gray-600">
-              {present === null ? 'Vous n’avez pas encore répondu.' : present === undefined ? '' : 'Vous pouvez changer d’avis jusqu’au jour J.'}
+              {present === null ? 'Vous n’avez pas encore répondu.' : ''}
             </p>
           </>
         )

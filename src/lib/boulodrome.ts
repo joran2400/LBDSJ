@@ -1,21 +1,27 @@
-// Boulodrome : calendrier des réservations par créneau d'une heure (calculs sans écran, testés).
+// Boulodrome : calendrier d'occupation par semaine, créneaux d'une demi-heure de 7h à minuit
+// (calculs sans écran, testés).
+//
+// Un créneau est repéré par son numéro de demi-heure dans la journée : 14 = 7h00, 15 = 7h30… 47 = 23h30.
+// En base : heure (0-23) + minute (0 ou 30).
 //
 // État d'un créneau, par ordre de priorité :
 //   ferme    : l'admin a fermé le boulodrome (journée, matin < 12h, après-midi ≥ 12h)
 //   concours : un concours a lieu à Mauves ce jour-là (boulodrome pas disponible)
-//   passe    : l'heure est passée
-//   moi      : j'ai réservé ce créneau
-//   reserve  : quelqu'un d'autre l'a réservé (plusieurs personnes possibles)
-//   libre    : personne n'a réservé
+//   passe    : la demi-heure est terminée
+//   moi      : j'occupe ce créneau
+//   reserve  : quelqu'un d'autre l'occupe (plusieurs personnes possibles)
+//   libre    : personne
 import { aMauves, type Evenement } from './evenements'
 
 export type Moment = 'journee' | 'matin' | 'apres_midi'
 export type Fermeture = { id: string; jour_debut: string; jour_fin: string; motif: string | null; moment: Moment }
-export type Reservation = { id: string; profile_id: string; nom: string; prenom: string; jour: string; heure: number; created_at: string }
+export type Reservation = { id: string; profile_id: string; nom: string; prenom: string; jour: string; heure: number; minute: number; created_at: string }
 export type EtatCreneau = 'ferme' | 'concours' | 'passe' | 'moi' | 'reserve' | 'libre'
 
-export const HEURES = Array.from({ length: 24 }, (_, h) => h)
-export const DUREE_QUINZAINE = 14
+export const PREMIER_CRENEAU = 14 // 7h00
+export const FIN_JOURNEE = 48 // minuit
+export const CRENEAUX = Array.from({ length: FIN_JOURNEE - PREMIER_CRENEAU }, (_, i) => PREMIER_CRENEAU + i)
+export const DUREE_SEMAINE = 7
 
 // Couleurs (fond, texte) et libellés de la légende.
 export const STYLE_ETAT: Record<EtatCreneau, { fond: string; texte: string; libelle: string }> = {
@@ -27,6 +33,10 @@ export const STYLE_ETAT: Record<EtatCreneau, { fond: string; texte: string; libe
   passe:    { fond: '#F3F4F6', texte: '#9CA3AF', libelle: 'Passé' },
 }
 
+// Numéro de demi-heure d'une réservation, et l'inverse.
+export const creneauDe = (r: { heure: number; minute?: number | null }) => r.heure * 2 + ((r.minute ?? 0) >= 30 ? 1 : 0)
+export const heureMinute = (c: number) => ({ heure: Math.floor(c / 2), minute: c % 2 ? 30 : 0 })
+
 // "2027-03-14" + 3 jours => "2027-03-17"
 export function ajouterJours(jour: string, n: number): string {
   const d = new Date(jour + 'T12:00:00Z')
@@ -34,19 +44,21 @@ export function ajouterJours(jour: string, n: number): string {
   return d.toISOString().slice(0, 10)
 }
 
-export function joursDepuis(debut: string, n = DUREE_QUINZAINE): string[] {
+export function joursDepuis(debut: string, n = DUREE_SEMAINE): string[] {
   return Array.from({ length: n }, (_, i) => ajouterJours(debut, i))
 }
 
-// Heure actuelle à Mauves (0-23).
-export function heureParis(maintenant: Date = new Date()): number {
-  return Number(new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Paris' }).format(maintenant))
+// Demi-heure en cours à Mauves (0-47).
+export function creneauParis(maintenant: Date = new Date()): number {
+  const [h, m] = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Paris' })
+    .format(maintenant).split(':').map(Number)
+  return h * 2 + (m >= 30 ? 1 : 0)
 }
 
 // Fermeture de l'admin qui couvre ce créneau.
-export function fermetureDu(fermetures: Fermeture[], jour: string, h: number): Fermeture | undefined {
+export function fermetureDu(fermetures: Fermeture[], jour: string, c: number): Fermeture | undefined {
   return fermetures.find((f) => jour >= f.jour_debut && jour <= f.jour_fin
-    && (f.moment === 'journee' || (f.moment === 'matin' && h < 12) || (f.moment === 'apres_midi' && h >= 12)))
+    && (f.moment === 'journee' || (f.moment === 'matin' && c < 24) || (f.moment === 'apres_midi' && c >= 24)))
 }
 
 // Jours de concours à Mauves => nom du concours. Les jours rouverts par l'admin ne comptent pas.
@@ -76,22 +88,34 @@ export function joursDeConcoursBruts(
 }
 
 export function etatCreneau(p: {
-  jour: string; heure: number; aujourdhui: string; heureActuelle: number
+  jour: string; creneau: number; aujourdhui: string; creneauActuel: number
   fermetures: Fermeture[]; concours: Map<string, string>; reservations: Reservation[]; moi: string | null | undefined
 }): EtatCreneau {
-  if (fermetureDu(p.fermetures, p.jour, p.heure)) return 'ferme'
+  if (fermetureDu(p.fermetures, p.jour, p.creneau)) return 'ferme'
   if (p.concours.has(p.jour)) return 'concours'
-  if (p.jour < p.aujourdhui || (p.jour === p.aujourdhui && p.heure < p.heureActuelle)) return 'passe'
+  if (p.jour < p.aujourdhui || (p.jour === p.aujourdhui && p.creneau < p.creneauActuel)) return 'passe'
   if (p.reservations.some((r) => r.profile_id === p.moi)) return 'moi'
   return p.reservations.length ? 'reserve' : 'libre'
 }
 
-// "14h – 15h"
-export function libelleCreneau(h: number): string {
-  return `${h}h – ${h === 23 ? 0 : h + 1}h`
+// 29 => "14h30", 28 => "14h", 48 => "0h"
+export function libelleHeure(c: number): string {
+  const { heure, minute } = heureMinute(c % 48)
+  return `${heure}h${minute ? '30' : ''}`
 }
 
-// "de 14h à 17h"
+// "14h – 14h30"
+export function libelleCreneau(c: number): string {
+  return `${libelleHeure(c)} – ${libelleHeure(c + 1)}`
+}
+
+// "de 14h à 15h30"
 export function libellePlage(debut: number, fin: number): string {
-  return `de ${debut}h à ${fin === 24 ? 0 : fin}h`
+  return `de ${libelleHeure(debut)} à ${libelleHeure(fin)}`
+}
+
+// Nombre de demi-heures => "30 min", "1h", "1h30"
+export function libelleDuree(n: number): string {
+  if (n === 1) return '30 min'
+  return `${Math.floor(n / 2)}h${n % 2 ? '30' : ''}`
 }
