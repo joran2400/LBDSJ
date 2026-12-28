@@ -87,7 +87,7 @@ export function Accueil() {
                       <PointRouge />
                     </span>
                   )}
-                  <span className="w-12 h-12 rounded-2xl bg-gradient-to-br from-mauve to-mauve-fonce text-white grid place-items-center shadow-md shadow-mauve/25">{l.icone(26)}</span>
+                  <span className="w-11 h-11 rounded-xl bg-mauve-clair text-mauve grid place-items-center">{l.icone(22)}</span>
                   <span className="text-xs font-bold leading-tight text-gray-800">{l.court ?? l.libelle}</span>
                 </Link>
               )}
