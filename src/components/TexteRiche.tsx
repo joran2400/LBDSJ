@@ -4,8 +4,8 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { blocsTexte, type Morceau } from '../lib/archives'
-import { arobaseEnCours, suggestionsRubriques, trouverRubrique, type LienRubrique } from '../lib/liensRubriques'
-import { IconeChevron } from './Icones'
+import { arobaseEnCours, estExterne, suggestionsRubriques, trouverRubrique, type LienRubrique } from '../lib/liensRubriques'
+import { IconeChevron, IconeFacebook } from './Icones'
 
 export function TexteRiche({ texte, className = 'text-[1.05rem] leading-relaxed text-gray-800' }: { texte: string; className?: string }) {
   const rendu = (m: Morceau, i: number): ReactNode => {
@@ -16,6 +16,14 @@ export function TexteRiche({ texte, className = 'text-[1.05rem] leading-relaxed 
     if (m.type === 'rubrique') {
       const r = trouverRubrique(m.texte)
       if (!r) return m.texte
+      if (estExterne(r.vers)) {
+        return (
+          <a key={i} href={r.vers} target="_blank" rel="noreferrer"
+            className="inline-flex items-center gap-1 rounded-full bg-[#E7F0FE] text-[#0B4FB3] font-semibold pl-1 pr-2.5 py-0.5 mx-0.5 ring-1 ring-[#1877F2]/30 hover:bg-[#1877F2] hover:text-white align-baseline no-underline">
+            <IconeFacebook taille={18} />{m.texte}<IconeChevron taille={14} />
+          </a>
+        )
+      }
       return (
         <Link key={i} to={r.vers}
           className="inline-flex items-center gap-0.5 rounded-full bg-mauve-clair text-mauve-fonce font-semibold px-2.5 py-0.5 mx-0.5 ring-1 ring-mauve/25 hover:bg-mauve hover:text-white align-baseline no-underline">
@@ -125,7 +133,7 @@ export function ZoneTexteLiens({ libelle, value, onChange, rows = 4, aide }: {
         )}
       </div>
       <p className="text-sm text-gray-600">
-        {aide ? `${aide} ` : ''}Tapez <b>@</b> puis le nom d'une rubrique (ex. « @arch ») pour mettre un bouton qui l'ouvre.
+        {aide ? `${aide} ` : ''}Tapez <b>@</b> puis le nom d'une rubrique (ex. « @arch », « @facebook ») pour mettre un bouton qui l'ouvre.
       </p>
     </div>
   )

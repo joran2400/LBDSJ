@@ -3,8 +3,9 @@
 import type { ReactNode } from 'react'
 import {
   IconeAccueil, IconeArchives, IconeBoules, IconeCalendrier, IconeCle, IconeHorloge, IconeListe, IconeMessage,
-  IconeDocument, IconePersonne, IconePhoto,
+  IconeDocument, IconeFacebook, IconePersonne, IconePhoto,
 } from './Icones'
+import { FACEBOOK_CLUB } from '../lib/liensRubriques'
 
 export type Entree = { vers: string; libelle: string; court?: string; icone: (taille: number) => ReactNode }
 
@@ -21,14 +22,16 @@ const E = {
   compte: { vers: '/compte', libelle: 'Mon compte', icone: (t: number) => <IconePersonne taille={t} /> },
   demande: { vers: '/demande-compte', libelle: 'Demander un compte (si sociétaire)', court: 'Demander un compte (si sociétaire)', icone: (t: number) => <IconePersonne taille={t} /> },
   connexion: { vers: '/connexion', libelle: 'Se connecter', court: 'Connexion', icone: (t: number) => <IconePersonne taille={t} /> },
+  facebook: { vers: FACEBOOK_CLUB, libelle: 'Page Facebook du club', court: 'Facebook', icone: (t: number) => <IconeFacebook taille={t} /> },
   admin: { vers: '/admin', libelle: 'Espace administrateur', court: 'Admin', icone: (t: number) => <IconeCle taille={t} /> },
 } satisfies Record<string, Entree>
 
 // Les 4 raccourcis de la barre du bas (le 5e bouton ouvre le menu complet).
+// Facebook (page du club, s'ouvre à part) remplace « Archives », qui reste dans l'accueil et le menu.
 export function entreesBarre(role: string): Entree[] {
-  if (role === 'invite') return [E.accueil, E.calendrier, E.archives, E.contact]
-  if (role === 'admin') return [E.accueil, E.calendrier, E.archives, E.admin]
-  return [E.accueil, E.calendrier, E.inscriptions, E.archives]
+  if (role === 'invite') return [E.accueil, E.calendrier, E.facebook, E.contact]
+  if (role === 'admin') return [E.accueil, E.calendrier, E.facebook, E.admin]
+  return [E.accueil, E.calendrier, E.inscriptions, E.facebook]
 }
 
 // Les tuiles de l'accueil, dans l'ordre (de haut à gauche à bas à droite), les mêmes pour
@@ -43,12 +46,12 @@ export function tuilesAccueil(role: string): (Entree & { reserve: boolean })[] {
 export function sectionsMenu(role: string): { titre: string; entrees: Entree[] }[] {
   if (role === 'invite') {
     return [
-      { titre: 'Le club', entrees: [E.accueil, E.calendrier, E.douze, E.archives, E.mur, E.contact] },
+      { titre: 'Le club', entrees: [E.accueil, E.calendrier, E.douze, E.archives, E.mur, E.contact, E.facebook] },
       { titre: 'Membres', entrees: [E.connexion] },
     ]
   }
   const sections = [
-    { titre: 'Le club', entrees: [E.accueil, E.calendrier, E.douze, E.archives, E.mur] },
+    { titre: 'Le club', entrees: [E.accueil, E.calendrier, E.douze, E.archives, E.mur, E.facebook] },
     { titre: 'Pour moi', entrees: [E.inscriptions, E.boulodrome, E.documents] },
     { titre: 'Contact et compte', entrees: [E.contact, E.compte] },
   ]

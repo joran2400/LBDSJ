@@ -102,6 +102,11 @@ Sur iPhone, installez d'abord l'application sur l'écran d'accueil.
 Sans notification, les **points rouges** indiquent aussi ce qui est nouveau depuis votre dernière visite : nouveaux
 concours, articles, photos du mur, tirage / repas / tombola des 12 Heures, réservations du boulodrome.
 
+## Page Facebook du club
+
+Le bouton **Facebook** de la barre du bas (ou menu ☰ → **Page Facebook du club**) ouvre la page Facebook de LBDSJ.
+Les **Archives du club** restent dans les tuiles de l'accueil et dans le menu ☰.
+
 ## Archives du club
 
 Menu ☰ → **Archives du club** : toute l'histoire du club depuis 2013 (articles, photos, revues de presse).

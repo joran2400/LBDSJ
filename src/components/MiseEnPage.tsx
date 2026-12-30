@@ -14,6 +14,7 @@ import { useAccesBureau, useNonLusBureau } from '../lib/bureau'
 import { nouveautesDe, useNouveautes, useSuiviNouveautes } from '../lib/nouveautes'
 import { AlerteCotisation } from './AlerteCotisation'
 import { estInstallee } from '../lib/navigateur'
+import { estExterne } from '../lib/liensRubriques'
 
 export function MiseEnPage() {
   const { role, profil } = useAuth()
@@ -65,7 +66,12 @@ export function MiseEnPage() {
 
           {/* Raccourcis sur grand écran */}
           <nav aria-label="Navigation principale" className="hidden md:flex items-center gap-1">
-            {liens.map((l) => (
+            {liens.map((l) => estExterne(l.vers) ? (
+              <a key={l.vers} href={l.vers} target="_blank" rel="noreferrer"
+                className="flex items-center gap-2 h-10 px-3 rounded-full text-sm font-semibold transition-colors text-white/90 hover:bg-white/15">
+                {l.icone(18)}{l.court ?? l.libelle}
+              </a>
+            ) : (
               <NavLink
                 key={l.vers}
                 to={l.vers}
@@ -122,7 +128,14 @@ export function MiseEnPage() {
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <ul className="grid grid-cols-5 px-1">
-          {liens.map((l) => (
+          {liens.map((l) => estExterne(l.vers) ? (
+            <li key={l.vers}>
+              <a href={l.vers} target="_blank" rel="noreferrer" className="group flex flex-col items-center gap-0.5 pt-2 pb-1.5 min-h-14">
+                <span className="relative grid place-items-center w-14 h-8 rounded-full transition-colors group-hover:bg-mauve-clair">{l.icone(24)}</span>
+                <span className="text-[11px] leading-tight text-center font-medium text-gray-600">{l.court ?? l.libelle}</span>
+              </a>
+            </li>
+          ) : (
             <li key={l.vers}>
               <NavLink to={l.vers} end={l.vers === '/'} className="group flex flex-col items-center gap-0.5 pt-2 pb-1.5 min-h-14">
                 {({ isActive }) => (
@@ -267,7 +280,16 @@ function MenuLateral({ fermer }: { fermer: () => void }) {
             <div key={s.titre} className="mb-3">
               <p className="px-3 pt-2 pb-1 text-xs font-bold uppercase tracking-wider text-mauve/70">{s.titre}</p>
               <ul>
-                {s.entrees.map((l) => (
+                {s.entrees.map((l) => estExterne(l.vers) ? (
+                  <li key={l.vers}>
+                    <a href={l.vers} target="_blank" rel="noreferrer" onClick={fermer}
+                      className="flex items-center gap-3 min-h-12 px-3 rounded-xl font-semibold transition-colors text-gray-800 hover:bg-mauve-pale">
+                      <span className="w-9 h-9 rounded-lg bg-mauve/10 grid place-items-center shrink-0">{l.icone(22)}</span>
+                      <span className="flex-1">{l.libelle}</span>
+                      <IconeChevron taille={18} className="text-mauve/40" />
+                    </a>
+                  </li>
+                ) : (
                   <li key={l.vers}>
                     <NavLink
                       to={l.vers}

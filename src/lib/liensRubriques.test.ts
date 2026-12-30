@@ -29,4 +29,8 @@ describe('liens @ vers les rubriques', () => {
       { type: 'texte', texte: ' !' },
     ])
   })
+  it('propose la page Facebook du club avec « @facebook »', () => {
+    expect(suggestionsRubriques('facebook')[0]?.libelle).toBe('Page Facebook du club')
+    expect(trouverRubrique('Page Facebook du club')?.vers).toBe('https://www.facebook.com/profile.php?id=61557577928880')
+  })
 })

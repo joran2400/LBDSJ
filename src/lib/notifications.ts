@@ -334,6 +334,12 @@ export async function prevenirInscriptions(id: string): Promise<number> {
   return r.envoyes
 }
 
+// Admin, événement Club : relance « Pensez à répondre » (conviés sans réponse) ou modification
+// (conviés, ou seulement les présents). « personnes » : nombre de personnes visées.
+export async function prevenirClub(id: string, quoi: 'relance' | 'modification', pour: 'convies' | 'presents' = 'convies'): Promise<{ envoyes: number; personnes: number }> {
+  return appelerFonction<{ envoyes: number; personnes: number }>('notifications', { action: 'envoyer', type: `club_${quoi}`, id, pour })
+}
+
 // Admin : notification d'un autre ajout (document, fermeture du boulodrome, 12 Heures…).
 export type Public = 'tous' | 'membres' | 'licencies' | 'societaires'
 export async function prevenirLibre(n: { titre: string; texte?: string; url: string; pour: Public }): Promise<number> {

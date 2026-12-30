@@ -75,6 +75,9 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
   absent », cochez si besoin **Avec conjoint ?** et/ou **Nombre de personnes** (nombre d'accompagnants). Dans le
   détail de l'événement vous voyez qui vient, avec ou sans conjoint, et le **total de personnes** ; boutons
   **⬇️ Présents (Excel)** et **CSV** pour exporter la liste (onglets « Présents », avec le total, et « Toutes les réponses »).
+  Le bouton **🔔 Relancer les X sans réponse** envoie « Pensez à répondre » à ceux qui n'ont pas encore répondu.
+  Quand vous **modifiez** un événement Club, cochez **🔔 Prévenir de la modification** pour envoyer « Modification : … »
+  à tous les conviés ou seulement aux présents (laissez décoché pour une petite correction).
 - Dans le détail d'un événement : **Modifier**, **Dupliquer** (pratique d'une année sur l'autre :
   penser à changer la date) ou **Supprimer**.
 
@@ -115,6 +118,7 @@ Ce que vous faites vous-même (refuser une demande, supprimer un événement…)
 Dans les textes (blocs des 12 Heures, articles, descriptions d'événements), tapez **@** puis le début du nom
 d'une rubrique (ex. « @arch ») et touchez la rubrique proposée : le texte affiche un **bouton** qui l'ouvre
 (ex. le bloc « Rétro » des 12 Heures → @[Archives du club]). Le bouton « @ Lien vers une rubrique » fait la même chose.
+**@facebook** met un bouton bleu vers la **page Facebook du club**.
 
 ## 12 Heures Boulistes
 - **Page 12 Heures** : téléverser l'**affiche** (photo ou image), date, horaires,

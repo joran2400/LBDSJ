@@ -18,7 +18,7 @@ import {
 import { erreurEnregistrement, supabase } from '../../lib/supabase'
 import { OptionsPublication } from '../../components/Notifications'
 import { ChoixInvites } from '../../components/ChoixInvites'
-import { prevenirInscriptions, prevenirPiece } from '../../lib/notifications'
+import { prevenirClub, prevenirInscriptions, prevenirPiece } from '../../lib/notifications'
 import { apresPublication } from '../../lib/actualite'
 import { LE_PIECE, LIBELLE_PIECE, chargerInvites, effacerPiece, enregistrerInvites, envoyerPiece } from '../../lib/club'
 import { ZoneTexteLiens } from '../../components/TexteRiche'
@@ -85,6 +85,9 @@ export function FormulaireEvenement() {
   // Inscriptions ouvertes à l'ouverture du formulaire (pour prévenir quand l'admin les ouvre / ferme).
   const [ouvertesAuDepart, setOuvertesAuDepart] = useState<boolean | null>(null)
   const [prevenirInscr, setPrevenirInscr] = useState(true)
+  // Événement Club modifié : prévenir (au choix de l'admin) les conviés ou seulement les présents.
+  const [prevenirModif, setPrevenirModif] = useState(false)
+  const [pourModif, setPourModif] = useState<'convies' | 'presents'>('convies')
   const [chargement, setChargement] = useState(modification || !!copie)
   const [introuvable, setIntrouvable] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -237,6 +240,10 @@ export function FormulaireEvenement() {
     // Inscriptions ouvertes / fermées par l'admin : notification « Inscriptions ouvertes : … ».
     if (changementInscr && prevenirInscr) {
       try { await prevenirInscriptions(data.id) } catch { problemes.push("la notification n'a pas fonctionné") }
+    }
+    // Événement Club modifié : notification « Modification : … », si l'admin l'a demandée.
+    if (modification && club && prevenirModif) {
+      try { await prevenirClub(data.id, 'modification', s.presence_demandee ? pourModif : 'convies') } catch { problemes.push("la notification de modification n'a pas fonctionné") }
     }
     // Programme / tirage ajouté : les inscrits sont prévenus.
     if (prevenirPieces) {
@@ -425,6 +432,17 @@ export function FormulaireEvenement() {
           </fieldset>
         )}
 
+        {modification && club && (
+          <fieldset className="flex flex-col gap-3 bg-white shadow-sm ring-1 ring-mauve/10 rounded-2xl p-4">
+            <legend className="font-bold text-mauve px-1">Notification</legend>
+            <CaseACocher libelle="🔔 Prévenir de la modification" coche={prevenirModif} onChange={setPrevenirModif}
+              aide="Une notification « Modification : … » est envoyée à l'enregistrement. Laissez décoché pour une petite correction." />
+            {prevenirModif && s.presence_demandee && (
+              <ChoixBoutons libelle="Qui prévenir ?" valeur={pourModif} onChange={setPourModif}
+                options={[{ valeur: 'convies', libelle: 'Tous les conviés' }, { valeur: 'presents', libelle: 'Seulement les présents' }]} />
+            )}
+          </fieldset>
+        )}
         {!modification && (
           <OptionsPublication prevenir={publication.prevenir} aLaUne={publication.aLaUne && s.visibilite === 'tous'}
             changer={(o) => setPublication({ ...o, aLaUne: o.aLaUne && s.visibilite === 'tous' })} />

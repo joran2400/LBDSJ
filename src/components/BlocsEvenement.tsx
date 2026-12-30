@@ -9,6 +9,7 @@ import { useAuth } from '../auth/Auth'
 import { ICONE_PIECE, LIBELLE_PIECE, cheminPiece, useMaPresence, usePresences, type DetailsPresence, type Presence } from '../lib/club'
 import { nomFichier, telechargerCsv, telechargerExcel, type Feuille } from '../lib/inscriptions'
 import { estPasse, lienAgenda, piecesDe, type Evenement } from '../lib/evenements'
+import { prevenirClub } from '../lib/notifications'
 import { Bouton, Carte, Compteur, Message } from './ui'
 
 // ---------- Programme et tirage ----------
@@ -178,6 +179,7 @@ function DetailsReponse({ evenement: e, valeur, changer }: {
 
 function ListePresences({ evenement: e }: { evenement: Evenement }) {
   const { liste } = usePresences(e.id, true)
+  const [relance, setRelance] = useState<{ envoi: boolean; message: string | null; erreur: boolean }>({ envoi: false, message: null, erreur: false })
   if (!liste) return <p className="text-sm text-gray-600">Chargement des réponses…</p>
   const presents = liste.filter((p) => p.present === true)
   const groupes: [string, typeof liste, string][] = [
@@ -206,8 +208,28 @@ function ListePresences({ evenement: e }: { evenement: Evenement }) {
         lignes: liste.map((p) => [p.nom, p.prenom, p.present === true ? 'Présent' : p.present === false ? 'Absent' : 'Pas de réponse']) },
     ]
   }
+  // Relance « Pensez à répondre » : notification aux conviés qui n'ont pas encore répondu.
+  const sansReponse = liste.filter((p) => p.present === null).length
+  const relancer = async () => {
+    if (!window.confirm(`Envoyer « Pensez à répondre » aux ${sansReponse} personne${sansReponse > 1 ? 's' : ''} sans réponse ?`)) return
+    setRelance({ envoi: true, message: null, erreur: false })
+    try {
+      const r = await prevenirClub(e.id, 'relance')
+      setRelance({ envoi: false, erreur: false, message: r.envoyes
+        ? `Relance envoyée (${r.envoyes} téléphone${r.envoyes > 1 ? 's' : ''}). Ceux qui n'ont pas activé les notifications ne la reçoivent pas.`
+        : "Personne n'a reçu la relance : les personnes sans réponse n'ont pas activé les notifications." })
+    } catch {
+      setRelance({ envoi: false, erreur: true, message: "La relance n'a pas pu être envoyée. Vérifiez votre connexion." })
+    }
+  }
   return (
     <div className="flex flex-col gap-2">
+      {!estPasse(e) && sansReponse > 0 && (
+        <Bouton variante="secondaire" disabled={relance.envoi} onClick={() => void relancer()}>
+          {relance.envoi ? 'Envoi…' : `🔔 Relancer les ${sansReponse} sans réponse`}
+        </Bouton>
+      )}
+      {relance.message && <Message type={relance.erreur ? 'erreur' : 'succes'}>{relance.message}</Message>}
       <div className="flex flex-wrap gap-2">
         <Bouton variante="secondaire" disabled={!liste.length} onClick={() => void telechargerExcel(feuilles(), nomFichier(e, 'presents'))}>⬇️ Présents (Excel)</Bouton>
         <Bouton variante="secondaire" disabled={!liste.length} onClick={() => telechargerCsv(feuilles()[0], nomFichier(e, 'presents'))}>CSV</Bouton>

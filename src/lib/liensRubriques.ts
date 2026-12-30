@@ -6,6 +6,12 @@ import { RUBRIQUES } from './evenements'
 
 export type LienRubrique = { libelle: string; vers: string; groupe: string }
 
+// Page Facebook du club (s'ouvre dans l'application Facebook ou un nouvel onglet).
+export const FACEBOOK_CLUB = 'https://www.facebook.com/profile.php?id=61557577928880'
+
+// Lien vers un autre site (et non une rubrique de l'application).
+export const estExterne = (vers: string) => /^https?:\/\//.test(vers)
+
 export const LIENS_RUBRIQUES: LienRubrique[] = [
   { libelle: 'Accueil', vers: '/', groupe: 'Rubriques' },
   { libelle: 'Calendrier', vers: '/calendrier', groupe: 'Rubriques' },
@@ -17,6 +23,7 @@ export const LIENS_RUBRIQUES: LienRubrique[] = [
   { libelle: 'Boulodrome', vers: '/boulodrome', groupe: 'Rubriques' },
   { libelle: 'Documents', vers: '/documents', groupe: 'Rubriques' },
   { libelle: 'Contact', vers: '/contact', groupe: 'Rubriques' },
+  { libelle: 'Page Facebook du club', vers: FACEBOOK_CLUB, groupe: 'Rubriques' },
   { libelle: 'Mon compte', vers: '/compte', groupe: 'Rubriques' },
   { libelle: "Installer l'application", vers: '/installer', groupe: 'Rubriques' },
   { libelle: 'Demander un compte', vers: '/demande-compte', groupe: 'Rubriques' },

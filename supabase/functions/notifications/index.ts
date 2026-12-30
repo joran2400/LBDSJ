@@ -20,7 +20,9 @@
 //   cotisation  : (admin) alerte « cotisation à mettre à jour » d'un compte (ou retrait), avec notification
 //   decision_officiel : (admin) confirme ou refuse une demande d'inscription à un concours
 //                 officiel, et prévient la personne (compte ou téléphone du visiteur)
-// Types d'envoi supplémentaires : « programme », « tirage », « menu » et « affiche » d'un concours.
+// Types d'envoi supplémentaires : « programme », « tirage », « menu » et « affiche » d'un concours ;
+//   « club_relance » (événement Club : « Pensez à répondre » aux conviés qui n'ont pas répondu) et
+//   « club_modification » (événement Club modifié : aux conviés, ou seulement aux présents).
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { CORS, cleServeur, erreur, reponse } from '../_commun/outils.ts'
@@ -274,6 +276,32 @@ Deno.serve(async (req) => {
           : 'tous' as const
         const n = await notifier(base, pour, { titre, texte: texte(corps.texte, 200), url })
         return reponse({ envoyes: n })
+      }
+      if (corps.type === 'club_relance' || corps.type === 'club_modification') {
+        const { data: e } = await base.from('events').select('id, titre, date_debut, heure, lieu, rubrique').eq('id', id).maybeSingle()
+        if (!e || e.rubrique !== 'club') return erreur('Événement Club introuvable.', 404)
+        const quand = dateFr(e.date_debut) + (e.heure ? ` à ${String(e.heure).slice(0, 5).replace(':', 'h')}` : '')
+        const { data: convies } = await base.rpc('convies_evenement', { p_event: e.id })
+        const { data: reponses } = await base.from('presences').select('profile_id, present').eq('event_id', e.id)
+        const liste = (convies ?? []) as { profile_id: string; auth_user_id: string | null }[]
+        const rep = (reponses ?? []) as { profile_id: string; present: boolean }[]
+        let gens: { auth_user_id: string | null }[]
+        let notif: { titre: string; texte: string; url: string }
+        if (corps.type === 'club_relance') {
+          const ontRepondu = new Set(rep.map((r) => r.profile_id))
+          gens = liste.filter((c) => !ontRepondu.has(c.profile_id))
+          notif = { titre: `Pensez à répondre : ${e.titre}`, texte: `Le ${quand} : serez-vous présent ? Répondez dans l’application.`, url: `/evenement/${e.id}` }
+        } else {
+          if (corps.pour === 'presents') {
+            const presents = new Set(rep.filter((r) => r.present).map((r) => r.profile_id))
+            const { data: p } = await base.from('profiles').select('id, auth_user_id').in('id', [...presents])
+            gens = (p ?? []) as { auth_user_id: string | null }[]
+          } else gens = liste
+          notif = { titre: `Modification : ${e.titre}`, texte: `Le ${quand}${e.lieu ? ` · ${e.lieu}` : ''}. Touchez pour voir les changements.`, url: `/evenement/${e.id}` }
+        }
+        const comptes = gens.map((g) => g.auth_user_id ?? '').filter(Boolean)
+        const n = comptes.length ? await notifier(base, { comptes }, notif) : 0
+        return reponse({ envoyes: n, personnes: gens.length })
       }
       if (corps.type === 'programme' || corps.type === 'tirage' || corps.type === 'menu' || corps.type === 'affiche') {
         // Document ajouté : les inscrits (ou tous les licenciés s'il n'y a pas d'inscription).
