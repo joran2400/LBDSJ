@@ -6,12 +6,16 @@
 // Appelée toutes les heures par la base (tâche automatique pg_cron « lbdsj-rappels »).
 // Sans secret : elle ne fait rien avant 18 h et n'envoie qu'un seul rappel par événement
 // (table rappels_envoyes), donc l'appeler en trop n'a aucun effet.
+//
+// Anniversaires : à partir de 9 h, une notification aux licenciés « C'est l'anniversaire de … »
+// (et « Joyeux anniversaire » à la personne fêtée), une seule fois par jour (table anniversaires_envoyes).
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { CORS, cleServeur, reponse } from '../_commun/outils.ts'
 import { notifier } from '../_commun/push.ts'
 
 const HEURE_RAPPEL = 18
+const HEURE_ANNIVERSAIRE = 9
 
 // Date et heure à Mauves (fuseau Europe/Paris).
 function maintenantParis(): { jour: string; heure: number } {
@@ -31,9 +35,9 @@ function lendemain(jour: string): string {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   const { jour, heure } = maintenantParis()
-  if (heure < HEURE_RAPPEL) return reponse({ envoyes: 0, raison: 'avant 18 h' })
-
   const base = createClient(Deno.env.get('SUPABASE_URL')!, cleServeur(), { auth: { persistSession: false } })
+  const anniversaires = heure >= HEURE_ANNIVERSAIRE ? await prevenirAnniversaires(base, jour) : 0
+  if (heure < HEURE_RAPPEL) return reponse({ envoyes: 0, anniversaires, raison: 'avant 18 h' })
   const demain = lendemain(jour)
   const { data: evenements } = await base.from('events').select('id, titre, heure, lieu, rubrique, presence_demandee')
     .eq('date_debut', demain)
@@ -66,5 +70,38 @@ Deno.serve(async (req) => {
       url: `/evenement/${e.id}`,
     })
   }
-  return reponse({ envoyes })
+  return reponse({ envoyes, anniversaires })
 })
+
+// Anniversaires du jour : une fois par jour, aux licenciés (la personne fêtée reçoit son propre message).
+// deno-lint-ignore no-explicit-any
+async function prevenirAnniversaires(base: any, jour: string): Promise<number> {
+  const { data: fetes } = await base.rpc('anniversaires_licencies', { p_jour: jour })
+  const liste = (fetes ?? []) as { profile_id: string; prenom: string; nom: string; auth_user_id: string | null }[]
+  if (!liste.length) return 0
+  const { data: reserve } = await base.from('anniversaires_envoyes').upsert({ jour }, { onConflict: 'jour', ignoreDuplicates: true }).select('jour')
+  if (!reserve?.length) return 0
+  const { data: licencies } = await base.from('profiles').select('auth_user_id')
+    .in('role', ['licencie', 'admin']).eq('actif', true).not('auth_user_id', 'is', null)
+  const fetesIds = new Set(liste.map((f) => f.auth_user_id).filter(Boolean))
+  const autres = ((licencies ?? []) as { auth_user_id: string }[]).map((l) => l.auth_user_id).filter((id) => !fetesIds.has(id))
+  const noms = liste.map((f) => `${f.prenom} ${f.nom}`)
+  const texteNoms = noms.length === 1 ? noms[0] : `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]}`
+  let n = 0
+  if (autres.length) {
+    n += await notifier(base, { comptes: autres }, {
+      titre: '🎂 Anniversaire au club',
+      texte: `C'est l'anniversaire de ${texteNoms} aujourd'hui ! Pensez à lui souhaiter.`,
+      url: '/',
+    })
+  }
+  for (const f of liste) {
+    if (!f.auth_user_id) continue
+    n += await notifier(base, { compte: f.auth_user_id }, {
+      titre: `🎂 Joyeux anniversaire ${f.prenom} !`,
+      texte: 'Toute La Boule du St Joseph vous souhaite une très belle journée.',
+      url: '/',
+    })
+  }
+  return n
+}

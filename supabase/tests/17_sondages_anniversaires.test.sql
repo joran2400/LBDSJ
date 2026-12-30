@@ -33,8 +33,8 @@ select throws_ok($$ select * from public.resultats_sondage('51700000-0000-0000-0
 select throws_ok($$ select public.voter_sondage('51700000-0000-0000-0000-000000000001', array[0, 1]::smallint[]) $$, 'P0001', 'Une seule réponse possible.', 'Une seule réponse');
 select throws_ok($$ select public.voter_sondage('51700000-0000-0000-0000-000000000001', array[5]::smallint[]) $$, 'P0001', 'Réponse inconnue.', 'Choix hors liste refusé');
 select lives_ok($$ select public.voter_sondage('51700000-0000-0000-0000-000000000001', array[1]::smallint[]) $$, 'Licenciée : vote');
-select lives_ok($$ select public.voter_sondage('51700000-0000-0000-0000-000000000001', array[2]::smallint[]) $$, 'Licenciée : change d''avis');
-select is((select string_agg(voix::text, ',' order by choix) from public.resultats_sondage('51700000-0000-0000-0000-000000000001')), '0,0,1', 'Résultats : un seul vote, le dernier');
+select throws_ok($$ select public.voter_sondage('51700000-0000-0000-0000-000000000001', array[2]::smallint[]) $$, 'P0001', 'Vous avez déjà voté.', 'Vote définitif : pas de changement');
+select is((select string_agg(voix::text, ',' order by choix) from public.resultats_sondage('51700000-0000-0000-0000-000000000001')), '0,1,0', 'Résultats : un seul vote, le premier');
 select throws_ok($$ select public.voter_sondage('51700000-0000-0000-0000-000000000002', array[0]::smallint[]) $$, 'P0001', 'Ce sondage est fermé.', 'Sondage fermé');
 select is((select count(*)::int from public.anniversaires_du_jour()), 1, 'Anniversaire du jour : la licenciée seulement (pas le sociétaire)');
 select throws_ok($$ select * from public.bilan_saison(2026) $$, 'P0001', 'Réservé à l''administrateur.', 'Bilan : réservé à l''admin');
@@ -48,7 +48,7 @@ select throws_ok($$ insert into public.partenaires (nom) values ('Pirate') $$, '
 -- Admin : voit qui a voté quoi, ajoute un partenaire, a le bilan.
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a170","role":"authenticated"}';
 select is((select string_agg(prenom || ':' || coalesce(choix::text, '-'), ' ' order by prenom) from public.votes_sondage('51700000-0000-0000-0000-000000000001')),
-  'Anne:- Lucie:{2}', 'Admin : qui a voté quoi (conviés + admin)');
+  'Anne:- Lucie:{1}', 'Admin : qui a voté quoi (conviés + admin)');
 select lives_ok($$ insert into public.partenaires (nom, lien) values ('Boulangerie', 'https://exemple.fr') $$, 'Admin : ajoute un partenaire');
 select is((select count(*)::int from public.bilan_saison(2026)), 3, 'Admin : bilan avec chaque membre actif');
 

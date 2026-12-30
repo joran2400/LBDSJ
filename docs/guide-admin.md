@@ -222,14 +222,16 @@ si besoin : c'est le seul endroit à modifier.
 ## Sondages
 Admin → **Sondages** → **+ Nouveau sondage** : la question, 2 à 8 choix, une ou plusieurs réponses, qui peut voter
 (comme pour les événements Club), une date de fin facultative et la notification. Le sondage s'affiche sur l'Accueil
-des personnes conviées. Pour chaque sondage : les résultats, **Qui a voté quoi ?**, **Fermer** / **Rouvrir**, **Supprimer**.
+des personnes conviées. Après la création, l'appli indique à combien de téléphones la notification est partie. Pour chaque sondage : les résultats,
+**Qui a voté quoi ?**, **🔔 Renvoyer la notification**, **Fermer** / **Rouvrir**, **Supprimer**. Un vote est définitif.
 
 ## Partenaires et sponsors
 Admin → **Page 12 Heures**, en bas : **Nos partenaires** (nom, lien, petit texte, logo), enregistrés tout de suite.
 Ils s'affichent sur la page des 12 Heures, sous la date et avant les autres blocs (Rétro…).
 
 ## Anniversaires
-Les anniversaires des licenciés (date de naissance remplie dans leur fiche) s'affichent sur l'Accueil des membres le jour J.
+Les anniversaires des licenciés (date de naissance remplie dans leur fiche) s'affichent sur l'Accueil des membres le jour J,
+et une notification part vers 9 h à tous les licenciés (la personne fêtée reçoit « Joyeux anniversaire »).
 
 ## Bilan de saison
 Admin → **Tableau de bord**, en bas : choisissez la saison (du 1er novembre au 31 octobre) puis

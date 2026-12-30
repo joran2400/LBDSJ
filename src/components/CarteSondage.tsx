@@ -12,7 +12,6 @@ export function CarteSondage({ sondage: s, admin = false }: { sondage: Sondage; 
   const [vote, setVote] = useState<number[] | null | undefined>(undefined) // undefined : chargement
   const [choix, setChoix] = useState<number[]>([])
   const [res, setRes] = useState<Resultat[] | null>(null)
-  const [modifier, setModifier] = useState(false)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
 
@@ -26,12 +25,13 @@ export function CarteSondage({ sondage: s, admin = false }: { sondage: Sondage; 
 
   const basculer = (i: number) => setChoix((c) => s.multiple ? (c.includes(i) ? c.filter((x) => x !== i) : [...c, i]) : [i])
   const envoyer = async () => {
+    if (!window.confirm('Valider votre vote ? Il ne pourra plus être changé.')) return
     setErreur(null); setEnvoi(true)
-    try { await voter(s.id, choix); setVote([...choix].sort()); setModifier(false) } catch (e) { setErreur((e as Error).message) }
+    try { await voter(s.id, choix); setVote([...choix].sort()) } catch (e) { setErreur((e as Error).message) }
     setEnvoi(false)
   }
 
-  const voirResultats = admin || (vote && !modifier)
+  const voirResultats = admin || !!vote
   const votants = res?.[0]?.votants ?? 0
 
   return (
@@ -76,14 +76,11 @@ export function CarteSondage({ sondage: s, admin = false }: { sondage: Sondage; 
               </button>
             )
           })}
-          <Bouton disabled={envoi || choix.length === 0} onClick={() => void envoyer()}>{envoi ? 'Envoi…' : vote ? 'Enregistrer mon nouveau vote' : 'Voter'}</Bouton>
-          <p className="text-sm text-gray-600">Les résultats s'affichent après votre vote.</p>
+          <Bouton disabled={envoi || choix.length === 0} onClick={() => void envoyer()}>{envoi ? 'Envoi…' : 'Voter'}</Bouton>
+          <p className="text-sm text-gray-600">Votre vote est définitif. Les résultats s'affichent ensuite.</p>
         </div>
       ) : null}
 
-      {vote && !modifier && ouvert && !admin && (
-        <button type="button" onClick={() => setModifier(true)} className="self-start text-sm font-semibold text-mauve underline min-h-9">Changer mon vote</button>
-      )}
       {erreur && <Message type="erreur">{erreur}</Message>}
     </div>
   )

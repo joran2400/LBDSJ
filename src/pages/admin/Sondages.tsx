@@ -6,7 +6,7 @@ import { ChoixInvites } from '../../components/ChoixInvites'
 import { Bouton, CaseACocher, Carte, Champ, Chargement, ChoixBoutons, Message, Titre } from '../../components/ui'
 import { aujourdhui } from '../../lib/dates'
 import {
-  VISIBILITES_SONDAGE, changerSondage, creerSondage, estOuvert, supprimerSondage, useSondages, votesDetail,
+  VISIBILITES_SONDAGE, changerSondage, creerSondage, estOuvert, prevenirSondage, supprimerSondage, texteEnvoi, useSondages, votesDetail,
   type Sondage, type VisibiliteSondage, type VoteDetail,
 } from '../../lib/sondages'
 
@@ -37,7 +37,12 @@ export function Sondages() {
 function FicheSondage({ sondage: s, recharger }: { sondage: Sondage; recharger: () => void }) {
   const [votes, setVotes] = useState<VoteDetail[] | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
+  const [envoiNotif, setEnvoiNotif] = useState<string | null>(null)
   const ouvert = estOuvert(s)
+  const renvoyer = async () => {
+    setErreur(null); setEnvoiNotif('Envoi…')
+    try { setEnvoiNotif(texteEnvoi(await prevenirSondage(s.id))) } catch (e) { setEnvoiNotif(null); setErreur(`La notification n'a pas fonctionné : ${(e as Error).message}`) }
+  }
   const action = async (f: () => Promise<void>) => {
     setErreur(null)
     try { await f(); recharger() } catch (e) { setErreur((e as Error).message) }
@@ -63,14 +68,16 @@ function FicheSondage({ sondage: s, recharger }: { sondage: Sondage; recharger: 
         {ouvert
           ? <Bouton variante="secondaire" onClick={() => void action(() => changerSondage(s.id, { ferme: true }))}>Fermer le sondage</Bouton>
           : <Bouton variante="secondaire" onClick={() => void action(() => changerSondage(s.id, { ferme: false, date_fin: s.date_fin && s.date_fin < aujourdhui() ? null : s.date_fin }))}>Rouvrir</Bouton>}
+        {ouvert && <Bouton variante="secondaire" disabled={envoiNotif === 'Envoi…'} onClick={() => void renvoyer()}>🔔 Renvoyer la notification</Bouton>}
         <Bouton variante="danger" onClick={() => { if (window.confirm('Supprimer ce sondage et tous ses votes ?')) void action(() => supprimerSondage(s.id)) }}>Supprimer</Bouton>
       </div>
+      {envoiNotif && envoiNotif !== 'Envoi…' && <Message type="info">{envoiNotif}</Message>}
       {erreur && <Message type="erreur">{erreur}</Message>}
     </Carte>
   )
 }
 
-function FormulaireSondage({ annuler, fini }: { annuler: () => void; fini: (message: string | null) => void }) {
+function FormulaireSondage({ annuler, fini }: { annuler: () => void; fini: (message: string) => void }) {
   const [question, setQuestion] = useState('')
   const [choix, setChoix] = useState(['', ''])
   const [multiple, setMultiple] = useState(false)
@@ -93,7 +100,7 @@ function FormulaireSondage({ annuler, fini }: { annuler: () => void; fini: (mess
     setEnvoi(true)
     try {
       const pb = await creerSondage({ question: question.trim(), choix: liste, multiple, visibilite, date_fin: dateFin || null }, invites, prevenir)
-      fini(pb ?? 'Sondage créé : il est sur l\'accueil des personnes conviées.')
+      fini(pb)
     } catch (err) { setErreur((err as Error).message); setEnvoi(false) }
   }
 

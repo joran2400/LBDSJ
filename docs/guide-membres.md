@@ -118,10 +118,10 @@ informations peuvent être anciennes : elles se mettent à jour au retour du ré
 
 ## Sondages
 Quand le club pose une question (menu, date, idée…), elle apparaît sur l'**Accueil**. Touchez votre réponse puis
-**Voter** : les résultats s'affichent ensuite. Vous pouvez **changer votre vote** tant que le sondage est ouvert.
+**Voter** : les résultats s'affichent ensuite. Le vote est **définitif** (il ne peut plus être changé).
 
 ## Anniversaires
-Le jour de l'anniversaire d'un licencié, l'Accueil affiche « Joyeux anniversaire à … 🎂 » (jamais l'âge).
+Le jour de l'anniversaire d'un licencié, l'Accueil affiche « Joyeux anniversaire à … 🎂 » (jamais l'âge), et les licenciés reçoivent une notification vers 9 h.
 
 ## Quiz sur l'histoire du club
 Dans les **Archives du club**, le bouton **🧠 Quiz** propose 10 questions tirées au hasard sur l'histoire du club
