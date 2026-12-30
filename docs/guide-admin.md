@@ -218,3 +218,20 @@ Tout le monde peut les lire, même sans compte.
 ## Changer une règle (nombre de joueurs, type réservé…)
 Dans Supabase → **Table Editor** → table **event_types** (une ligne par type). Demander de l'aide
 si besoin : c'est le seul endroit à modifier.
+
+## Sondages
+Admin → **Sondages** → **+ Nouveau sondage** : la question, 2 à 8 choix, une ou plusieurs réponses, qui peut voter
+(comme pour les événements Club), une date de fin facultative et la notification. Le sondage s'affiche sur l'Accueil
+des personnes conviées. Pour chaque sondage : les résultats, **Qui a voté quoi ?**, **Fermer** / **Rouvrir**, **Supprimer**.
+
+## Partenaires et sponsors
+Admin → **Page 12 Heures**, en bas : **Nos partenaires** (nom, lien, petit texte, logo), enregistrés tout de suite.
+Ils s'affichent sur la page des 12 Heures, sous la date et avant les autres blocs (Rétro…).
+
+## Anniversaires
+Les anniversaires des licenciés (date de naissance remplie dans leur fiche) s'affichent sur l'Accueil des membres le jour J.
+
+## Bilan de saison
+Admin → **Tableau de bord**, en bas : choisissez la saison (du 1er novembre au 31 octobre) puis
+**⬇️ Bilan de la saison (Excel)** : par membre, les concours joués, les présences et absences aux événements Club et les
+heures indiquées au boulodrome, plus un onglet « Résumé ». Pratique pour l'Assemblée générale.

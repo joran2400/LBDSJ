@@ -20,6 +20,7 @@ export function AdminAccueil() {
     { vers: '/admin/evenements', titre: 'Événements', detail: 'Calendrier du club', icone: <IconeCalendrier /> },
     { vers: '/admin/inscriptions', titre: 'Inscriptions', detail: n.admin_inscriptions ? `${n.admin_inscriptions} nouvelle${n.admin_inscriptions > 1 ? 's' : ''}` : 'Listes et exports', icone: <IconeListe />, pastille: n.admin_inscriptions },
     { vers: '/admin/desinscriptions', titre: 'Désinscriptions', detail: desinscriptions ? `${desinscriptions} nouvelle${desinscriptions > 1 ? 's' : ''}` : 'Concours et événements Club', icone: <span className="text-xl" aria-hidden="true">↩️</span>, pastille: desinscriptions },
+    { vers: '/admin/sondages', titre: 'Sondages', detail: 'Questions aux membres', icone: <span className="text-xl" aria-hidden="true">🗳️</span> },
     { vers: '/admin/messages', titre: 'Messages reçus', detail: nonLus ? `${nonLus} non lu${nonLus > 1 ? 's' : ''}` : 'Formulaire de contact', icone: <IconeMessage />, pastille: nonLus },
     { vers: '/admin/12-heures', titre: 'Page 12 Heures', detail: 'Affiche, tirage, repas, tombola', icone: <IconeHorloge /> },
     { vers: '/admin/liste-attente', titre: "Liste d'attente", detail: attente ? `${attente} nouvelle${attente > 1 ? 's' : ''} inscription${attente > 1 ? 's' : ''}` : '12 Heures', icone: <IconeListe />, pastille: attente },

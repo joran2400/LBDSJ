@@ -22,7 +22,8 @@
 //                 officiel, et prévient la personne (compte ou téléphone du visiteur)
 // Types d'envoi supplémentaires : « programme », « tirage », « menu » et « affiche » d'un concours ;
 //   « club_relance » (événement Club : « Pensez à répondre » aux conviés qui n'ont pas répondu) et
-//   « club_modification » (événement Club modifié : aux conviés, ou seulement aux présents).
+//   « club_modification » (événement Club modifié : aux conviés, ou seulement aux présents) ;
+//   « sondage » (nouveau sondage : aux personnes qui peuvent voter).
 // =====================================================================
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { CORS, cleServeur, erreur, reponse } from '../_commun/outils.ts'
@@ -275,6 +276,16 @@ Deno.serve(async (req) => {
           : corps.pour === 'membres' ? { roles: ['licencie', 'societaire', 'admin'] }
           : 'tous' as const
         const n = await notifier(base, pour, { titre, texte: texte(corps.texte, 200), url })
+        return reponse({ envoyes: n })
+      }
+      if (corps.type === 'sondage') {
+        const { data: s } = await base.from('sondages').select('id, question').eq('id', id).maybeSingle()
+        if (!s) return erreur('Sondage introuvable.', 404)
+        const { data: convies } = await base.rpc('convies_sondage', { p_sondage: s.id })
+        const comptes = ((convies ?? []) as { auth_user_id: string | null }[]).map((c) => c.auth_user_id ?? '').filter(Boolean)
+        const n = comptes.length
+          ? await notifier(base, { comptes }, { titre: 'Nouveau sondage', texte: `${s.question} Donnez votre avis dans l’application.`, url: '/' })
+          : 0
         return reponse({ envoyes: n })
       }
       if (corps.type === 'club_relance' || corps.type === 'club_modification') {

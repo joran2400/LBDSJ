@@ -11,6 +11,7 @@ import { RUBRIQUES_12H, contenu12h, pageVide, rempli12h, urlAffiche, usePage12h,
 import { marquerVu, useNouveautes, useVu } from '../lib/nouveautes'
 import { PointRouge } from '../components/MiseEnPage'
 import { TexteRiche } from '../components/TexteRiche'
+import { BlocPartenaires } from '../components/Partenaires'
 
 export function DouzeHeures() {
   const { role } = useAuth()
@@ -63,6 +64,8 @@ export function DouzeHeures() {
             )}
             {page.horaires && <Info titre="Horaires" large>{page.horaires}</Info>}
           </dl>}
+          {/* Nos partenaires : sous la date, avant les autres blocs (Rétro…) */}
+          <BlocPartenaires />
           {page.blocs.map((b, i) => (
             <Carte key={i}>
               <h2 className="text-lg font-extrabold text-mauve mb-2">{b.titre}</h2>

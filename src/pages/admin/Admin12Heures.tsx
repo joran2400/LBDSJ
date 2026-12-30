@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bouton, CaseACocher, Carte, Champ, Chargement, Message, Titre, ZoneTexte } from '../../components/ui'
 import { ZoneTexteLiens } from '../../components/TexteRiche'
+import { GestionPartenaires } from '../../components/Partenaires'
 import { prevenirLibre } from '../../lib/notifications'
 import { RUBRIQUES_12H, texte12h, urlAffiche, usePage12h, type Bloc, type Page12h, type Rubrique12h } from '../../lib/douzeHeures'
 import { erreurEnregistrement, supabase } from '../../lib/supabase'
@@ -212,6 +213,8 @@ export function Admin12Heures() {
         {succes && <Message type="succes">{succes}</Message>}
         <Bouton type="submit" pleineLargeur disabled={envoi}>{envoi ? 'Enregistrement…' : 'Enregistrer la page'}</Bouton>
       </form>
+
+      <GestionPartenaires />
     </div>
   )
 }

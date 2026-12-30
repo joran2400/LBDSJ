@@ -33,6 +33,7 @@ const Documents = aLaDemande(() => import('./pages/Documents'), 'Documents')
 const VoirDocument = aLaDemande(() => import('./pages/Documents'), 'VoirDocument')
 const Archives = aLaDemande(() => import('./pages/Archives'), 'Archives')
 const ArticleArchive = aLaDemande(() => import('./pages/ArticleArchive'), 'ArticleArchive')
+const Quiz = aLaDemande(() => import('./pages/Quiz'), 'Quiz')
 const PageInscription = aLaDemande(() => import('./pages/PageInscription'), 'PageInscription')
 const PieceConcours = aLaDemande(() => import('./pages/PieceConcours'), 'PieceConcours')
 const DemandeOfficiel = aLaDemande(() => import('./pages/DemandeOfficiel'), 'DemandeOfficiel')
@@ -55,6 +56,7 @@ const AdminInscriptions = aLaDemande(() => import('./pages/admin/Inscriptions'),
 const AdminInscriptionsEvenement = aLaDemande(() => import('./pages/admin/Inscriptions'), 'AdminInscriptionsEvenement')
 const ModerationMur = aLaDemande(() => import('./pages/admin/ModerationMur'), 'ModerationMur')
 const TableauDeBord = aLaDemande(() => import('./pages/admin/TableauDeBord'), 'TableauDeBord')
+const Sondages = aLaDemande(() => import('./pages/admin/Sondages'), 'Sondages')
 
 type Acces = 'tous' | 'membres' | 'admin'
 
@@ -71,7 +73,7 @@ export default function App() {
   const { pathname } = useLocation()
   // Lien partagé (article, affiche du 12 Heures, mur, événement) ouvert par quelqu'un qui n'est
   // pas connecté : la page s'ouvre directement, en visiteur (il pourra se connecter ensuite).
-  const lienPublic = /^\/(archives\/[0-9a-f-]{36}|12-heures|mur|evenement\/[0-9a-f-]{36}(\/(demande|tirage|menu|affiche))?)\/?$/.test(pathname)
+  const lienPublic = /^\/(archives\/([0-9a-f-]{36}|quiz)|12-heures|mur|evenement\/[0-9a-f-]{36}(\/(demande|tirage|menu|affiche))?)\/?$/.test(pathname)
   useEffect(() => {
     if (!chargement && !session && !invite && lienPublic) entrerEnInvite()
   }, [chargement, session, invite, lienPublic, entrerEnInvite])
@@ -123,6 +125,7 @@ export default function App() {
         <Route path="/12-heures" element={<DouzeHeures />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/archives" element={<Archives />} />
+        <Route path="/archives/quiz" element={<Quiz />} />
         <Route path="/archives/nouveau" element={<Protege acces="admin"><FormulaireArchive key="nouveau" /></Protege>} />
         <Route path="/archives/:id" element={<ArticleArchive />} />
         <Route path="/archives/:id/modifier" element={<Protege acces="admin"><FormulaireArchive key="modifier" /></Protege>} />
@@ -158,6 +161,7 @@ export default function App() {
         <Route path="/admin/actualite" element={<Protege acces="admin"><ChoixActualite /></Protege>} />
         <Route path="/admin/messages" element={<Protege acces="admin"><Messages /></Protege>} />
         <Route path="/admin/mur" element={<Protege acces="admin"><ModerationMur /></Protege>} />
+        <Route path="/admin/sondages" element={<Protege acces="admin"><Sondages /></Protege>} />
         <Route path="/admin/tableau-de-bord" element={<Protege acces="admin"><TableauDeBord /></Protege>} />
         <Route path="/admin/evenements" element={<Protege acces="admin"><Evenements /></Protege>} />
         <Route path="/admin/evenements/nouveau" element={<Protege acces="admin"><FormulaireEvenement key="nouveau" /></Protege>} />

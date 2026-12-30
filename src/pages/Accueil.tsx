@@ -1,6 +1,6 @@
 // Accueil : bandeau de bienvenue, prochain événement mis en avant, raccourcis,
 // puis les prochains rendez-vous du calendrier.
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { CarteEvenement, PastilleDate } from '../components/CarteEvenement'
@@ -13,6 +13,9 @@ import { dateLongue, heure } from '../lib/dates'
 import { useAlertesAdmin } from '../lib/alertesAdmin'
 import { nouveautesDe, useNouveautes } from '../lib/nouveautes'
 import { PointRouge } from '../components/MiseEnPage'
+import { CarteSondage } from '../components/CarteSondage'
+import { estOuvert, useSondages } from '../lib/sondages'
+import { supabase } from '../lib/supabase'
 import {
   COULEURS_RUBRIQUE, estPasse, etatInscriptions, libelleRubrique, trierParDate, useEvenements, useTypesEvenements, type Evenement,
 } from '../lib/evenements'
@@ -61,6 +64,9 @@ export function Accueil() {
       {message && <Message type="succes">{message}</Message>}
 
       {role === 'admin' && <AlertesAccueil />}
+
+      {role !== 'invite' && <Anniversaires />}
+      {role !== 'invite' && <SondagesOuverts />}
 
       <BandeauNotifications />
 
@@ -156,6 +162,39 @@ function ProchainEvenement({ e, etat }: { e: Evenement; etat: string | null }) {
       </div>
       <IconeChevron taille={20} className="text-mauve shrink-0" />
     </Link>
+  )
+}
+
+// Anniversaires du jour des licenciés (membres connectés seulement, jamais l'âge).
+function Anniversaires() {
+  const [noms, setNoms] = useState<{ prenom: string; nom: string }[]>([])
+  useEffect(() => {
+    supabase.rpc('anniversaires_du_jour').then(({ data }) => setNoms((data ?? []) as { prenom: string; nom: string }[]))
+  }, [])
+  if (!noms.length) return null
+  const liste = noms.map((n) => `${n.prenom} ${n.nom}`)
+  const texte = liste.length === 1 ? liste[0] : `${liste.slice(0, -1).join(', ')} et ${liste[liste.length - 1]}`
+  return (
+    <section aria-label="Anniversaires" className="flex items-center gap-3 rounded-2xl bg-gradient-to-r from-amber-50 to-mauve-pale ring-1 ring-amber-200 p-3.5">
+      <span className="text-3xl" aria-hidden="true">🎂</span>
+      <p className="font-semibold text-gray-800">Joyeux anniversaire à <b className="text-mauve-fonce">{texte}</b> !</p>
+    </section>
+  )
+}
+
+// Sondages ouverts auxquels je suis convié.
+function SondagesOuverts() {
+  const { sondages } = useSondages()
+  const ouverts = (sondages ?? []).filter((s) => estOuvert(s))
+  if (!ouverts.length) return null
+  return (
+    <>
+      {ouverts.map((s) => (
+        <section key={s.id} aria-label="Sondage" className="rounded-2xl bg-white shadow-sm ring-2 ring-mauve/25 p-4">
+          <CarteSondage sondage={s} />
+        </section>
+      ))}
+    </>
   )
 }
 

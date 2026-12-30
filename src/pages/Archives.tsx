@@ -128,7 +128,10 @@ export function Archives() {
             </button>
           ))}
         </div>
-        {role === 'admin' && <BoutonLien to="/archives/nouveau">+ Nouvel article</BoutonLien>}
+        <div className="flex flex-wrap justify-end gap-2">
+          <BoutonLien to="/archives/quiz" variante="secondaire">🧠 Quiz</BoutonLien>
+          {role === 'admin' && <BoutonLien to="/archives/nouveau">+ Nouvel article</BoutonLien>}
+        </div>
       </div>
 
       {/* Rubriques */}

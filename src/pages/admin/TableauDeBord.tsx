@@ -2,7 +2,9 @@
 // Les visites sont comptées une fois par téléphone et par jour, depuis la mise en place du compteur.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Carte, Chargement, Message, Titre } from '../../components/ui'
+import { Bouton, Carte, Chargement, Message, Titre } from '../../components/ui'
+import { telechargerExcel, type Feuille } from '../../lib/inscriptions'
+import { LIBELLE_ROLE } from '../../lib/types'
 import { dateLongue, jourMois } from '../../lib/dates'
 import { supabase } from '../../lib/supabase'
 
@@ -136,7 +138,82 @@ export function TableauDeBord() {
           </>
         )}
       </Carte>
+
+      <BilanSaison />
     </div>
+  )
+}
+
+// ---------- Bilan de saison (1er novembre → 31 octobre), en Excel ----------
+type LigneBilan = {
+  nom: string; prenom: string; role: string; categorie: string | null; veteran: boolean
+  concours: number; evenements_club: number; absences_club: number; heures_boulodrome: number
+}
+
+function BilanSaison() {
+  const maintenant = new Date()
+  const actuelle = maintenant.getMonth() >= 10 ? maintenant.getFullYear() : maintenant.getFullYear() - 1
+  const [annee, setAnnee] = useState(actuelle)
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const libelle = (a: number) => `${a}-${a + 1}`
+
+  const exporter = async () => {
+    setErreur(null); setEnvoi(true)
+    const { data, error } = await supabase.rpc('bilan_saison', { p_annee: annee })
+    if (error || !data) { setEnvoi(false); setErreur('Le bilan n\'a pas pu être préparé. Vérifiez votre connexion.'); return }
+    const l = data as LigneBilan[]
+    const somme = (k: 'concours' | 'evenements_club' | 'absences_club' | 'heures_boulodrome') => l.reduce((s, x) => s + Number(x[k]), 0)
+    const actifs = (k: 'concours' | 'evenements_club' | 'heures_boulodrome') => l.filter((x) => Number(x[k]) > 0).length
+    const feuilles: Feuille[] = [
+      {
+        nom: 'Par membre',
+        titres: ['Nom', 'Prénom', 'Statut', 'Catégorie', 'Concours joués', 'Événements Club (présent)', 'Événements Club (absent)', 'Heures au boulodrome'],
+        lignes: [
+          ...l.map((x) => [x.nom, x.prenom, LIBELLE_ROLE[x.role as keyof typeof LIBELLE_ROLE] ?? x.role,
+            [x.categorie, x.veteran ? 'Vétéran' : ''].filter(Boolean).join(' · '),
+            Number(x.concours), Number(x.evenements_club), Number(x.absences_club), Number(x.heures_boulodrome)]),
+          ['TOTAL', `${l.length} membres`, '', '', somme('concours'), somme('evenements_club'), somme('absences_club'), somme('heures_boulodrome')],
+        ],
+      },
+      {
+        nom: 'Résumé',
+        titres: ['Saison', libelle(annee)],
+        lignes: [
+          ['Période', `du 1er novembre ${annee} au 31 octobre ${annee + 1}`],
+          ['Membres actifs', l.length],
+          ['Membres ayant joué au moins un concours', actifs('concours')],
+          ['Participations aux concours', somme('concours')],
+          ['Membres présents à au moins un événement Club', actifs('evenements_club')],
+          ['Présences aux événements Club', somme('evenements_club')],
+          ['Membres venus au boulodrome (créneaux indiqués)', actifs('heures_boulodrome')],
+          ['Heures de boulodrome indiquées', somme('heures_boulodrome')],
+        ],
+      },
+    ]
+    await telechargerExcel(feuilles, `Bilan saison ${libelle(annee)}`)
+    setEnvoi(false)
+  }
+
+  return (
+    <Carte className="flex flex-col gap-3">
+      <h2 className="text-lg font-extrabold text-mauve">Bilan de saison</h2>
+      <p className="text-sm text-gray-600 -mt-2">
+        Du 1er novembre au 31 octobre, pour chaque membre : concours joués, présences aux événements Club, heures indiquées au boulodrome. Pratique pour l'Assemblée générale.
+      </p>
+      <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-mauve-clair self-start" role="group" aria-label="Saison">
+        {[actuelle, actuelle - 1, actuelle - 2].map((a) => (
+          <button key={a} type="button" aria-pressed={annee === a} onClick={() => setAnnee(a)}
+            className={`min-h-10 px-3 rounded-lg text-sm font-bold transition ${annee === a ? 'bg-mauve text-white shadow-sm' : 'text-mauve-fonce hover:bg-white/60'}`}>
+            {libelle(a)}{a === actuelle ? ' (en cours)' : ''}
+          </button>
+        ))}
+      </div>
+      <Bouton variante="secondaire" className="self-start" disabled={envoi} onClick={() => void exporter()}>
+        {envoi ? 'Préparation…' : `⬇️ Bilan de la saison ${libelle(annee)} (Excel)`}
+      </Bouton>
+      {erreur && <Message type="erreur">{erreur}</Message>}
+    </Carte>
   )
 }
 

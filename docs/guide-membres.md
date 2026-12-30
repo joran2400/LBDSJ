@@ -115,3 +115,14 @@ Cherchez un nom ou un mot, choisissez une rubrique ou une année, ou passez en v
 ## Sans réseau ?
 Les calendriers et mes inscriptions restent lisibles. Un bandeau indique que les
 informations peuvent être anciennes : elles se mettent à jour au retour du réseau.
+
+## Sondages
+Quand le club pose une question (menu, date, idée…), elle apparaît sur l'**Accueil**. Touchez votre réponse puis
+**Voter** : les résultats s'affichent ensuite. Vous pouvez **changer votre vote** tant que le sondage est ouvert.
+
+## Anniversaires
+Le jour de l'anniversaire d'un licencié, l'Accueil affiche « Joyeux anniversaire à … 🎂 » (jamais l'âge).
+
+## Quiz sur l'histoire du club
+Dans les **Archives du club**, le bouton **🧠 Quiz** propose 10 questions tirées au hasard sur l'histoire du club
+(championnats de France, 12 Heures, vie du club…). Votre meilleur score est gardé sur votre téléphone.
