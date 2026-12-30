@@ -104,7 +104,7 @@ concours, articles, photos du mur, tirage / repas / tombola des 12 Heures, rése
 
 ## Page Facebook du club
 
-Le bouton **Facebook** de la barre du bas (ou menu ☰ → **Page Facebook du club**) ouvre la page Facebook de LBDSJ.
+Le bouton **Facebook LBDSJ** de la barre du bas (ou menu ☰ → **Facebook LBDSJ**) ouvre la page Facebook de LBDSJ.
 Les **Archives du club** restent dans les tuiles de l'accueil et dans le menu ☰.
 
 ## Archives du club

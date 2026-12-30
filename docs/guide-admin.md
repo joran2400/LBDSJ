@@ -118,7 +118,7 @@ Ce que vous faites vous-même (refuser une demande, supprimer un événement…)
 Dans les textes (blocs des 12 Heures, articles, descriptions d'événements), tapez **@** puis le début du nom
 d'une rubrique (ex. « @arch ») et touchez la rubrique proposée : le texte affiche un **bouton** qui l'ouvre
 (ex. le bloc « Rétro » des 12 Heures → @[Archives du club]). Le bouton « @ Lien vers une rubrique » fait la même chose.
-**@facebook** met un bouton bleu vers la **page Facebook du club**.
+**@facebook** met un bouton **Facebook LBDSJ** vers la page Facebook du club.
 
 ## 12 Heures Boulistes
 - **Page 12 Heures** : téléverser l'**affiche** (photo ou image), date, horaires,

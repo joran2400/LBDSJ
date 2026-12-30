@@ -22,7 +22,7 @@ const E = {
   compte: { vers: '/compte', libelle: 'Mon compte', icone: (t: number) => <IconePersonne taille={t} /> },
   demande: { vers: '/demande-compte', libelle: 'Demander un compte (si sociétaire)', court: 'Demander un compte (si sociétaire)', icone: (t: number) => <IconePersonne taille={t} /> },
   connexion: { vers: '/connexion', libelle: 'Se connecter', court: 'Connexion', icone: (t: number) => <IconePersonne taille={t} /> },
-  facebook: { vers: FACEBOOK_CLUB, libelle: 'Page Facebook du club', court: 'Facebook', icone: (t: number) => <IconeFacebook taille={t} /> },
+  facebook: { vers: FACEBOOK_CLUB, libelle: 'Facebook LBDSJ', court: 'Facebook LBDSJ', icone: (t: number) => <IconeFacebook taille={t} /> },
   admin: { vers: '/admin', libelle: 'Espace administrateur', court: 'Admin', icone: (t: number) => <IconeCle taille={t} /> },
 } satisfies Record<string, Entree>
 

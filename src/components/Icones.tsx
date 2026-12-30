@@ -77,10 +77,10 @@ export const IconeOeilBarre = (p: P) => (
   </Icone>
 )
 
-// Facebook : le « f » blanc dans un rond bleu (couleurs de Facebook, pour qu'on le reconnaisse).
+// Facebook : le « f » blanc dans un rond violet (couleur du club).
 export const IconeFacebook = ({ taille = 24, className }: P) => (
   <svg width={taille} height={taille} viewBox="0 0 24 24" aria-hidden="true" className={className}>
-    <circle cx="12" cy="12" r="11" fill="#1877F2" />
+    <circle cx="12" cy="12" r="11" fill="#7B2D8E" />
     <path fill="#fff" d="M13.4 21.9v-7.2h2.4l.4-2.8h-2.8v-1.8c0-.8.3-1.4 1.4-1.4h1.5V6.2c-.3 0-1.2-.1-2.2-.1-2.2 0-3.6 1.3-3.6 3.7v2.1H8.1v2.8h2.4v7.1c.9.2 1.9.2 2.9.1z" />
   </svg>
 )

@@ -19,7 +19,7 @@ export function TexteRiche({ texte, className = 'text-[1.05rem] leading-relaxed 
       if (estExterne(r.vers)) {
         return (
           <a key={i} href={r.vers} target="_blank" rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded-full bg-[#E7F0FE] text-[#0B4FB3] font-semibold pl-1 pr-2.5 py-0.5 mx-0.5 ring-1 ring-[#1877F2]/30 hover:bg-[#1877F2] hover:text-white align-baseline no-underline">
+            className="inline-flex items-center gap-1 rounded-full bg-mauve-clair text-mauve-fonce font-semibold pl-1 pr-2.5 py-0.5 mx-0.5 ring-1 ring-mauve/25 hover:bg-mauve hover:text-white align-baseline no-underline">
             <IconeFacebook taille={18} />{m.texte}<IconeChevron taille={14} />
           </a>
         )

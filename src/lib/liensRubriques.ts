@@ -23,7 +23,7 @@ export const LIENS_RUBRIQUES: LienRubrique[] = [
   { libelle: 'Boulodrome', vers: '/boulodrome', groupe: 'Rubriques' },
   { libelle: 'Documents', vers: '/documents', groupe: 'Rubriques' },
   { libelle: 'Contact', vers: '/contact', groupe: 'Rubriques' },
-  { libelle: 'Page Facebook du club', vers: FACEBOOK_CLUB, groupe: 'Rubriques' },
+  { libelle: 'Facebook LBDSJ', vers: FACEBOOK_CLUB, groupe: 'Rubriques' },
   { libelle: 'Mon compte', vers: '/compte', groupe: 'Rubriques' },
   { libelle: "Installer l'application", vers: '/installer', groupe: 'Rubriques' },
   { libelle: 'Demander un compte', vers: '/demande-compte', groupe: 'Rubriques' },
@@ -38,7 +38,7 @@ export function simplifier(t: string): string {
 
 // Rubrique d'un lien @[...] (null si le nom n'existe plus : le texte reste affiché tel quel).
 export function trouverRubrique(libelle: string): LienRubrique | null {
-  const cle = simplifier(libelle)
+  const cle = simplifier(libelle) === 'page facebook du club' ? 'facebook lbdsj' : simplifier(libelle) // ancien nom
   return LIENS_RUBRIQUES.find((r) => simplifier(r.libelle) === cle) ?? null
 }
 
