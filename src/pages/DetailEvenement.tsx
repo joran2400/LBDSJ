@@ -129,6 +129,7 @@ export function DetailEvenement() {
           <div className="flex flex-wrap gap-2">
             <BoutonLien to={`/admin/evenements/${e.id}`}>Modifier</BoutonLien>
             <BoutonLien to={`/admin/evenements/nouveau?copie=${e.id}`} variante="secondaire">Dupliquer</BoutonLien>
+            <BoutonLien to={`/admin/evenements/${e.id}/affiche`} variante="secondaire">🖨️ Créer l'affiche</BoutonLien>
             {!confirmer && <Bouton variante="danger" onClick={() => setConfirmer(true)}>Supprimer</Bouton>}
           </div>
           {confirmer && (

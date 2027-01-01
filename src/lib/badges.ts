@@ -48,9 +48,12 @@ export function noterQuiz(score: number) {
   void supabase.rpc('noter_quiz', { p_score: score }).then(({ error }) => { if (!error) window.dispatchEvent(new Event(EVENEMENT_QUIZ)) })
 }
 
-// Classement du quiz (déjà trié par la base) : même rang pour les ex æquo.
+// Classement du quiz : le plus de bonnes réponses d'abord ; à égalité, la meilleure réussite
+// (comme un goal-average). Même rang pour les ex æquo.
 export type LigneClassement = { prenom: string; nom: string; bonnes: number; questions: number; moi: boolean }
-export function rangs(l: LigneClassement[]): (LigneClassement & { rang: number })[] {
+export function rangs(lignes: LigneClassement[]): (LigneClassement & { rang: number })[] {
+  // À nombre de bonnes réponses égal, moins de questions posées = meilleure réussite.
+  const l = [...lignes].sort((a, b) => b.bonnes - a.bonnes || a.questions - b.questions)
   let rang = 0
   return l.map((x, i) => {
     const p = l[i - 1]

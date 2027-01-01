@@ -26,9 +26,10 @@ describe('badges', () => {
 })
 
 describe('classement du quiz', () => {
-  it('donne le même rang aux ex æquo', () => {
+  it('classe par bonnes réponses, puis par réussite, et donne le même rang aux ex æquo', () => {
     const l = (bonnes: number, questions: number) => ({ prenom: '', nom: '', bonnes, questions, moi: false })
-    expect(rangs([l(10, 10), l(5, 5), l(5, 5), l(3, 5)]).map((x) => x.rang)).toEqual([1, 2, 2, 4])
+    const r = rangs([l(5, 5), l(12, 20), l(5, 10), l(12, 15), l(5, 5)])
+    expect(r.map((x) => `${x.rang}:${x.bonnes}/${x.questions}`)).toEqual(['1:12/15', '2:12/20', '3:5/5', '3:5/5', '5:5/10'])
   })
 })
 

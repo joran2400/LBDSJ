@@ -1,4 +1,4 @@
-// Classement du quiz (membres seulement) : bonnes réponses sur nombre de questions, tous les membres d'office.
+// Classement du quiz (membres seulement) : nombre de bonnes réponses, la réussite départage ; tous les membres d'office.
 import { useEffect, useState } from 'react'
 import { EVENEMENT_QUIZ, rangs, type LigneClassement } from '../lib/badges'
 import { supabase } from '../lib/supabase'
@@ -25,7 +25,7 @@ export function ClassementQuiz() {
   return (
     <Carte className="flex flex-col gap-2">
       <h2 className="text-lg font-extrabold text-mauve">🏆 Classement du club</h2>
-      <p className="text-sm text-gray-600 -mt-1">Bonnes réponses sur le nombre de questions jouées.</p>
+      <p className="text-sm text-gray-600 -mt-1">Le plus de bonnes réponses gagne. À égalité, le meilleur pourcentage passe devant.</p>
       {joueurs.length === 0 && <p className="text-gray-700">Personne n'a encore joué : prenez la première place !</p>}
       <ol className="flex flex-col gap-1">
         {montres.map((l, i) => (
@@ -33,8 +33,8 @@ export function ClassementQuiz() {
             <span className="w-8 text-center font-extrabold text-mauve tabular-nums">{MEDAILLES[l.rang] ?? l.rang}</span>
             <span className="flex-1 min-w-0 truncate font-semibold">{l.prenom} {l.nom}{l.moi && ' (moi)'}</span>
             <span className="text-right tabular-nums leading-tight">
-              <b className="block text-mauve-nuit">{l.bonnes} / {l.questions}</b>
-              <span className="text-xs text-gray-600">{Math.round((l.bonnes / l.questions) * 100)} %</span>
+              <b className="block text-mauve-nuit">{l.bonnes} bonne{l.bonnes > 1 && 's'}</b>
+              <span className="text-xs text-gray-600">sur {l.questions} · {Math.round((l.bonnes / l.questions) * 100)} %</span>
             </span>
           </li>
         ))}

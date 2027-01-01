@@ -78,6 +78,8 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
   Le bouton **🔔 Relancer les X sans réponse** envoie « Pensez à répondre » à ceux qui n'ont pas encore répondu.
   Quand vous **modifiez** un événement Club, cochez **🔔 Prévenir de la modification** pour envoyer « Modification : … »
   à tous les conviés ou seulement aux présents (laissez décoché pour une petite correction).
+- Dans le détail d'un événement, **🖨️ Créer l'affiche** : une affiche A4 remplie toute seule (date, titre, heure, lieu, logo,
+  QR code). Changez les textes si besoin, puis **Imprimer**, **Télécharger** ou **Partager**. Elle n'est pas enregistrée.
 - Dans le détail d'un événement : **Modifier**, **Dupliquer** (pratique d'une année sur l'autre :
   penser à changer la date) ou **Supprimer**.
 

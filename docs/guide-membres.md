@@ -127,7 +127,8 @@ Le jour de l'anniversaire d'un licencié, l'Accueil affiche « Joyeux anniversai
 Dans les **Archives du club**, le grand bouton **🧠 Quiz du club** propose 5 questions tirées au hasard sur l'histoire du club
 (championnats de France, 12 Heures, vie du club…). Votre meilleur score est gardé sur votre téléphone.
 Chaque partie contient au moins une question avec une photo des archives.
-Sous le quiz, le **Classement du club** (membres connectés) : bonnes réponses sur le nombre de questions jouées.
+Sous le quiz, le **Classement du club** (membres connectés) : le plus de bonnes réponses gagne,
+et à égalité le meilleur pourcentage passe devant.
 Tous les licenciés et sociétaires y figurent automatiquement.
 
 ## Partager un concours ou un événement
