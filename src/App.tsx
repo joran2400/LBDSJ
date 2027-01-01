@@ -52,6 +52,7 @@ const Evenements = aLaDemande(() => import('./pages/admin/Evenements'), 'Eveneme
 const FormulaireEvenement = aLaDemande(() => import('./pages/admin/FormulaireEvenement'), 'FormulaireEvenement')
 const FormulaireArchive = aLaDemande(() => import('./pages/admin/FormulaireArchive'), 'FormulaireArchive')
 const AfficheEvenement = aLaDemande(() => import('./pages/admin/AfficheEvenement'), 'AfficheEvenement')
+const AfficheTarifs = aLaDemande(() => import('./pages/admin/AfficheTarifs'), 'AfficheTarifs')
 const ChoixActualite = aLaDemande(() => import('./pages/admin/ChoixActualite'), 'ChoixActualite')
 const AdminInscriptions = aLaDemande(() => import('./pages/admin/Inscriptions'), 'AdminInscriptions')
 const AdminInscriptionsEvenement = aLaDemande(() => import('./pages/admin/Inscriptions'), 'AdminInscriptionsEvenement')
@@ -167,6 +168,7 @@ export default function App() {
         <Route path="/admin/evenements" element={<Protege acces="admin"><Evenements /></Protege>} />
         <Route path="/admin/evenements/nouveau" element={<Protege acces="admin"><FormulaireEvenement key="nouveau" /></Protege>} />
         <Route path="/admin/evenements/:id" element={<Protege acces="admin"><FormulaireEvenement key="modifier" /></Protege>} />
+        <Route path="/admin/affiche-tarifs" element={<Protege acces="admin"><AfficheTarifs /></Protege>} />
         <Route path="/admin/evenements/:id/affiche" element={<Protege acces="admin"><AfficheEvenement /></Protege>} />
 
         <Route path="*" element={<Navigate to="/" replace />} />

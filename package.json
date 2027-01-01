@@ -13,6 +13,10 @@
     "premier-admin": "node scripts/create-first-admin.mjs"
   },
   "dependencies": {
+    "@fontsource/anton": "^6.0.3",
+    "@fontsource/caveat": "^6.0.3",
+    "@fontsource/pacifico": "^6.0.2",
+    "@fontsource/playfair-display": "^6.0.2",
     "@supabase/supabase-js": "^2.120.0",
     "pdfjs-dist": "^6.5.438",
     "qrcode-generator": "^2.0.4",

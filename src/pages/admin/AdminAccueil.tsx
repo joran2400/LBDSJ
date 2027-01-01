@@ -23,6 +23,7 @@ export function AdminAccueil() {
     { vers: '/admin/sondages', titre: 'Sondages', detail: 'Questions aux membres', icone: <span className="text-xl" aria-hidden="true">🗳️</span> },
     { vers: '/admin/messages', titre: 'Messages reçus', detail: nonLus ? `${nonLus} non lu${nonLus > 1 ? 's' : ''}` : 'Formulaire de contact', icone: <IconeMessage />, pastille: nonLus },
     { vers: '/admin/12-heures', titre: 'Page 12 Heures', detail: 'Affiche, tirage, repas, tombola', icone: <IconeHorloge /> },
+    { vers: '/admin/affiche-tarifs', titre: 'Affiche des tarifs', detail: 'Prix de la buvette, à imprimer', icone: <span className="text-xl" aria-hidden="true">🍺</span> },
     { vers: '/admin/liste-attente', titre: "Liste d'attente", detail: attente ? `${attente} nouvelle${attente > 1 ? 's' : ''} inscription${attente > 1 ? 's' : ''}` : '12 Heures', icone: <IconeListe />, pastille: attente },
     { vers: '/admin/mur', titre: 'Mur des photos', detail: photos ? `${photos} à valider` : 'Photos des membres', icone: <span className="text-xl" aria-hidden="true">📸</span>, pastille: photos },
     { vers: '/boulodrome', titre: 'Boulodrome', detail: n.boulodromeTout ? 'Du nouveau' : 'Occupation et prêts', icone: <IconeBoules />, pastille: n.boulodromeTout },

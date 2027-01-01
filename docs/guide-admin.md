@@ -80,6 +80,9 @@ Le rouge disparaît une fois la demande traitée, la liste d'attente ouverte ou 
   à tous les conviés ou seulement aux présents (laissez décoché pour une petite correction).
 - Dans le détail d'un événement, **🖨️ Créer l'affiche** : une affiche A4 remplie toute seule (date, titre, heure, lieu, logo,
   QR code). Changez les textes si besoin, puis **Imprimer**, **Télécharger** ou **Partager**. Elle n'est pas enregistrée.
+  **Style** : police, couleur, fond. **+ Image** et **+ Texte** : à faire glisser au doigt sur l'affiche, avec leur taille.
+- Admin → **Affiche des tarifs** : les prix de la buvette par catégories, avec les mêmes réglages. Les prix restent enregistrés
+  sur l'appareil utilisé (téléphone ou ordinateur).
 - Dans le détail d'un événement : **Modifier**, **Dupliquer** (pratique d'une année sur l'autre :
   penser à changer la date) ou **Supprimer**.
 
