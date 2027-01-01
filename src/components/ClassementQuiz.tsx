@@ -1,4 +1,5 @@
-// Classement du quiz (membres seulement) : nombre de bonnes réponses, la réussite départage ; tous les membres d'office.
+// Classement du quiz (membres seulement) : nombre de bonnes réponses, la réussite départage.
+// Tous les membres y entrent d'office dès leur première partie.
 import { useEffect, useState } from 'react'
 import { EVENEMENT_QUIZ, rangs, type LigneClassement } from '../lib/badges'
 import { supabase } from '../lib/supabase'
@@ -19,7 +20,6 @@ export function ClassementQuiz() {
   if (!lignes) return null
 
   const joueurs = rangs(lignes.filter((l) => l.questions > 0))
-  const sansJeu = lignes.filter((l) => l.questions === 0)
   // Les 10 premiers, et toujours ma ligne.
   const montres = tout ? joueurs : joueurs.filter((l, i) => i < VISIBLES || l.moi)
   return (
@@ -41,12 +41,6 @@ export function ClassementQuiz() {
       </ol>
       {joueurs.length > montres.length && (
         <button type="button" onClick={() => setTout(true)} className="self-start min-h-10 font-bold text-mauve underline">Voir tout le classement ({joueurs.length})</button>
-      )}
-      {sansJeu.length > 0 && (
-        <details className="text-sm text-gray-700">
-          <summary className="min-h-10 flex items-center cursor-pointer font-semibold text-mauve underline">Pas encore joué ({sansJeu.length})</summary>
-          <p>{sansJeu.map((l) => `${l.prenom} ${l.nom}`).join(', ')}</p>
-        </details>
       )}
     </Carte>
   )

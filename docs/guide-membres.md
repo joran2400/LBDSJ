@@ -129,14 +129,15 @@ Dans les **Archives du club**, le grand bouton **🧠 Quiz du club** propose 5 q
 Chaque partie contient au moins une question avec une photo des archives.
 Sous le quiz, le **Classement du club** (membres connectés) : le plus de bonnes réponses gagne,
 et à égalité le meilleur pourcentage passe devant.
-Tous les licenciés et sociétaires y figurent automatiquement.
+Tous les licenciés et sociétaires y entrent automatiquement dès leur première partie.
 
 ## Partager un concours ou un événement
 Sur la page d'un événement, le bouton **Partager** envoie le lien par WhatsApp, Facebook, SMS… Un aperçu s'affiche
 avec le titre, la date et le logo du club. (Pas de bouton pour les événements du club réservés à certaines personnes.)
 
-## Il y a 1 an, 2 ans…
+## Souvenez-vous, il y a 1 an, 2 ans…
 Sur l'Accueil, au-dessus du calendrier, un bandeau montre les articles des archives parus le même jour une année passée.
+**Lire** ouvre l'article dans les archives.
 S'il n'y en a pas, le bandeau n'apparaît pas.
 
 ## Visite guidée
