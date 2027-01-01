@@ -26,3 +26,6 @@ import-archives/
 *.xlsx
 *.xls
 *.csv
+
+# Essais locaux de Cloudflare
+.wrangler/

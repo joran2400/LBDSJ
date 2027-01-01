@@ -118,6 +118,17 @@ export function Archives() {
         </label>
       </section>
 
+      {/* Quiz : grand bouton bien visible */}
+      <Link to="/archives/quiz"
+        className="flex items-center gap-4 rounded-2xl p-4 text-white bg-gradient-to-r from-mauve to-mauve-fonce shadow-lg shadow-mauve/30 active:scale-[.99] transition">
+        <span className="w-14 h-14 shrink-0 rounded-2xl bg-white/20 grid place-items-center text-4xl" aria-hidden="true">🧠</span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-xl font-extrabold leading-tight">Quiz du club</span>
+          <span className="block text-sm text-white/90">5 questions sur l'histoire de LBDSJ, à vous de jouer !</span>
+        </span>
+        <IconeChevron taille={24} className="shrink-0" />
+      </Link>
+
       {/* Articles / Photos + bouton admin */}
       <div className="flex items-center justify-between gap-3">
         <div className="inline-flex p-1 rounded-xl bg-mauve-clair" role="group" aria-label="Affichage">
@@ -128,10 +139,7 @@ export function Archives() {
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap justify-end gap-2">
-          <BoutonLien to="/archives/quiz" variante="secondaire">🧠 Quiz</BoutonLien>
-          {role === 'admin' && <BoutonLien to="/archives/nouveau">+ Nouvel article</BoutonLien>}
-        </div>
+        {role === 'admin' && <BoutonLien to="/archives/nouveau">+ Nouvel article</BoutonLien>}
       </div>
 
       {/* Rubriques */}

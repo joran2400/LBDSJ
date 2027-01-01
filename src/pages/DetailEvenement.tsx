@@ -5,6 +5,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { BlocInscription, BlocOfficiel } from '../components/BlocInscription'
 import { BlocPresence, BoutonAgenda, CartePieces } from '../components/BlocsEvenement'
+import { BoutonPartager } from '../components/BoutonPartager'
 import { PastilleDate } from '../components/CarteEvenement'
 import { TexteRiche } from '../components/TexteRiche'
 import { IconeCalendrier, IconeLieu } from '../components/Icones'
@@ -109,7 +110,14 @@ export function DetailEvenement() {
         : type && <BlocInscription evenement={e} type={type} />}
       {!avecInscription(e, type) && <CartePieces evenement={e} />}
       {e.rubrique === 'club' && <BlocPresence evenement={e} />}
-      <BoutonAgenda evenement={e} />
+      <div className="flex flex-wrap gap-2">
+        <BoutonAgenda evenement={e} />
+        {/* Pas de partage d'un événement Club réservé : le lien ne s'ouvrirait pas pour tout le monde. */}
+        {(e.rubrique !== 'club' || e.visibilite === 'tous') && (
+          <BoutonPartager titre={e.titre} url={`/evenement/${e.id}`}
+            texte={`${e.titre} – ${plusieursJours ? `du ${dateLongue(e.date_debut)} au ${dateLongue(e.date_fin!)}` : dateLongue(e.date_debut)}`} />
+        )}
+      </div>
 
       {e.rubrique !== 'club' && blocInformations}
 

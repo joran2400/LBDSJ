@@ -1,12 +1,12 @@
-// Quiz « L'histoire du club » : 10 questions tirées au hasard, écrites à partir des archives.
+// Quiz « L'histoire du club » : 5 questions tirées au hasard, écrites à partir des archives.
 // Ouvert depuis la page Archives (bouton « 🧠 Quiz »), pour tout le monde. Meilleur score gardé sur le téléphone.
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bouton, Carte, Titre } from '../components/ui'
 import { QUESTIONS_QUIZ, type QuestionQuiz } from '../lib/quizQuestions'
 
-const NB = 10
-const CLE_RECORD = 'lbdsj-quiz-record'
+const NB = 5
+const CLE_RECORD = 'lbdsj-quiz-record-5' // (l'ancien record était sur 10)
 
 // Mélange (Fisher-Yates).
 function melanger<T>(l: T[]): T[] {
@@ -15,7 +15,7 @@ function melanger<T>(l: T[]): T[] {
   return a
 }
 
-// Une partie : 10 questions, et l'ordre des réponses mélangé.
+// Une partie : 5 questions, et l'ordre des réponses mélangé.
 function nouvellePartie(): (QuestionQuiz & { ordre: number[] })[] {
   return melanger(QUESTIONS_QUIZ).slice(0, NB).map((q) => ({ ...q, ordre: melanger(q.choix.map((_, i) => i)) }))
 }
@@ -42,9 +42,9 @@ export function Quiz() {
   const suivante = () => { setReponse(null); setN((x) => x + 1) }
   const rejouer = () => { setPartie(nouvellePartie()); setN(0); setScore(0); setReponse(null) }
 
-  const verdict = useMemo(() => score >= 9 ? 'Incollable : vous êtes la mémoire du club ! 🏆'
-    : score >= 7 ? 'Très fort, vous connaissez bien le club ! 👏'
-    : score >= 4 ? 'Pas mal ! Les archives vous attendent pour la revanche.'
+  const verdict = useMemo(() => score >= 5 ? 'Incollable : vous êtes la mémoire du club ! 🏆'
+    : score >= 4 ? 'Très fort, vous connaissez bien le club ! 👏'
+    : score >= 2 ? 'Pas mal ! Les archives vous attendent pour la revanche.'
     : 'À vous les archives pour réviser… 😉', [score])
 
   return (

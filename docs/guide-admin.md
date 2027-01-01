@@ -130,7 +130,7 @@ d'une rubrique (ex. « @arch ») et touchez la rubrique proposée : le texte aff
 ## Points rouges
 Sur l'accueil, le menu et l'espace admin, un **point rouge** signale ce qui est nouveau depuis votre dernière visite :
 nouvelles inscriptions aux concours (avec le nombre par concours), messages, demandes de compte, photos à valider,
-liste d'attente, réservations du boulodrome et prêts de matériel.
+liste d'attente, réservations du boulodrome et prêts de matériel / local.
 - **Liste d'attente 12 Heures** : les personnes dans l'ordre d'arrivée, export Excel/CSV, impression.
 
 ## Messages reçus
@@ -200,8 +200,8 @@ Tout le monde peut les lire, même sans compte.
 - **Fermer le boulodrome** : Boulodrome → **🔒 Fermer le boulodrome…** → un jour ou plusieurs
   jours de suite, **toute la journée, le matin (avant 12h) ou l'après-midi (à partir de 12h)**, avec un motif si vous voulez. Les membres voient « Boulodrome fermé » et ne peuvent plus
   réserver ces créneaux. Bouton **Rouvrir** pour annuler la fermeture.
-- **Prêt de matériel** (onglet de la rubrique Boulodrome) : en bas, **Qui a accès au prêt de
-  matériel ?** → cochez les licenciés ou sociétaires autorisés. Eux seuls (et vous) voient l'onglet.
+- **Matériel / local prêté** (onglet de la rubrique Boulodrome) : en bas, **Qui a accès aux prêts de
+  matériel / local ?** → cochez les licenciés ou sociétaires autorisés. Eux seuls (et vous) voient l'onglet.
   Ils notent ce qui est prêté, combien, à qui (club facultatif) ou « pour moi-même », la date et,
   si on veut, la date de retour prévue (en rouge si elle est dépassée).
   Tableau des **prêts en cours** : le bouton **Rendu** (après confirmation) retire le prêt de la liste ;

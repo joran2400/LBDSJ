@@ -11,5 +11,5 @@
     "isolatedModules": true,
     "types": ["vite/client", "vite-plugin-pwa/client", "@testing-library/jest-dom"]
   },
-  "include": ["src"]
+  "include": ["src", "worker"]
 }

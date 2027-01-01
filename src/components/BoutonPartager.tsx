@@ -26,7 +26,10 @@ export function BoutonPartager({ titre, texte, url, image, libelle = 'Partager' 
       if (navigator.share) {
         setEtat('attente')
         const fichiers = fichier ? [fichier] : undefined
-        await navigator.share({ title: titre, text: texte ? `${texte}\n${lien}` : lien, ...(fichiers ? { files: fichiers } : { url: lien }) })
+        // Sans image, le lien part à part (une seule fois) : WhatsApp et Facebook affichent son aperçu.
+        await navigator.share(fichiers
+          ? { title: titre, text: texte ? `${texte}\n${lien}` : lien, files: fichiers }
+          : { title: titre, text: texte, url: lien })
         setEtat(null)
         return
       }

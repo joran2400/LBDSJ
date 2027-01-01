@@ -1,9 +1,10 @@
 // Discussion du bureau (à la manière d'un groupe WhatsApp) : messages et photos, en direct.
 // Réservée aux personnes choisies par l'admin. Messages effacés au bout de 15 mois.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { ChoixInvites } from '../components/ChoixInvites'
+import { IconePhoto } from '../components/Icones'
 import { Visionneuse } from '../components/Visionneuse'
 import { Bouton, Chargement, Message } from '../components/ui'
 import {
@@ -357,6 +358,12 @@ function Saisie({ authUserId, apresEnvoi }: { authUserId: string; apresEnvoi: (m
     return () => URL.revokeObjectURL(u)
   }, [photo])
 
+  const choisirPhoto = (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]
+    if (f?.type.startsWith('image/')) setPhoto(f)
+    e.target.value = '' // pour pouvoir reprendre la même photo
+  }
+
   // La zone de texte grandit avec le message (5 lignes au plus).
   useLayoutEffect(() => {
     const z = zone.current
@@ -397,13 +404,17 @@ function Saisie({ authUserId, apresEnvoi }: { authUserId: string; apresEnvoi: (m
             className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-black/70 text-white font-bold">×</button>
         </div>
       )}
-      <div className="flex items-end gap-2">
-        <label className="w-11 h-11 shrink-0 grid place-items-center rounded-full bg-white text-mauve ring-1 ring-mauve/30 cursor-pointer" aria-label="Joindre une photo">
+      <div className="flex items-end gap-1.5">
+        {/* Appareil photo : téléphones et tablettes seulement (sur ordinateur, ce serait le même bouton que la galerie) */}
+        <label className="w-11 h-11 shrink-0 hidden pointer-coarse:grid place-items-center rounded-full bg-white text-mauve ring-1 ring-mauve/30 cursor-pointer" aria-label="Prendre une photo">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" />
           </svg>
-          <input type="file" accept="image/*" className="sr-only"
-            onChange={(e) => { const f = e.target.files?.[0]; if (f?.type.startsWith('image/')) setPhoto(f); e.target.value = '' }} />
+          <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={choisirPhoto} />
+        </label>
+        <label className="w-11 h-11 shrink-0 grid place-items-center rounded-full bg-white text-mauve ring-1 ring-mauve/30 cursor-pointer" aria-label="Choisir une photo de la galerie">
+          <IconePhoto taille={22} />
+          <input type="file" accept="image/*" className="sr-only" onChange={choisirPhoto} />
         </label>
         <textarea ref={zone} rows={1} value={texte} maxLength={MAX_TEXTE} onChange={(e) => setTexte(e.target.value)} onKeyDown={touche}
           placeholder="Message" aria-label="Votre message"

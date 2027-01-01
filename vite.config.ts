@@ -1,7 +1,7 @@
 /// <reference types="vitest/config" />
 // Configuration de Vite (l'outil qui construit l'application)
 // et de la PWA (l'application installable sur le téléphone).
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -12,10 +12,27 @@ import { readFileSync } from 'node:fs'
 // et les téléphones prennent forcément la nouvelle version (pas d'ancienne copie en cache).
 const versionNotifications = createHash('sha256').update(readFileSync('public/sw-notifications.js')).digest('hex').slice(0, 10)
 
-export default defineConfig({
+// Adresse et clé PUBLIQUE de la base pour worker/index.ts (aperçu des liens partagés).
+// Ce sont les mêmes valeurs que dans l'application : rien de secret.
+function configApercu(mode: string): Plugin {
+  return {
+    name: 'config-apercu',
+    apply: 'build',
+    generateBundle() {
+      const env = loadEnv(mode, process.cwd(), 'VITE_')
+      this.emitFile({
+        type: 'asset', fileName: 'apercu.json',
+        source: JSON.stringify({ url: env.VITE_SUPABASE_URL, cle: env.VITE_SUPABASE_ANON_KEY }),
+      })
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     tailwindcss(),
+    configApercu(mode),
     VitePWA({
       registerType: 'autoUpdate', // l'application se met à jour toute seule
       includeAssets: ['logo.jpg', 'apple-touch-icon.png'],
@@ -42,7 +59,8 @@ export default defineConfig({
         importScripts: [`sw-notifications.js?v=${versionNotifications}`],
         globPatterns: ['**/*.{js,css,html,png,jpg,svg,webmanifest}'],
         // Lecteur PDF (Documents) : chargé seulement à l'ouverture d'un document, pas gardé d'avance.
-        globIgnores: ['**/pdf-*.js', '**/pdf.worker*'],
+        // Image des liens partagés : pour WhatsApp et Facebook seulement.
+        globIgnores: ['**/pdf-*.js', '**/pdf.worker*', '**/partage.jpg'],
         runtimeCaching: [
           {
             // Lectures publiques (événements, types, page 12 Heures, archives, actualité, mur) :
@@ -131,4 +149,4 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
   },
-})
+}))

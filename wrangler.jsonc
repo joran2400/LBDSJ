@@ -1,0 +1,15 @@
+// Mise en ligne sur Cloudflare (Worker « lbdsj », reconstruit à chaque envoi sur GitHub).
+{
+  "name": "lbdsj",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "keep_vars": true, // garder les variables réglées dans le tableau de bord
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Seules ces adresses passent par le programme ; tout le reste est envoyé directement.
+    "run_worker_first": ["/evenement/*", "/12-heures", "/12-heures/"]
+  }
+}

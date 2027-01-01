@@ -25,7 +25,7 @@ Le logo du club apparaît sur l'écran d'accueil : il suffit de toucher l'icône
 ## Les boutons du bas de l'écran
 | Bouton | À quoi il sert |
 |---|---|
-| **Accueil** | le prochain événement et mes inscriptions à venir |
+| **Accueil** | l'actualité du club, les raccourcis et les prochaines dates du calendrier |
 | **Calendrier** | tous les événements (« Tout ») ou une rubrique ; « Liste » ou « Mois » ; toucher un événement pour le détail |
 | **12 Heures** | tout sur les 12 Heures Boulistes, et la liste d'attente |
 | **Inscriptions** | mes concours (inscrit par moi ou par un coéquipier) |
@@ -71,9 +71,9 @@ affiche le règlement dans l'application.
 - Couleurs : **blanc** libre, **violet** occupé (le chiffre = nombre de personnes), **vert** mes créneaux,
   **orange** concours à Mauves (boulodrome pas disponible), **gris foncé** fermé par le club, **gris clair** passé.
 
-**Prêt de matériel** (seulement si l'admin m'y a donné accès) : onglet **Prêt de matériel**.
+**Matériel / local prêté** (seulement si l'admin m'y a donné accès) : onglet **Matériel / local prêté**.
 Je note ce que je prête, combien (facultatif), à qui (club facultatif) et la date, avec si je veux la date de
-retour prévue — ou je coche « Je l'emprunte pour moi-même ». Quand le matériel revient, je touche
+retour prévue — ou je coche « Je l'emprunte pour moi-même ». Quand le matériel ou le local est rendu, je touche
 **Rendu** en face de mon prêt et je confirme : le prêt disparaît de la liste.
 
 ## Événements du club : présent / absent
@@ -124,5 +124,14 @@ Quand le club pose une question (menu, date, idée…), elle apparaît sur l'**A
 Le jour de l'anniversaire d'un licencié, l'Accueil affiche « Joyeux anniversaire à … 🎂 » (jamais l'âge), et les licenciés reçoivent une notification vers 9 h.
 
 ## Quiz sur l'histoire du club
-Dans les **Archives du club**, le bouton **🧠 Quiz** propose 10 questions tirées au hasard sur l'histoire du club
+Dans les **Archives du club**, le grand bouton **🧠 Quiz du club** propose 5 questions tirées au hasard sur l'histoire du club
 (championnats de France, 12 Heures, vie du club…). Votre meilleur score est gardé sur votre téléphone.
+
+## Partager un concours ou un événement
+Sur la page d'un événement, le bouton **Partager** envoie le lien par WhatsApp, Facebook, SMS… Un aperçu s'affiche
+avec le titre, la date et le logo du club. (Pas de bouton pour les événements du club réservés à certaines personnes.)
+
+## Mes badges
+Menu → **Mon compte**, tout en bas : **Badges obtenus** (concours joués, jours au boulodrome, événements du club,
+ouverture régulière de l'application, vétéran…). **Badges à gagner** montre où j'en suis. Je suis seul à voir mes badges.
+Les concours et le boulodrome sont comptés par saison (du 1er septembre au 31 août) ; un badge obtenu reste acquis.

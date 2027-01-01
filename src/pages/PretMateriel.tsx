@@ -1,4 +1,4 @@
-// Prêt de matériel : onglet de la rubrique « Boulodrome ».
+// Matériel / local prêté : onglet de la rubrique « Boulodrome ».
 // Visible seulement par les personnes choisies par l'admin (et l'admin).
 //  - noter un prêt : quoi, combien, à qui (personne extérieure, ou « pour nous-mêmes »), date ;
 //  - tableau des prêts en cours, avec un bouton « Rendu » (pour la personne qui a créé
@@ -66,7 +66,7 @@ export function PretMateriel() {
     : `${p.emprunteur_prenom ?? ''}${p.emprunteur_nom ? ` (${p.emprunteur_nom})` : ''}`)
   const peutRendre = (p: Pret) => admin || p.cree_par === profil?.id
 
-  // Matériel rendu : le prêt est supprimé (pas d'historique).
+  // Matériel ou local rendu : le prêt est supprimé (pas d'historique).
   const rendre = async (p: Pret) => {
     setErreur(null)
     const { data, error } = await supabase.from('prets_materiel').delete().eq('id', p.id).select('id')
@@ -84,7 +84,7 @@ export function PretMateriel() {
 
       <Carte className="flex flex-col gap-3">
         <h2 className="text-lg font-extrabold text-mauve">Prêts en cours ({enCours.length})</h2>
-        {prets && enCours.length === 0 && <p className="text-gray-700">Aucun matériel prêté en ce moment.</p>}
+        {prets && enCours.length === 0 && <p className="text-gray-700">Aucun matériel ni local prêté en ce moment.</p>}
         {enCours.length > 0 && (
           <TableauPrets prets={enCours} aQui={aQui} nomMembre={nomMembre} peutRendre={peutRendre} rendre={rendre}
             nouveau={(p) => !!depuis && p.created_at > depuis && p.cree_par !== profil?.id} />
@@ -126,7 +126,7 @@ function TableauPrets({ prets, aQui, nomMembre, peutRendre, rendre, nouveau }: {
     if (aConfirmer === p.id) {
       return (
         <span className="inline-flex flex-col items-stretch gap-1">
-          <span className="text-xs font-bold text-mauve-nuit text-center">Matériel rendu ?</span>
+          <span className="text-xs font-bold text-mauve-nuit text-center">Bien rendu ?</span>
           <span className="inline-flex gap-1">
             <button type="button" onClick={() => { setAConfirmer(null); rendre(p) }}
               className="min-h-10 px-3 rounded-full bg-mauve text-white text-sm font-bold">Oui</button>
@@ -167,7 +167,7 @@ function TableauPrets({ prets, aQui, nomMembre, peutRendre, rendre, nouveau }: {
       <table className="hidden md:table w-full text-left">
         <thead className="text-sm text-gray-600">
           <tr className="border-b border-mauve/15">
-            <th className="py-2 pr-3 font-semibold">Matériel</th>
+            <th className="py-2 pr-3 font-semibold">Matériel / local</th>
             <th className="py-2 pr-3 font-semibold">Quantité</th>
             <th className="py-2 pr-3 font-semibold">Prêté à</th>
             <th className="py-2 pr-3 font-semibold">Date du prêt</th>
@@ -214,9 +214,9 @@ function NouveauPret({ apres }: { apres: () => void }) {
     e.preventDefault()
     setErreur(null); setSucces(null)
     const q = quantite.trim() ? Number(quantite) : null
-    if (!materiel.trim()) { setErreur('Indiquez le matériel prêté.'); return }
+    if (!materiel.trim()) { setErreur('Indiquez le matériel ou le local prêté.'); return }
     if (q !== null && (!Number.isInteger(q) || q < 1 || q > 1000)) { setErreur('Le nombre doit être un nombre entier (au moins 1).'); return }
-    if (!pourNous && !prenom.trim()) { setErreur('Indiquez à qui le matériel est prêté.'); return }
+    if (!pourNous && !prenom.trim()) { setErreur('Indiquez à qui vous le prêtez.'); return }
     if (!date) { setErreur('Indiquez la date du prêt.'); return }
     if (retour && retour < date) { setErreur('Le retour prévu doit être après la date du prêt.'); return }
     setEnvoi(true)
@@ -237,8 +237,8 @@ function NouveauPret({ apres }: { apres: () => void }) {
       <form onSubmit={enregistrer} className="flex flex-col gap-3" noValidate>
         <h2 className="text-lg font-extrabold text-mauve">Noter un prêt</h2>
         <div className="grid grid-cols-[1fr_6rem] items-end gap-3">
-          <Champ libelle="Matériel prêté" required maxLength={200} value={materiel}
-            onChange={(e) => setMateriel(e.target.value)} placeholder="Ex. : tables, chaises…" />
+          <Champ libelle="Matériel / local prêté" required maxLength={200} value={materiel}
+            onChange={(e) => setMateriel(e.target.value)} placeholder="Ex. : tables, chaises, local…" />
           <Champ libelle="Combien" type="number" inputMode="numeric" min={1} max={1000} value={quantite} placeholder="facultatif"
             onChange={(e) => setQuantite(e.target.value)} />
         </div>
@@ -263,7 +263,7 @@ function NouveauPret({ apres }: { apres: () => void }) {
 }
 
 // ---------------------------------------------------------------------
-// Admin : qui a accès au prêt de matériel (liste à cocher)
+// Admin : qui a accès aux prêts (liste à cocher)
 // ---------------------------------------------------------------------
 function Responsables({ membres }: { membres: MembreClub[] }) {
   const [choisis, setChoisis] = useState<Set<string> | null>(null)
@@ -295,7 +295,7 @@ function Responsables({ membres }: { membres: MembreClub[] }) {
   return (
     <Carte className="flex flex-col gap-3">
       <div>
-        <h2 className="text-lg font-extrabold text-mauve">Qui a accès au prêt de matériel ?</h2>
+        <h2 className="text-lg font-extrabold text-mauve">Qui a accès aux prêts de matériel / local ?</h2>
         <p className="text-sm text-gray-700">
           Cochez les licenciés ou sociétaires qui peuvent voir cet onglet et noter des prêts ({nb} choisi{nb > 1 ? 's' : ''}).
           Visible par vous seul.

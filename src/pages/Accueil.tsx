@@ -1,4 +1,4 @@
-// Accueil : bandeau de bienvenue, prochain événement mis en avant, raccourcis,
+// Accueil : bandeau de bienvenue avec l'actualité, raccourcis,
 // puis les prochains rendez-vous du calendrier.
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -29,7 +29,6 @@ export function Accueil() {
 
   // Les prochains événements, toutes rubriques confondues (y compris celui en cours aujourd'hui).
   const aVenir = evenements ? trierParDate(evenements.filter((e) => !estPasse(e))) : []
-  const [prochain, ...suivants] = aVenir
   const typeDe = (e: Evenement) => types?.find((t) => t.code === e.type_code)
 
   const tuiles = tuilesAccueil(role)
@@ -37,7 +36,7 @@ export function Accueil() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Bandeau de bienvenue : actualité choisie par l'admin, puis prochain événement */}
+      {/* Bandeau de bienvenue : actualité choisie par l'admin */}
       <section className="-mx-4 -mt-5 px-4 pt-5 pb-6 bg-gradient-to-b from-mauve to-mauve-fonce text-white rounded-b-[2rem] shadow-lg shadow-mauve/20">
         <p className="inline-flex items-center gap-2 rounded-full bg-white/15 ring-1 ring-white/25 px-3 py-1 text-[13px] font-semibold text-white/95 mb-2">
           <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-white/80" />
@@ -49,16 +48,8 @@ export function Accueil() {
 
         <div className="mt-4">
           <BlocActualite evenements={evenements}
-            carteEvenement={(e) => <ProchainEvenement e={e} etat={etatInscriptions(e, typeDe(e))} />} />
+            carteEvenement={(e) => <GrandeCarteEvenement e={e} etat={etatInscriptions(e, typeDe(e))} />} />
         </div>
-
-        <h2 className="mt-5 mb-2 text-xs font-bold uppercase tracking-wider text-white/75">Prochain rendez-vous</h2>
-        {erreur && <Message type="erreur">{erreur}</Message>}
-        {!evenements && !erreur && <Chargement />}
-        {evenements && !prochain && (
-          <p className="rounded-2xl bg-white/10 ring-1 ring-white/20 p-4">Aucun événement à venir pour le moment.</p>
-        )}
-        {prochain && <ProchainEvenement e={prochain} etat={etatInscriptions(prochain, typeDe(prochain))} />}
       </section>
 
       {message && <Message type="succes">{message}</Message>}
@@ -110,9 +101,11 @@ export function Accueil() {
         )}
       </section>
 
-      {suivants.length > 0 && (
+      {erreur && <Message type="erreur">{erreur}</Message>}
+      {!evenements && !erreur && <Chargement />}
+      {aVenir.length > 0 && (
         <Section titre="Calendrier" lien={{ vers: '/calendrier', texte: 'Tout voir' }}>
-          {suivants.slice(0, 4).map((e) => <CarteEvenement key={e.id} evenement={e} type={typeDe(e)} avecRubrique />)}
+          {aVenir.slice(0, 4).map((e) => <CarteEvenement key={e.id} evenement={e} type={typeDe(e)} avecRubrique />)}
         </Section>
       )}
     </div>
@@ -135,8 +128,8 @@ function Section({ titre, lien, children }: { titre: string; lien?: { vers: stri
   )
 }
 
-// Grande carte blanche du prochain événement, posée sur le bandeau mauve.
-function ProchainEvenement({ e, etat }: { e: Evenement; etat: string | null }) {
+// Grande carte blanche de l'événement mis en actualité, posée sur le bandeau mauve.
+function GrandeCarteEvenement({ e, etat }: { e: Evenement; etat: string | null }) {
   return (
     <Link
       to={`/evenement/${e.id}`}

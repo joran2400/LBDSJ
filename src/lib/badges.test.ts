@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest'
+import { trierBadges, type CompteursBadges } from './badges'
+import { QUESTIONS_QUIZ } from './quizQuestions'
+
+const zero: CompteursBadges = { concours_saison: 0, concours_record: 0, boulodrome_saison: 0, boulodrome_record: 0, club: 0, visites: 0, veteran: false }
+const noms = (c: Partial<CompteursBadges>) => trierBadges({ ...zero, ...c }).obtenus.map((b) => b.nom)
+
+describe('badges', () => {
+  it('rien au départ, et « Vétéran » n\'est pas proposé à gagner', () => {
+    expect(noms({})).toEqual([])
+    expect(trierBadges(zero).aGagner.map((b) => b.nom)).not.toContain('Vétéran')
+  })
+  it('donne les badges au bon seuil', () => {
+    expect(noms({ concours_record: 9 })).toEqual(['Première partie', 'Compétiteur'])
+    expect(noms({ concours_record: 10 })).toContain('Grand compétiteur')
+    expect(noms({ visites: 29 })).toEqual([])
+    expect(noms({ visites: 30 })).toEqual(['Accro à l\'appli'])
+    expect(noms({ veteran: true })).toEqual(['Vétéran'])
+  })
+  it('un badge gagné une autre saison reste acquis, la progression repart de la saison en cours', () => {
+    const r = trierBadges({ ...zero, concours_record: 6, concours_saison: 2 })
+    expect(r.obtenus.map((b) => b.nom)).toContain('Compétiteur')
+    expect(r.aGagner.find((b) => b.seuil === 10 && b.nom === 'Grand compétiteur')?.fait).toBe(2)
+  })
+})
+
+describe('questions du quiz', () => {
+  it('sont complètes et sans doublon', () => {
+    expect(new Set(QUESTIONS_QUIZ.map((q) => q.question)).size).toBe(QUESTIONS_QUIZ.length)
+    for (const q of QUESTIONS_QUIZ) {
+      expect(new Set(q.choix).size, q.question).toBe(4)
+      expect(q.choix[q.bonne], q.question).toBeTruthy()
+      expect(q.explication).not.toBe('')
+    }
+  })
+})
