@@ -199,7 +199,7 @@ Tout le monde peut les lire, même sans compte.
 - **Fermer le boulodrome** : Boulodrome → **🔒 Fermer le boulodrome…** → un jour ou plusieurs
   jours de suite, **toute la journée, le matin (avant 12h) ou l'après-midi (à partir de 12h)**, avec un motif si vous voulez. Les membres voient « Boulodrome fermé » et ne peuvent plus
   réserver ces créneaux. Bouton **Rouvrir** pour annuler la fermeture.
-- **Matériel prêté** (onglet de la rubrique Boulodrome) : en bas, **Qui a accès aux prêts de
+- **Prêt de matériel** (onglet de la rubrique Boulodrome) : en bas, **Qui a accès aux prêts de
   matériel / local ?** → cochez les licenciés ou sociétaires autorisés. Eux seuls (et vous) voient l'onglet.
   Ils notent ce qui est prêté, combien, à qui (club facultatif) ou « pour moi-même », la date et,
   si on veut, la date de retour prévue (en rouge si elle est dépassée).

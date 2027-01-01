@@ -71,7 +71,7 @@ affiche le règlement dans l'application.
 - Couleurs : **blanc** libre, **violet** occupé (le chiffre = nombre de personnes), **vert** mes créneaux,
   **orange** concours à Mauves (boulodrome pas disponible), **gris foncé** fermé par le club, **gris clair** passé.
 
-**Matériel / local prêté** (seulement si l'admin m'y a donné accès) : onglet **Matériel prêté**.
+**Matériel / local prêté** (seulement si l'admin m'y a donné accès) : onglet **Prêt de matériel**.
 Je note ce que je prête, combien (facultatif), à qui (club facultatif) et la date, avec si je veux la date de
 retour prévue — ou je coche « Je l'emprunte pour moi-même ». Quand le matériel ou le local est rendu, je touche
 **Rendu** en face de mon prêt et je confirme : le prêt disparaît de la liste.

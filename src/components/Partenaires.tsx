@@ -18,12 +18,18 @@ function usePartenaires() {
   return { liste, recharger: charger }
 }
 
+// Texte du bouton, selon l'adresse du partenaire.
+const estFacebook = (lien: string) => /^https?:\/\/([\w-]+\.)*(facebook\.com|fb\.com|fb\.me)(\/|$)/i.test(lien)
+
 export function BlocPartenaires() {
   const { liste } = usePartenaires()
   if (!liste?.length) return null
   return (
     <Carte>
-      <h2 className="text-lg font-extrabold text-mauve mb-3">Nos partenaires</h2>
+      <h2 className="text-lg font-extrabold text-mauve">Nos partenaires</h2>
+      <p className="text-sm text-gray-600 mb-3">
+        Ils soutiennent le club{liste.some((p) => p.lien) ? ' : touchez un partenaire pour le découvrir.' : '.'}
+      </p>
       <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         {liste.map((p) => {
           const contenu = (
@@ -35,13 +41,22 @@ export function BlocPartenaires() {
               </span>
               <span className="font-bold text-sm text-center leading-tight text-mauve-nuit">{p.nom}</span>
               {p.texte && <span className="text-xs text-center text-gray-600 leading-snug">{p.texte}</span>}
+              {p.lien && (
+                <span className="mt-auto inline-flex items-center justify-center gap-1.5 min-h-8 px-3 rounded-full bg-gradient-to-r from-mauve to-mauve-fonce text-white text-xs font-bold shadow-sm shadow-mauve/30">
+                  {estFacebook(p.lien) ? 'Voir sa page' : 'Visiter le site'}
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+                    className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                    <path d="M7 17L17 7M9 7h8v8" />
+                  </svg>
+                </span>
+              )}
             </>
           )
           const style = 'h-full flex flex-col items-center gap-1.5 rounded-2xl bg-mauve-pale ring-1 ring-mauve/10 p-2.5'
           return (
             <li key={p.id}>
               {p.lien
-                ? <a href={p.lien} target="_blank" rel="noreferrer" className={`${style} hover:ring-mauve/40 transition`}>{contenu}</a>
+                ? <a href={p.lien} target="_blank" rel="noreferrer" className={`${style} group shadow-sm hover:shadow-md hover:ring-mauve/40 active:scale-[.97] transition`}>{contenu}</a>
                 : <div className={style}>{contenu}</div>}
             </li>
           )

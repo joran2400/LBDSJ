@@ -5,7 +5,7 @@
 //    (30 min, 1h, 1h30…), plusieurs personnes par créneau et tout le monde voit qui vient ;
 //  - couleurs : libre, réservé, ma réservation, concours à Mauves (boulodrome pas disponible), fermé, passé ;
 //  - l'admin ferme le boulodrome (journée / matin / après-midi), ou rouvre un jour de concours à Mauves.
-// Onglet « Matériel prêté » : seulement pour les personnes choisies par l'admin (voir PretMateriel).
+// Onglet « Prêt de matériel » : seulement pour les personnes choisies par l'admin (voir PretMateriel).
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/Auth'
 import { Bouton, CaseACocher, Carte, Champ, Message, Titre } from '../components/ui'
@@ -37,7 +37,7 @@ export function Boulodrome() {
 
   const onglets = peutMateriel && (
     <div role="tablist" className="grid grid-cols-2 gap-1.5 rounded-2xl bg-mauve-pale p-1">
-      {([['occupation', 'Occupation', nouveautes.boulodrome], ['materiel', 'Matériel prêté', nouveautes.materiel]] as const).map(([code, libelle, n]) => (
+      {([['occupation', 'Occupation', nouveautes.boulodrome], ['materiel', 'Prêt de matériel', nouveautes.materiel]] as const).map(([code, libelle, n]) => (
         <button key={code} type="button" role="tab" aria-selected={onglet === code} onClick={() => setOnglet(code)}
           className={`min-h-11 rounded-xl font-bold transition inline-flex items-center justify-center gap-2 ${onglet === code ? 'bg-mauve text-white shadow' : 'text-mauve hover:bg-white'}`}>
           {libelle}
