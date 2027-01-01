@@ -71,7 +71,7 @@ affiche le règlement dans l'application.
 - Couleurs : **blanc** libre, **violet** occupé (le chiffre = nombre de personnes), **vert** mes créneaux,
   **orange** concours à Mauves (boulodrome pas disponible), **gris foncé** fermé par le club, **gris clair** passé.
 
-**Matériel / local prêté** (seulement si l'admin m'y a donné accès) : onglet **Matériel / local prêté**.
+**Matériel / local prêté** (seulement si l'admin m'y a donné accès) : onglet **Matériel prêté**.
 Je note ce que je prête, combien (facultatif), à qui (club facultatif) et la date, avec si je veux la date de
 retour prévue — ou je coche « Je l'emprunte pour moi-même ». Quand le matériel ou le local est rendu, je touche
 **Rendu** en face de mon prêt et je confirme : le prêt disparaît de la liste.
@@ -133,5 +133,5 @@ avec le titre, la date et le logo du club. (Pas de bouton pour les événements 
 
 ## Mes badges
 Menu → **Mon compte**, tout en bas : **Badges obtenus** (concours joués, jours au boulodrome, événements du club,
-ouverture régulière de l'application, vétéran…). **Badges à gagner** montre où j'en suis. Je suis seul à voir mes badges.
+quiz, ouverture régulière de l'application, vétéran…). **Badges à gagner** montre où j'en suis. Je suis seul à voir mes badges.
 Les concours et le boulodrome sont comptés par saison (du 1er septembre au 31 août) ; un badge obtenu reste acquis.

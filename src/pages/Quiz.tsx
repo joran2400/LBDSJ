@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bouton, Carte, Titre } from '../components/ui'
+import { useAuth } from '../auth/Auth'
+import { noterQuiz } from '../lib/badges'
 import { QUESTIONS_QUIZ, type QuestionQuiz } from '../lib/quizQuestions'
 
 const NB = 5
@@ -22,6 +24,7 @@ function nouvellePartie(): (QuestionQuiz & { ordre: number[] })[] {
 
 export function Quiz() {
   useEffect(() => { document.title = 'Quiz du club – Boule du St Joseph' }, [])
+  const { profil } = useAuth()
   const [partie, setPartie] = useState(nouvellePartie)
   const [n, setN] = useState(0)
   const [reponse, setReponse] = useState<number | null>(null)
@@ -39,7 +42,10 @@ export function Quiz() {
     setReponse(i)
     if (i === q.bonne) setScore((s) => s + 1)
   }
-  const suivante = () => { setReponse(null); setN((x) => x + 1) }
+  const suivante = () => {
+    if (n + 1 === partie.length && profil) noterQuiz(score) // partie finie : compte pour les badges
+    setReponse(null); setN((x) => x + 1)
+  }
   const rejouer = () => { setPartie(nouvellePartie()); setN(0); setScore(0); setReponse(null) }
 
   const verdict = useMemo(() => score >= 5 ? 'Incollable : vous êtes la mémoire du club ! 🏆'

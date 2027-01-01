@@ -11,6 +11,8 @@ export type CompteursBadges = {
   club: number               // présences aux événements Club
   visites: number            // jours où l'application a été ouverte
   veteran: boolean
+  quiz?: number              // parties du quiz terminées
+  quiz_parfaits?: number     // parties sans faute (5 / 5)
 }
 
 type Badge = { icone: string; nom: string; detail: string; seuil: number; atteint: (c: CompteursBadges) => number; enCours?: (c: CompteursBadges) => number; cache?: boolean }
@@ -24,6 +26,11 @@ export const BADGES: Badge[] = [
   { icone: '🎉', nom: 'Toujours partant', detail: 'Présent à 5 événements du club', seuil: 5, atteint: (c) => c.club },
   { icone: '📱', nom: 'Accro à l\'appli', detail: 'Application ouverte 30 jours', seuil: 30, atteint: (c) => c.visites },
   { icone: '🚀', nom: 'Toujours connecté', detail: 'Application ouverte 100 jours', seuil: 100, atteint: (c) => c.visites },
+  { icone: '🧠', nom: 'Curieux', detail: '1 quiz terminé', seuil: 1, atteint: (c) => c.quiz ?? 0 },
+  { icone: '📚', nom: 'Élève assidu', detail: '10 quiz terminés', seuil: 10, atteint: (c) => c.quiz ?? 0 },
+  { icone: '📜', nom: 'Historien du club', detail: '50 quiz terminés', seuil: 50, atteint: (c) => c.quiz ?? 0 },
+  { icone: '💯', nom: 'Sans faute', detail: 'Un quiz réussi 5 / 5', seuil: 1, atteint: (c) => c.quiz_parfaits ?? 0 },
+  { icone: '👑', nom: 'Mémoire du club', detail: '10 quiz réussis 5 / 5', seuil: 10, atteint: (c) => c.quiz_parfaits ?? 0 },
   // Dépend de l'âge : jamais affiché dans « à gagner ».
   { icone: '🎖️', nom: 'Vétéran', detail: 'Joueur vétéran du club', seuil: 1, atteint: (c) => (c.veteran ? 1 : 0), cache: true },
 ]
@@ -33,6 +40,11 @@ export function trierBadges(c: CompteursBadges) {
     obtenus: BADGES.filter((b) => b.atteint(c) >= b.seuil),
     aGagner: BADGES.filter((b) => b.atteint(c) < b.seuil && !b.cache).map((b) => ({ ...b, fait: (b.enCours ?? b.atteint)(c) })),
   }
+}
+
+// Membre : une partie du quiz vient d'être terminée (hors connexion, elle n'est pas comptée).
+export function noterQuiz(score: number) {
+  void supabase.rpc('noter_quiz', { p_score: score }).then(() => undefined)
 }
 
 export function useMesBadges(): CompteursBadges | null {

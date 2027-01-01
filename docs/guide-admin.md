@@ -173,9 +173,8 @@ nouvel article ou nouvelles photos, affiche / tirage / informations des 12 Heure
   **12 Heures** (décochée par défaut, à cocher pour une vraie nouveauté).
 - Quand vous validez une demande de compte, la personne est prévenue (si elle l'a demandé).
 - Sur iPhone, les notifications ne marchent que si l'application est installée sur l'écran d'accueil.
-- **Tester** (Mon compte) : une notification d'essai arrive 10 secondes plus tard ; fermez l'application
-  pour vérifier qu'elle arrive bien. Si elle n'arrive qu'en rouvrant l'application, suivez les conseils
-  « Les notifications arrivent en retard ? » (économie de batterie d'Android).
+- Si les notifications n'arrivent qu'en rouvrant l'application : Mon compte → « Les notifications arrivent en
+  retard ? » (économie de batterie d'Android).
 
 ## Archives du club
 
@@ -200,7 +199,7 @@ Tout le monde peut les lire, même sans compte.
 - **Fermer le boulodrome** : Boulodrome → **🔒 Fermer le boulodrome…** → un jour ou plusieurs
   jours de suite, **toute la journée, le matin (avant 12h) ou l'après-midi (à partir de 12h)**, avec un motif si vous voulez. Les membres voient « Boulodrome fermé » et ne peuvent plus
   réserver ces créneaux. Bouton **Rouvrir** pour annuler la fermeture.
-- **Matériel / local prêté** (onglet de la rubrique Boulodrome) : en bas, **Qui a accès aux prêts de
+- **Matériel prêté** (onglet de la rubrique Boulodrome) : en bas, **Qui a accès aux prêts de
   matériel / local ?** → cochez les licenciés ou sociétaires autorisés. Eux seuls (et vous) voient l'onglet.
   Ils notent ce qui est prêté, combien, à qui (club facultatif) ou « pour moi-même », la date et,
   si on veut, la date de retour prévue (en rouge si elle est dépassée).

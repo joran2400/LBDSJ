@@ -3,7 +3,7 @@
 -- =====================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(11);
 
 delete from public.registrations;
 delete from public.events;
@@ -42,11 +42,16 @@ select is((select concours_saison from public.mes_badges()), 1, 'Saison : ni le 
 select is((select concours_record from public.mes_badges()), 2, 'Record : la meilleure saison');
 select is((select boulodrome_saison from public.mes_badges()), 1, 'Boulodrome : des jours, pas des créneaux');
 select is((select visites from public.mes_badges()), 2, 'Application : des jours, pas des téléphones');
+select lives_ok($$ select public.noter_quiz(5), public.noter_quiz(3) $$, 'Quiz : deux parties notées');
+select is((select quiz || '/' || quiz_parfaits from public.mes_badges()), '2/1', 'Quiz : 2 parties, 1 sans faute');
+select throws_ok($$ select public.noter_quiz(6) $$, 'P0001', 'Score incorrect.', 'Quiz : score impossible refusé');
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000c180","role":"authenticated"}';
-select is((select visites + concours_record + boulodrome_record from public.mes_badges()), 0, 'Un autre membre : seulement les siens');
+select is((select quiz + visites + concours_record + boulodrome_record from public.mes_badges()), 0, 'Un autre membre : seulement les siens');
 select is((select count(*)::int from public.mes_badges()), 1, 'Toujours une ligne pour un membre');
 set local role anon;
 select throws_ok($$ select * from public.mes_badges() $$, '42501', null, 'Visiteur : refusé');
+
+select throws_ok($$ select public.noter_quiz(5) $$, '42501', null, 'Visiteur : quiz non noté');
 
 select * from finish();
 rollback;

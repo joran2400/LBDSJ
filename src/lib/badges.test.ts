@@ -15,6 +15,7 @@ describe('badges', () => {
     expect(noms({ concours_record: 10 })).toContain('Grand compétiteur')
     expect(noms({ visites: 29 })).toEqual([])
     expect(noms({ visites: 30 })).toEqual(['Accro à l\'appli'])
+    expect(noms({ quiz: 10, quiz_parfaits: 1 })).toEqual(['Curieux', 'Élève assidu', 'Sans faute'])
     expect(noms({ veteran: true })).toEqual(['Vétéran'])
   })
   it('un badge gagné une autre saison reste acquis, la progression repart de la saison en cours', () => {
