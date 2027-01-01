@@ -58,8 +58,15 @@ body {
 @keyframes fondu { from { opacity: 0; } to { opacity: 1; } }
 .anim-tiroir { animation: glisser-gauche .22s ease-out; }
 .anim-fondu { animation: fondu .2s ease-out; }
+/* Nouveau badge : il « saute » dans la fenêtre, avec une pluie de confettis. */
+@keyframes badge { 0% { opacity: 0; transform: scale(.4) rotate(-8deg); } 70% { transform: scale(1.08) rotate(2deg); } 100% { opacity: 1; transform: none; } }
+@keyframes confetti { from { transform: translateY(-5vh) rotate(0); opacity: 1; } to { transform: translateY(105vh) rotate(720deg); opacity: .4; } }
+.anim-badge { animation: badge .5s ease-out both; }
+.confettis { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.confettis span { position: absolute; top: -12px; width: 9px; height: 13px; border-radius: 2px; animation: confetti 2.4s ease-in both; }
 @media (prefers-reduced-motion: reduce) {
-  .anim-tiroir, .anim-fondu { animation: none; }
+  .confettis { display: none; }
+  .anim-tiroir, .anim-fondu, .anim-badge { animation: none; }
 }
 
 /* Impression : on cache la navigation et les boutons. */

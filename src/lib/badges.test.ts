@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { trierBadges, type CompteursBadges } from './badges'
+import { rangs, trierBadges, type CompteursBadges } from './badges'
 import { QUESTIONS_QUIZ } from './quizQuestions'
 
 const zero: CompteursBadges = { concours_saison: 0, concours_record: 0, boulodrome_saison: 0, boulodrome_record: 0, club: 0, visites: 0, veteran: false }
@@ -25,9 +25,16 @@ describe('badges', () => {
   })
 })
 
+describe('classement du quiz', () => {
+  it('donne le même rang aux ex æquo', () => {
+    const l = (bonnes: number, questions: number) => ({ prenom: '', nom: '', bonnes, questions, moi: false })
+    expect(rangs([l(10, 10), l(5, 5), l(5, 5), l(3, 5)]).map((x) => x.rang)).toEqual([1, 2, 2, 4])
+  })
+})
+
 describe('questions du quiz', () => {
   it('sont complètes et sans doublon', () => {
-    expect(new Set(QUESTIONS_QUIZ.map((q) => q.question)).size).toBe(QUESTIONS_QUIZ.length)
+    expect(new Set(QUESTIONS_QUIZ.map((q) => q.question + (q.photo ?? ''))).size).toBe(QUESTIONS_QUIZ.length)
     for (const q of QUESTIONS_QUIZ) {
       expect(new Set(q.choix).size, q.question).toBe(4)
       expect(q.choix[q.bonne], q.question).toBeTruthy()

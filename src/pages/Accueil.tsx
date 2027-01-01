@@ -15,6 +15,7 @@ import { nouveautesDe, useNouveautes } from '../lib/nouveautes'
 import { PointRouge } from '../components/MiseEnPage'
 import { CarteSondage } from '../components/CarteSondage'
 import { estOuvert, useSondages } from '../lib/sondages'
+import { useSouvenirs } from '../lib/ilYA'
 import { supabase } from '../lib/supabase'
 import {
   COULEURS_RUBRIQUE, estPasse, etatInscriptions, libelleRubrique, trierParDate, useEvenements, useTypesEvenements, type Evenement,
@@ -101,6 +102,8 @@ export function Accueil() {
         )}
       </section>
 
+      <IlYA />
+
       {erreur && <Message type="erreur">{erreur}</Message>}
       {!evenements && !erreur && <Chargement />}
       {aVenir.length > 0 && (
@@ -155,6 +158,29 @@ function GrandeCarteEvenement({ e, etat }: { e: Evenement; etat: string | null }
       </div>
       <IconeChevron taille={20} className="text-mauve shrink-0" />
     </Link>
+  )
+}
+
+// Bandeau fin « Il y a 6 ans… » : articles des archives parus le même jour (se fait glisser s'il y en a plusieurs).
+function IlYA() {
+  const souvenirs = useSouvenirs()
+  if (!souvenirs.length) return null
+  return (
+    <section aria-label="Ce jour-là dans les archives" className="-mx-4 px-4 -my-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ul className="flex gap-2 w-max min-w-full">
+        {souvenirs.map((s) => (
+          <li key={s.id} className={souvenirs.length === 1 ? 'flex-1' : ''}>
+            <Link to={`/archives/${s.id}`} className="flex items-center gap-2 h-10 px-3 rounded-full bg-mauve-clair text-sm text-mauve-nuit whitespace-nowrap hover:ring-1 hover:ring-mauve/40">
+              <span aria-hidden="true">🕰️</span>
+              <b className="text-mauve">Il y a {s.ans} an{s.ans > 1 && 's'}</b>
+              <span className="max-w-52 truncate">{s.titre}</span>
+              {s.exemple && <span className="text-xs text-gray-600">(exemple)</span>}
+              <IconeChevron taille={14} className="ml-auto shrink-0 text-mauve" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

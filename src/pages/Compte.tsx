@@ -2,6 +2,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/Auth'
 import { BlocNotifications } from '../components/Notifications'
+import { EVENEMENT_VISITE } from '../components/FenetresAccueil'
 import { Bouton, BoutonLien, Carte, Titre } from '../components/ui'
 import { trierBadges, useMesBadges } from '../lib/badges'
 import { LIBELLE_CATEGORIE, LIBELLE_ROLE } from '../lib/types'
@@ -37,6 +38,7 @@ export function Compte() {
       <Bouton variante="danger" pleineLargeur onClick={async () => { await seDeconnecter(); naviguer('/connexion') }}>
         Se déconnecter
       </Bouton>
+      <button type="button" onClick={() => window.dispatchEvent(new Event(EVENEMENT_VISITE))} className="self-start min-h-10 font-semibold text-mauve underline">Revoir la visite guidée</button>
       <Badges />
     </div>
   )

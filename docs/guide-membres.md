@@ -126,12 +126,23 @@ Le jour de l'anniversaire d'un licencié, l'Accueil affiche « Joyeux anniversai
 ## Quiz sur l'histoire du club
 Dans les **Archives du club**, le grand bouton **🧠 Quiz du club** propose 5 questions tirées au hasard sur l'histoire du club
 (championnats de France, 12 Heures, vie du club…). Votre meilleur score est gardé sur votre téléphone.
+Chaque partie contient au moins une question avec une photo des archives.
+Sous le quiz, le **Classement du club** (membres connectés) : bonnes réponses sur le nombre de questions jouées.
+Tous les licenciés et sociétaires y figurent automatiquement.
 
 ## Partager un concours ou un événement
 Sur la page d'un événement, le bouton **Partager** envoie le lien par WhatsApp, Facebook, SMS… Un aperçu s'affiche
 avec le titre, la date et le logo du club. (Pas de bouton pour les événements du club réservés à certaines personnes.)
 
+## Il y a 1 an, 2 ans…
+Sur l'Accueil, au-dessus du calendrier, un bandeau montre les articles des archives parus le même jour une année passée.
+S'il n'y en a pas, le bandeau n'apparaît pas.
+
+## Visite guidée
+À la première connexion, 4 petits écrans présentent l'application. Pour les revoir : **Mon compte** → **Revoir la visite guidée**.
+
 ## Mes badges
 Menu → **Mon compte**, tout en bas : **Badges obtenus** (concours joués, jours au boulodrome, événements du club,
 quiz, ouverture régulière de l'application, vétéran…). **Badges à gagner** montre où j'en suis. Je suis seul à voir mes badges.
+Une fenêtre « Bravo » s'affiche quand j'en gagne un.
 Les concours et le boulodrome sont comptés par saison (du 1er septembre au 31 août) ; un badge obtenu reste acquis.

@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bouton, Carte, Titre } from '../components/ui'
+import { ClassementQuiz } from '../components/ClassementQuiz'
 import { useAuth } from '../auth/Auth'
+import { urlFichier } from '../lib/archives'
 import { noterQuiz } from '../lib/badges'
 import { QUESTIONS_QUIZ, type QuestionQuiz } from '../lib/quizQuestions'
 
@@ -17,14 +19,16 @@ function melanger<T>(l: T[]): T[] {
   return a
 }
 
-// Une partie : 5 questions, et l'ordre des réponses mélangé.
+// Une partie : 5 questions, dont au moins une avec une photo des archives, et l'ordre des réponses mélangé.
 function nouvellePartie(): (QuestionQuiz & { ordre: number[] })[] {
-  return melanger(QUESTIONS_QUIZ).slice(0, NB).map((q) => ({ ...q, ordre: melanger(q.choix.map((_, i) => i)) }))
+  const photo = melanger(QUESTIONS_QUIZ.filter((q) => q.photo))[0]
+  const autres = melanger(QUESTIONS_QUIZ.filter((q) => q !== photo)).slice(0, NB - 1)
+  return melanger([photo, ...autres]).map((q) => ({ ...q, ordre: melanger(q.choix.map((_, i) => i)) }))
 }
 
 export function Quiz() {
   useEffect(() => { document.title = 'Quiz du club – Boule du St Joseph' }, [])
-  const { profil } = useAuth()
+  const { profil, role } = useAuth()
   const [partie, setPartie] = useState(nouvellePartie)
   const [n, setN] = useState(0)
   const [reponse, setReponse] = useState<number | null>(null)
@@ -66,6 +70,9 @@ export function Quiz() {
           <div className="h-1.5 rounded-full bg-mauve-clair overflow-hidden" aria-hidden="true">
             <div className="h-full bg-mauve transition-all" style={{ width: `${(n / partie.length) * 100}%` }} />
           </div>
+          {q.photo && (
+            <img key={q.photo} src={urlFichier(q.photo)} alt="Photo des archives du club" className="w-full h-56 sm:h-72 object-contain rounded-xl bg-mauve-pale" />
+          )}
           <p className="text-lg font-extrabold text-mauve-nuit leading-snug">{q.question}</p>
           <div className="flex flex-col gap-2">
             {q.ordre.map((i) => {
@@ -100,6 +107,7 @@ export function Quiz() {
           </div>
         </Carte>
       )}
+      {role !== 'invite' && <ClassementQuiz />}
       <p className="text-xs text-gray-500">Questions écrites à partir des articles des archives du club ({QUESTIONS_QUIZ.length} questions en tout).</p>
     </div>
   )

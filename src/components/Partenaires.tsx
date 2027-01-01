@@ -21,6 +21,11 @@ function usePartenaires() {
 // Texte du bouton, selon l'adresse du partenaire.
 const estFacebook = (lien: string) => /^https?:\/\/([\w-]+\.)*(facebook\.com|fb\.com|fb\.me)(\/|$)/i.test(lien)
 
+// Compte la visite envoyée au partenaire (sans savoir qui a cliqué).
+function noterClic(id: string) {
+  void supabase.rpc('noter_clic_partenaire', { p_id: id }).then(() => undefined)
+}
+
 export function BlocPartenaires() {
   const { liste } = usePartenaires()
   if (!liste?.length) return null
@@ -56,7 +61,7 @@ export function BlocPartenaires() {
           return (
             <li key={p.id}>
               {p.lien
-                ? <a href={p.lien} target="_blank" rel="noreferrer" className={`${style} group shadow-sm hover:shadow-md hover:ring-mauve/40 active:scale-[.97] transition`}>{contenu}</a>
+                ? <a href={p.lien} onClick={() => noterClic(p.id)} target="_blank" rel="noreferrer" className={`${style} group shadow-sm hover:shadow-md hover:ring-mauve/40 active:scale-[.97] transition`}>{contenu}</a>
                 : <div className={style}>{contenu}</div>}
             </li>
           )
@@ -66,11 +71,21 @@ export function BlocPartenaires() {
   )
 }
 
+// « 12 visites, dont 3 ces 30 derniers jours »
+function texteClics(c?: { total: number; trente_jours: number }): string {
+  if (!c?.total) return '👆 Pas encore de visite'
+  return `👆 ${c.total} visite${c.total > 1 ? 's' : ''}, dont ${c.trente_jours} ces 30 derniers jours`
+}
+
 const TYPES_LOGO = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml']
 const vide = { nom: '', lien: '', texte: '' }
 
 export function GestionPartenaires() {
   const { liste, recharger } = usePartenaires()
+  const [clics, setClics] = useState<{ partenaire_id: string; total: number; trente_jours: number }[] | null>(null)
+  useEffect(() => {
+    supabase.rpc('clics_partenaires').then(({ data, error }) => { if (!error) setClics(data) })
+  }, [])
   const [edition, setEdition] = useState<{ id: string | null; nom: string; lien: string; texte: string; logo: File | null; ancien: string | null } | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
@@ -132,6 +147,7 @@ export function GestionPartenaires() {
           <span className="flex-1 min-w-0">
             <b className="block truncate">{p.nom}</b>
             {p.lien && <span className="block text-xs text-gray-600 truncate">{p.lien}</span>}
+            {p.lien && clics && <span className="block text-xs font-bold text-mauve">{texteClics(clics.find((c) => c.partenaire_id === p.id))}</span>}
           </span>
           <span className="flex gap-1 shrink-0">
             {i > 0 && <button type="button" aria-label="Monter" onClick={() => void deplacer(i, -1)} className="w-9 h-9 rounded-lg text-mauve hover:bg-white">↑</button>}

@@ -15,7 +15,7 @@ export type CompteursBadges = {
   quiz_parfaits?: number     // parties sans faute (5 / 5)
 }
 
-type Badge = { icone: string; nom: string; detail: string; seuil: number; atteint: (c: CompteursBadges) => number; enCours?: (c: CompteursBadges) => number; cache?: boolean }
+export type Badge = { icone: string; nom: string; detail: string; seuil: number; atteint: (c: CompteursBadges) => number; enCours?: (c: CompteursBadges) => number; cache?: boolean }
 
 export const BADGES: Badge[] = [
   { icone: '🎯', nom: 'Première partie', detail: '1 concours joué', seuil: 1, atteint: (c) => c.concours_record },
@@ -43,14 +43,29 @@ export function trierBadges(c: CompteursBadges) {
 }
 
 // Membre : une partie du quiz vient d'être terminée (hors connexion, elle n'est pas comptée).
+export const EVENEMENT_QUIZ = 'lbdsj-quiz-note' // partie enregistrée : badges et classement à relire
 export function noterQuiz(score: number) {
-  void supabase.rpc('noter_quiz', { p_score: score }).then(() => undefined)
+  void supabase.rpc('noter_quiz', { p_score: score }).then(({ error }) => { if (!error) window.dispatchEvent(new Event(EVENEMENT_QUIZ)) })
+}
+
+// Classement du quiz (déjà trié par la base) : même rang pour les ex æquo.
+export type LigneClassement = { prenom: string; nom: string; bonnes: number; questions: number; moi: boolean }
+export function rangs(l: LigneClassement[]): (LigneClassement & { rang: number })[] {
+  let rang = 0
+  return l.map((x, i) => {
+    const p = l[i - 1]
+    if (!p || p.bonnes !== x.bonnes || p.questions !== x.questions) rang = i + 1
+    return { ...x, rang }
+  })
+}
+
+export async function lireMesBadges(): Promise<CompteursBadges | null> {
+  const { data, error } = await supabase.rpc('mes_badges').maybeSingle()
+  return error || !data ? null : data as CompteursBadges
 }
 
 export function useMesBadges(): CompteursBadges | null {
   const [c, setC] = useState<CompteursBadges | null>(null)
-  useEffect(() => {
-    supabase.rpc('mes_badges').maybeSingle().then(({ data, error }) => { if (!error && data) setC(data as CompteursBadges) })
-  }, [])
+  useEffect(() => { void lireMesBadges().then(setC) }, [])
   return c
 }
