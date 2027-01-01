@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bouton, Carte, Chargement, Message, Titre } from '../../components/ui'
+import { ClicsPartenaires } from '../../components/Partenaires'
 import { telechargerExcel, type Feuille } from '../../lib/inscriptions'
 import { LIBELLE_ROLE } from '../../lib/types'
 import { dateLongue, jourMois } from '../../lib/dates'
@@ -89,6 +90,8 @@ export function TableauDeBord() {
           <li className="flex items-center gap-1.5"><span className="w-3 h-3 rounded bg-mauve-clair ring-1 ring-mauve/20" />Visites sans compte</li>
         </ul>
       </Carte>
+
+      <ClicsPartenaires />
 
       {/* Membres */}
       <Carte className="flex flex-col gap-3">

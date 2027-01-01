@@ -1,9 +1,11 @@
 // Partenaires et sponsors du club :
 //  - BlocPartenaires    : bloc « Nos partenaires » de la page des 12 Heures (visible par tous)
+//  - ClicsPartenaires   : classement des sponsors par nombre de clics (tableau de bord de l'admin)
 //  - GestionPartenaires : l'admin ajoute, modifie, range et retire les partenaires (logo, nom, lien, petit texte)
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { urlAffiche } from '../lib/douzeHeures'
+import { Link } from 'react-router-dom'
 import { Bouton, Carte, Champ, Chargement, Message } from './ui'
 
 export type Partenaire = { id: string; nom: string; lien: string | null; texte: string; logo_chemin: string | null; ordre: number }
@@ -71,6 +73,60 @@ export function BlocPartenaires() {
   )
 }
 
+type Clics = { partenaire_id: string; total: number; trente_jours: number }
+function useClics() {
+  const [clics, setClics] = useState<Clics[] | null>(null)
+  const [erreur, setErreur] = useState<string | null>(null)
+  useEffect(() => {
+    supabase.rpc('clics_partenaires').then(({ data, error }) => {
+      if (error) setErreur(`Impossible de lire les clics (${error.code || error.message}).`)
+      else setClics((data ?? []) as Clics[])
+    })
+  }, [])
+  return { clics, erreur }
+}
+
+export function ClicsPartenaires() {
+  const { liste } = usePartenaires()
+  const { clics, erreur } = useClics()
+  const lignes = (liste ?? []).filter((p) => p.lien)
+    .map((p) => { const c = clics?.find((x) => x.partenaire_id === p.id); return { id: p.id, nom: p.nom, total: c?.total ?? 0, mois: c?.trente_jours ?? 0 } })
+    .sort((a, b) => b.total - a.total || a.nom.localeCompare(b.nom, 'fr'))
+  const total = lignes.reduce((s, l) => s + l.total, 0)
+  const max = Math.max(1, ...lignes.map((l) => l.total))
+  return (
+    <Carte className="flex flex-col gap-3">
+      <h2 className="text-lg font-extrabold text-mauve">👆 Clics sur les sponsors</h2>
+      <p className="text-sm text-gray-600 -mt-2">
+        Combien de fois l'application a envoyé quelqu'un sur le site de chaque sponsor, depuis le 2 janvier 2027. Les sponsors sans lien ne sont pas comptés.
+      </p>
+      {erreur && <Message type="erreur">{erreur}</Message>}
+      {!erreur && (!clics || !liste) && <Chargement />}
+      {clics && liste && (
+        <>
+          <p className="font-bold text-mauve-nuit">{total} clic{total > 1 && 's'} en tout</p>
+          <ul className="flex flex-col gap-2.5">
+            {lignes.map((l) => (
+              <li key={l.id}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className={`min-w-0 truncate text-sm font-semibold ${l.total ? '' : 'text-gray-500'}`}>{l.nom}</span>
+                  <span className="shrink-0 tabular-nums text-sm">
+                    <b className={l.total ? 'text-mauve' : 'text-gray-500'}>{l.total}</b>
+                    {l.total > 0 && <span className="text-xs text-gray-600"> · {l.mois} en 30 jours</span>}
+                  </span>
+                </div>
+                <div className="h-1.5 mt-1 rounded-full bg-mauve-clair overflow-hidden" aria-hidden="true">
+                  <div className="h-full rounded-full bg-mauve" style={{ width: `${(l.total / max) * 100}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Carte>
+  )
+}
+
 // « 12 visites, dont 3 ces 30 derniers jours »
 function texteClics(c?: { total: number; trente_jours: number }): string {
   if (!c?.total) return '👆 Pas encore de visite'
@@ -82,10 +138,7 @@ const vide = { nom: '', lien: '', texte: '' }
 
 export function GestionPartenaires() {
   const { liste, recharger } = usePartenaires()
-  const [clics, setClics] = useState<{ partenaire_id: string; total: number; trente_jours: number }[] | null>(null)
-  useEffect(() => {
-    supabase.rpc('clics_partenaires').then(({ data, error }) => { if (!error) setClics(data) })
-  }, [])
+  const { clics } = useClics()
   const [edition, setEdition] = useState<{ id: string | null; nom: string; lien: string; texte: string; logo: File | null; ancien: string | null } | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
@@ -138,6 +191,7 @@ export function GestionPartenaires() {
     <Carte className="flex flex-col gap-3">
       <h2 className="text-lg font-extrabold text-mauve">Nos partenaires</h2>
       <p className="text-sm text-gray-600 -mt-2">Affichés sur la page des 12 Heures, sous la date et avant les autres blocs. Enregistrés tout de suite.</p>
+      <Link to="/admin/tableau-de-bord" className="self-start text-sm font-bold text-mauve underline">👆 Voir les clics par sponsor (tableau de bord)</Link>
       {!liste && <Chargement />}
       {liste?.map((p, i) => (
         <div key={p.id} className="flex items-center gap-3 rounded-xl bg-mauve-pale p-2">

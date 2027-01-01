@@ -229,8 +229,8 @@ des personnes conviées. Après la création, l'appli indique à combien de tél
 ## Partenaires et sponsors
 Admin → **Page 12 Heures**, en bas : **Nos partenaires** (nom, lien, petit texte, logo), enregistrés tout de suite.
 Ils s'affichent sur la page des 12 Heures, sous la date et avant les autres blocs (Rétro…).
-Sous chaque partenaire qui a un lien, l'admin voit le nombre de **visites** que l'application lui a apportées
-(au total et sur 30 jours ; on ne sait pas qui a cliqué).
+**Clics par sponsor** : Admin → **Tableau de bord**, bloc « 👆 Clics sur les sponsors » (au total et sur 30 jours ;
+on ne sait pas qui a cliqué).
 
 ## Anniversaires
 Les anniversaires des licenciés (date de naissance remplie dans leur fiche) s'affichent sur l'Accueil des membres le jour J,
