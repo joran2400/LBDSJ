@@ -39,17 +39,17 @@ export function BlocPartenaires() {
         {liste.map((p) => {
           const contenu = (
             <>
-              <span className="h-20 w-full grid place-items-center rounded-xl bg-white">
+              <span className="h-32 w-full grid place-items-center rounded-xl bg-white p-1.5">
                 {p.logo_chemin
-                  ? <img src={urlAffiche(p.logo_chemin)!} alt={`Logo ${p.nom}`} className="max-h-18 max-w-full object-contain" loading="lazy" />
-                  : <span className="text-3xl" aria-hidden="true">🤝</span>}
+                  ? <img src={urlAffiche(p.logo_chemin)!} alt={`Logo ${p.nom}`} className="max-h-29 max-w-full object-contain" loading="lazy" />
+                  : <span className="text-5xl" aria-hidden="true">🤝</span>}
               </span>
-              <span className="font-bold text-sm text-center leading-tight text-mauve-nuit">{p.nom}</span>
+              <span className="font-extrabold text-base text-center leading-tight text-mauve-nuit">{p.nom}</span>
               {p.texte && <span className="text-xs text-center text-gray-600 leading-snug">{p.texte}</span>}
               {p.lien && (
-                <span className="mt-auto inline-flex items-center justify-center gap-1.5 min-h-8 px-3 rounded-full bg-gradient-to-r from-mauve to-mauve-fonce text-white text-xs font-bold shadow-sm shadow-mauve/30">
+                <span className="mt-auto inline-flex items-center justify-center gap-1 text-xs font-medium text-mauve">
                   {estFacebook(p.lien) ? 'Voir sa page' : 'Visiter le site'}
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
                     className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                     <path d="M7 17L17 7M9 7h8v8" />
                   </svg>

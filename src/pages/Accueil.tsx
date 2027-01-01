@@ -169,14 +169,14 @@ function IlYA() {
     <section aria-label="Ce jour-là dans les archives" className="-mx-4 px-4 -my-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       <ul className="flex gap-2">
         {souvenirs.map((s) => (
-          <li key={s.id} className={souvenirs.length === 1 ? 'w-full' : 'w-[88%] max-w-md shrink-0'}>
+          <li key={s.id} className={souvenirs.length === 1 ? 'w-full' : 'w-[92%] max-w-md shrink-0'}>
             <Link to={`/archives/${s.id}`} className="flex items-center gap-2.5 min-h-14 px-3 py-1.5 rounded-2xl bg-mauve-clair text-mauve-nuit hover:ring-1 hover:ring-mauve/40 active:scale-[.99] transition">
               <span className="text-xl" aria-hidden="true">🕰️</span>
               <span className="flex-1 min-w-0 leading-tight">
-                <span className="block text-sm font-extrabold text-mauve truncate">Souvenez-vous, il y a {s.ans} an{s.ans > 1 && 's'}…</span>
+                <span className="block text-[13px] font-extrabold text-mauve truncate">Souvenez-vous, il y a {s.ans} an{s.ans > 1 && 's'}…</span>
                 <span className="block text-sm truncate">{s.titre}{s.exemple && ' (exemple)'}</span>
               </span>
-              <span className="shrink-0 inline-flex items-center gap-0.5 h-8 pl-3 pr-2 rounded-full bg-mauve text-white text-xs font-bold">Lire<IconeChevron taille={14} /></span>
+              <span className="shrink-0 inline-flex items-center gap-0.5 h-8 px-3 rounded-full bg-mauve text-white text-xs font-bold">Lire</span>
             </Link>
           </li>
         ))}
